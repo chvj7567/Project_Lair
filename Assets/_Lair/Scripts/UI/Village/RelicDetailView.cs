@@ -55,7 +55,7 @@ namespace Lair.UI
             SetText(_nameText, data.NameText);
             if (_nameText != null)
             {
-                _nameText.SetColor(data.IsOwned ? data.RarityColor : Color.white);
+                _nameText.SetColor(data.RarityColor);
             }
             if (_rarityChip != null)
             {
@@ -69,37 +69,25 @@ namespace Lair.UI
             SetText(_categoryText, data.CategoryText);
             SetText(_dropHeroText, data.DropHeroText);
 
-            //# 보유 블록 — 미보유면 전부 숨기고 안내 문구만.
-            SetActive(_stackText, data.IsOwned);
-            SetActive(_currentLabel, data.IsOwned);
-            SetActive(_currentEffectText, data.IsOwned);
+            //# 슬라이스 C 전 임시 매핑 — 구 위젯을 개편 값으로 채운다: 중첩 글자=중복 시 조각, 최대 중첩 라벨=장착 중 표시, 다음 중첩 블록=숨김.
+            //# 미보유도 이름·효과는 공개(U-2)하고, 안내 문구 위젯에는 제작 비용을 덧붙인다.
+            SetActive(_stackText, true);
+            SetText(_stackText, data.ShardGainText);
+            SetActive(_currentLabel, true);
+            SetText(_currentLabel, data.EffectLabelText);
+            SetActive(_currentEffectText, true);
+            SetText(_currentEffectText, data.EffectText);
             SetActive(_lockedText, data.IsOwned == false);
-            if (data.IsOwned)
+            if (data.IsOwned == false)
             {
-                SetText(_stackText, data.StackText);
-                SetText(_currentLabel, data.CurrentLabelText);
-                SetText(_currentEffectText, data.CurrentEffectText);
+                SetText(_lockedText, $"{data.LockedText}\n{data.CraftCostText}");
             }
-            else
-            {
-                SetText(_lockedText, data.LockedText);
-            }
-
-            bool showNext = data.IsOwned && data.ShowNext;
             if (_nextBlock != null)
             {
-                _nextBlock.SetActive(showNext);
+                _nextBlock.SetActive(false);
             }
-            if (showNext)
-            {
-                SetText(_nextLabel, data.NextLabelText);
-                SetText(_nextEffectText, data.NextEffectText);
-            }
-            SetActive(_maxLabel, data.IsOwned && data.ShowMaxLabel);
-            if (data.IsOwned && data.ShowMaxLabel)
-            {
-                SetText(_maxLabel, data.MaxLabelText);
-            }
+            SetActive(_maxLabel, data.IsEquipped);
+            SetText(_maxLabel, data.EquippedText);
         }
 
         private static void SetText(CHText label, string text)

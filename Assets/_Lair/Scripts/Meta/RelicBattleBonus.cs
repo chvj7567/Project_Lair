@@ -4,8 +4,8 @@ using Lair.Data;
 
 namespace Lair.Meta
 {
-    //# 보유 유물 → 전투 시작 스냅샷 집계 (relics §6.1). MetaBattleBonus 와 같은 모양 — 전투 중 보유는 변하지 않으므로 1회 집계.
-    //# Unity 비의존. DB 에 없는 id 는 무시, 중첩은 maxStack 으로 클램프(읽는 순간 보정, 세이브 비수정 — relics §3.6).
+    //# 장착 유물 → 전투 시작 스냅샷 집계 (relics §6.1, relic-rework §2.2). MetaBattleBonus 와 같은 모양 — 전투 중 장착은 변하지 않으므로 1회 집계.
+    //# Unity 비의존. DB 에 없는 id·장착 칸 밖은 무시, 효과값은 고정값(중첩 없음).
     public class RelicBattleBonus
     {
         //# 곱 하한 — 능력치 배율·스포너 주기가 이보다 내려가지 않는다(설계 방어, relics §6.3).
@@ -19,16 +19,20 @@ namespace Lair.Meta
             public float HpRatio;
         }
 
-        public struct SummonSpec
+        //# 개전 버프 — 전투 시작 후 DurationSec 동안 몬스터 Stat(Power/MoveSpeed)에 x(1+Amount).
+        public struct OpeningBuffSpec
         {
-            public EMonster Monster;
-            public int Count;
+            public float DurationSec;
+            public EMonsterStatKind Stat;
+            public float Amount;
         }
 
-        public struct FrenzySpec
+        //# 잃은 HP 비례 강화 — 영웅이 잃은 HP 가 StepFraction 의 정수배에 이를 때마다 Stat 에 AmountPerStep 가산.
+        public struct LostHpEmpowerSpec
         {
-            public float HpFraction;
-            public float DurationSec;
+            public EMonsterStatKind Stat;
+            public float StepFraction;
+            public float AmountPerStep;
         }
 
         private readonly Dictionary<EMonsterStatKind, float> _statMuls = new Dictionary<EMonsterStatKind, float>();
@@ -41,9 +45,9 @@ namespace Lair.Meta
         public float SpawnPreludeAdvanceSec { get; private set; }
         public float HeroBurnRatioPerSec { get; private set; }
         public List<LightningSpec> Lightnings { get; } = new List<LightningSpec>();
-        public List<SummonSpec> OpeningSummons { get; } = new List<SummonSpec>();
-        public List<FrenzySpec> Frenzies { get; } = new List<FrenzySpec>();
-        //# 2배속 유물 보유 시 목표 속도(speedScale), 미보유 0.
+        public List<OpeningBuffSpec> OpeningBuffs { get; } = new List<OpeningBuffSpec>();
+        public List<LostHpEmpowerSpec> LostHpEmpowers { get; } = new List<LostHpEmpowerSpec>();
+        //# 2배속 유물 장착 시 목표 속도(speedScale), 미장착 0.
         public float BattleSpeedScale { get; private set; }
         public float SoulBonus { get; private set; }
         public float XpBonus { get; private set; }
@@ -58,38 +62,32 @@ namespace Lair.Meta
         public float GetStatMul(EMonsterStatKind kind)
             => _statMuls.TryGetValue(kind, out float mul) ? Math.Max(MulFloor, mul) : 1f;
 
+        //# 장착한 유물만 집계 — 보유·미장착 유물은 효과 0.
         public static RelicBattleBonus From(MetaProfile profile, RelicDatabase db)
         {
             RelicBattleBonus bonus = new RelicBattleBonus();
-            if (profile == null || db == null || profile.Relics == null)
+            if (profile == null || db == null)
                 return bonus;
 
-            foreach (RelicEntry entry in profile.Relics)
+            foreach (string relicId in RelicEquipment.EquippedIds(profile, db))
             {
-                if (entry == null)
-                    continue;
-                bonus.AddRelic(db, entry.RelicId, entry.Stack, false);
+                bonus.AddRelic(db, relicId, false);
             }
             return bonus;
         }
 
-        //# 데일리 공정성 (daily-challenge §3, D-4) — 개인 유물은 보상·배속 효과만 남기고, 오늘의 유물 2개를 이 판에만 전부 더한다.
-        public static RelicBattleBonus FromDaily(MetaProfile profile, RelicDatabase db, string relicA, int stackA, string relicB, int stackB)
+        //# 데일리 공정성 (daily-challenge §3, D-4) — 장착 유물은 보상·배속 효과만 남기고, 오늘의 유물 2개를 이 판에만 전부 더한다.
+        public static RelicBattleBonus FromDaily(MetaProfile profile, RelicDatabase db, string relicA, string relicB)
         {
             RelicBattleBonus bonus = new RelicBattleBonus();
             if (db == null)
                 return bonus;
-            if (profile != null && profile.Relics != null)
+            foreach (string relicId in RelicEquipment.EquippedIds(profile, db))
             {
-                foreach (RelicEntry entry in profile.Relics)
-                {
-                    if (entry == null)
-                        continue;
-                    bonus.AddRelic(db, entry.RelicId, entry.Stack, true);
-                }
+                bonus.AddRelic(db, relicId, true);
             }
-            bonus.AddRelic(db, relicA, stackA, false);
-            bonus.AddRelic(db, relicB, stackB, false);
+            bonus.AddRelic(db, relicA, false);
+            bonus.AddRelic(db, relicB, false);
             return bonus;
         }
 
@@ -100,23 +98,20 @@ namespace Lair.Meta
                 || kind == ERelicEffectKind.XpBonus || kind == ERelicEffectKind.LoseSoulBonus;
         }
 
-        private void AddRelic(RelicDatabase db, string relicId, int rawStack, bool dailyPersonal)
+        private void AddRelic(RelicDatabase db, string relicId, bool dailyPersonal)
         {
             RelicData data = db.Get(relicId);
             if (data == null)
-                return;
-            int stack = Math.Min(rawStack, data.MaxStack);
-            if (stack < 1)
                 return;
             foreach (RelicEffectData effect in data.Effects)
             {
                 if (dailyPersonal && IsKeptInDaily(effect.Kind) == false)
                     continue;
-                Accumulate(db, effect, stack);
+                Accumulate(effect);
             }
         }
 
-        private void Accumulate(RelicDatabase db, RelicEffectData effect, int stack)
+        private void Accumulate(RelicEffectData effect)
         {
             switch (effect.Kind)
             {
@@ -126,59 +121,66 @@ namespace Lair.Meta
                     if (Enum.IsDefined(typeof(EMonsterStatKind), statValue) == false)
                         return;
                     EMonsterStatKind kind = (EMonsterStatKind)statValue;
-                    float mul = 1f + db.ScaledParam(effect, "amount", stack);
+                    float mul = 1f + effect.Get("amount");
                     _statMuls[kind] = (_statMuls.TryGetValue(kind, out float current) ? current : 1f) * mul;
                     break;
                 }
                 case ERelicEffectKind.SpawnerPeriod:
-                    _spawnerPeriodMul *= 1f + db.ScaledParam(effect, "amount", stack);
+                    _spawnerPeriodMul *= 1f + effect.Get("amount");
                     break;
                 case ERelicEffectKind.SpawnPrelude:
-                    SpawnPreludeAdvanceSec += db.ScaledParam(effect, "advanceSec", stack);
+                    SpawnPreludeAdvanceSec += effect.Get("advanceSec");
                     break;
                 case ERelicEffectKind.HeroBurn:
-                    HeroBurnRatioPerSec += db.ScaledParam(effect, "hpRatioPerSec", stack);
+                    HeroBurnRatioPerSec += effect.Get("hpRatioPerSec");
                     break;
                 case ERelicEffectKind.HeroLightning:
                     Lightnings.Add(new LightningSpec
                     {
-                        IntervalSec = db.ScaledParam(effect, "intervalSec", stack),
-                        HpRatio = db.ScaledParam(effect, "hpRatio", stack),
+                        IntervalSec = effect.Get("intervalSec"),
+                        HpRatio = effect.Get("hpRatio"),
                     });
                     break;
                 case ERelicEffectKind.HeroAttackDown:
-                    _attackDownAmount += db.ScaledParam(effect, "amount", stack);
+                    _attackDownAmount += effect.Get("amount");
                     break;
-                case ERelicEffectKind.OpeningSummon:
+                case ERelicEffectKind.OpeningBuff:
                 {
-                    int monsterValue = (int)effect.Get("monster");
-                    if (Enum.IsDefined(typeof(EMonster), monsterValue) == false)
+                    int statValue = (int)effect.Get("statKind");
+                    if (Enum.IsDefined(typeof(EMonsterStatKind), statValue) == false)
                         return;
-                    OpeningSummons.Add(new SummonSpec
+                    OpeningBuffs.Add(new OpeningBuffSpec
                     {
-                        Monster = (EMonster)monsterValue,
-                        Count = (int)Math.Round(db.ScaledParam(effect, RelicDatabase.CountPerStackKey, stack)),
+                        DurationSec = effect.Get("durationSec"),
+                        Stat = (EMonsterStatKind)statValue,
+                        Amount = effect.Get("amount"),
                     });
                     break;
                 }
-                case ERelicEffectKind.LowHpFrenzy:
-                    Frenzies.Add(new FrenzySpec
+                case ERelicEffectKind.LostHpEmpower:
+                {
+                    int statValue = (int)effect.Get("statKind");
+                    if (Enum.IsDefined(typeof(EMonsterStatKind), statValue) == false)
+                        return;
+                    LostHpEmpowers.Add(new LostHpEmpowerSpec
                     {
-                        HpFraction = db.ScaledParam(effect, "hpFraction", stack),
-                        DurationSec = db.ScaledParam(effect, "durationSec", stack),
+                        Stat = (EMonsterStatKind)statValue,
+                        StepFraction = effect.Get("stepFraction"),
+                        AmountPerStep = effect.Get("amountPerStep"),
                     });
                     break;
+                }
                 case ERelicEffectKind.BattleSpeed:
-                    BattleSpeedScale = Math.Max(BattleSpeedScale, db.ScaledParam(effect, "speedScale", stack));
+                    BattleSpeedScale = Math.Max(BattleSpeedScale, effect.Get("speedScale"));
                     break;
                 case ERelicEffectKind.SoulBonus:
-                    SoulBonus += db.ScaledParam(effect, "amount", stack);
+                    SoulBonus += effect.Get("amount");
                     break;
                 case ERelicEffectKind.XpBonus:
-                    XpBonus += db.ScaledParam(effect, "amount", stack);
+                    XpBonus += effect.Get("amount");
                     break;
                 case ERelicEffectKind.LoseSoulBonus:
-                    LoseSoulBonus += db.ScaledParam(effect, "amount", stack);
+                    LoseSoulBonus += effect.Get("amount");
                     break;
             }
         }

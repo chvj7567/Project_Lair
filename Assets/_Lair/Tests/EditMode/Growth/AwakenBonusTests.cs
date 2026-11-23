@@ -33,7 +33,6 @@ namespace Lair.Tests.EditMode
                     new CurrencyRow { currencyId = "AbyssCrystal", colorHex = "#2ec4c4" },
                     new CurrencyRow { currencyId = "RelicShard", colorHex = "#c8a27a" },
                 },
-                Exchanges = new Currency_ExchangeRow[0],
                 DifficultyAwakens = new Difficulty_AwakenRow[0],
                 TowerCrystals = new[] { new Difficulty_TowerCrystalRow { difficulty = 0, crystalPerFloor = 1 } },
                 AwakenStats = stats.ToArray(),

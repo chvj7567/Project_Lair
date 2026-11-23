@@ -29,12 +29,12 @@ namespace Lair.UI
         //# 난이도(difficulty-select §5.3) — Difficulty=이번 판 EffectiveDifficulty, DifficultyUnlocked=이번 승리로 새로 열린 난이도(0=없음).
         public int Difficulty;
         public int DifficultyUnlocked;
-        //# 유물 드랍(relics §7.3) — HasRelicDrop=이번 판 획득 여부(sentinel 없음, 아래 필드는 true 일 때만 유효).
+        //# 유물 드랍(relics §7.3, relic-rework §7.2) — HasRelicDrop=이번 판 신규 획득, HasRelicShard=이미 가진 유물의 분해. 둘 다 false 면 미획득.
+        //# RelicId 는 두 경우 모두 유효(sentinel 없음). RelicAutoEquipped 는 신규 획득이고 빈 칸에 자동 장착됐을 때만 true.
         public bool HasRelicDrop;
         public string RelicId;
-        public int RelicStackAfter;
-        public int RelicMaxStack;
         public bool RelicIsNew;
+        public bool RelicAutoEquipped;
         //# 승리 + 미획득이면 "유물 없음 · 다음 승리 시 획득 확률 N%" 줄.
         public bool ShowNextChance;
         public int NextWinChancePercent;
@@ -54,7 +54,7 @@ namespace Lair.UI
         public System.Func<bool> OnDailyRetry;
         //# 육성 재화(monster-growth-currencies §8.4) — 이번 판 특수 재화 획득(0 은 행 없음). 소울 줄에 칩으로 합친다.
         public List<CurrencyGain> CurrencyGains = new List<CurrencyGain>();
-        //# 유물 띠 잔해 변형 — HasRelicShard 일 때만 아래 두 필드가 유효(뽑힌 등급의 후보가 모두 최대 중첩).
+        //# 유물 띠 분해 변형 — HasRelicShard 일 때만 아래 두 필드가 유효(분해된 유물의 등급·지급 조각).
         public bool HasRelicShard;
         public int RelicShardAmount;
         public string RelicShardRarity;
@@ -86,9 +86,10 @@ namespace Lair.UI
         public string RelicRarityText;     //# "일반" / "희귀" / "전설"
         public Color RelicRarityColor;     //# 등급 색(테두리·칩·이름)
         public bool RelicIsLegendary;      //# 전설이면 테두리 펄스·글로우
-        public bool RelicIsShard;          //# 잔해 변형 띠 (monster-growth-currencies §8.4) — 아이콘 = 잔해, NEW 배지 없음
+        public bool RelicIsShard;          //# 분해 변형 띠(relic-rework §7.2) — 아이콘은 분해된 유물 그대로, NEW 배지 없음
         public bool ShowRelicNewBadge;     //# 신규 획득 "NEW"
-        public string RelicStackText;      //# 중복이면 "중첩 +1 (2 / 5)", 신규면 빈 문자열
+        public string RelicStackText;      //# 하단 줄 — 신규: "자동 장착됨"/"장착 칸이 가득 …"(자동 장착 데이터가 있을 때), 분해: "이미 가진 유물이라 조각으로 분해되었다"
+        public string RelicShardGainText;  //# 분해 변형의 우측 "조각 +n" — 신규 획득이면 빈 문자열
         public bool ShowRelicMissRow;      //# 승리 + 미획득
         public string RelicMissText;       //# "유물 없음 · 다음 승리 시 획득 확률 N%"
         public string DifficultyLabelText; //# 난이도 줄 라벨 — 챕터 "난이도", 탑 "도달 층" (재사용 팝업이 이전 문구를 남기지 않게 매번 확정)
@@ -103,11 +104,10 @@ namespace Lair.UI
         private const int MaxAchievedLines = 3;
         private const int StrUnlockBanner = 1333;   //# {0} 해금!
         private const int StrDifficultyLabel = 1334; //# 난이도
-        private const int StrRelicStack = 1351;     //# 중첩 +1 ({0} / {1})
+        private const int StrRelicAutoEquipped = 1909;   //# 자동 장착됨
+        private const int StrRelicSlotsFull = 1910;      //# 장착 칸이 가득 차 있어 도감에서 장착할 수 있습니다
         private const int StrRelicMiss = 1352;      //# 유물 없음 · 다음 승리 시 획득 확률 {0}%
         private const float RelicBandSlideSec = 0.3f;
-        //# 유물 잔해 색 #c8a27a (Currency.json) — 띠 이름 줄·임시 아이콘 틴트.
-        private static readonly Color ShardColor = new Color32(0xC8, 0xA2, 0x7A, 0xFF);
         private const float RelicIconPopSec = 0.25f;
         private const float RelicBandSlideDistance = 30f;
 
@@ -150,7 +150,7 @@ namespace Lair.UI
         [SerializeField] private GameObject _relicGlow;
         [SerializeField] private GameObject _rowRelicMiss;
         [SerializeField] private CHText _relicMissText;
-        //# 잔해 아이콘 — 전용 스프라이트가 없으면 소울 코인을 잔해 색으로 물들인 임시 표시(_shardIconTint).
+        //# 미사용(분해 띠가 유물 아이콘을 쓴다, relic-rework §7.2) — 프리팹 직렬화 참조 보존용, 슬라이스 C 에서 정리.
         [SerializeField] private Sprite _shardIcon;
         [SerializeField] private bool _shardIconTint = true;
         //# 소울 줄 재화 칩 2개 (아이콘 + "+N" + 이름, §8.4). 미배선이면 _soulsText 리치 텍스트로 표시.
@@ -346,7 +346,8 @@ namespace Lair.UI
         public static ResultRowsData WithRelic(ResultRowsData rows, ResultPopupArg arg)
         {
             RelicDatabase db = RelicDatabase.Current;
-            RelicData data = db != null && arg.HasRelicDrop ? db.Get(arg.RelicId) : null;
+            bool shown = arg.HasRelicDrop || arg.HasRelicShard;
+            RelicData data = db != null && shown ? db.Get(arg.RelicId) : null;
             if (data != null)
             {
                 RelicRarityRow rarityRow = db.RarityRow(data.Rarity);
@@ -356,23 +357,21 @@ namespace Lair.UI
                 rows.RelicRarityText = rarityRow != null ? LookupString(rarityRow.nameKey, data.Rarity.ToString()) : data.Rarity.ToString();
                 rows.RelicRarityColor = RarityColor(rarityRow);
                 rows.RelicIsLegendary = data.Rarity == ERelicRarity.Legendary;
-                rows.ShowRelicNewBadge = arg.RelicIsNew;
-                rows.RelicStackText = arg.RelicIsNew ? string.Empty
-                    : string.Format(LookupString(StrRelicStack, "중첩 +1 ({0} / {1})"), arg.RelicStackAfter, arg.RelicMaxStack);
-            }
-            if (db != null && arg.HasRelicShard && System.Enum.TryParse(arg.RelicShardRarity, out ERelicRarity shardRarity))
-            {
-                RelicRarityRow rarityRow = db.RarityRow(shardRarity);
-                string rarityName = rarityRow != null ? LookupString(rarityRow.nameKey, shardRarity.ToString()) : shardRarity.ToString();
-                rows.ShowRelicBand = true;
-                rows.RelicIsShard = true;
-                rows.RelicId = null;
-                rows.RelicNameText = string.Format(LookupString(GrowthStrings.ShardGain, "유물 잔해 +{0}"), arg.RelicShardAmount);
-                rows.RelicRarityText = rarityName;
-                rows.RelicRarityColor = RarityColor(rarityRow);
-                rows.RelicIsLegendary = false;
-                rows.ShowRelicNewBadge = false;
-                rows.RelicStackText = string.Format(LookupString(GrowthStrings.ShardConverted, "{0} 유물이 모두 최대 중첩이라 잔해로 바뀌었다"), rarityName);
+                rows.RelicIsShard = arg.HasRelicShard;
+                rows.ShowRelicNewBadge = arg.HasRelicDrop && arg.RelicIsNew;
+                if (arg.HasRelicShard)
+                {
+                    //# 분해 — 이미 가진 유물이라 지급된 조각을 우측에, 하단 줄엔 분해 사유.
+                    rows.RelicShardGainText = string.Format(LookupString(GrowthStrings.ShardGain, "유물 조각 +{0}"), arg.RelicShardAmount);
+                    rows.RelicStackText = $"{rows.RelicShardGainText} · {LookupString(GrowthStrings.ShardConverted, "이미 가진 유물이라 조각으로 분해되었다")}";
+                }
+                else
+                {
+                    rows.RelicShardGainText = string.Empty;
+                    rows.RelicStackText = arg.RelicAutoEquipped
+                        ? LookupString(StrRelicAutoEquipped, "자동 장착됨")
+                        : LookupString(StrRelicSlotsFull, "장착 칸이 가득 차 있어 도감에서 장착할 수 있습니다");
+                }
             }
             bool win = arg.Result == BattleResult.Win;
             rows.ShowRelicMissRow = win && arg.HasRelicDrop == false && arg.HasRelicShard == false && arg.ShowNextChance;
@@ -487,7 +486,7 @@ namespace Lair.UI
             SetText(_relicNameText, rows.RelicNameText);
             if (_relicNameText != null)
             {
-                _relicNameText.SetColor(rows.RelicIsShard ? ShardColor : rows.RelicRarityColor);
+                _relicNameText.SetColor(rows.RelicRarityColor);
             }
             SetText(_relicRarityText, rows.RelicRarityText);
             if (_relicRarityText != null)
@@ -508,7 +507,7 @@ namespace Lair.UI
             }
             if (_relicStackText != null)
             {
-                _relicStackText.gameObject.SetActive(rows.ShowRelicNewBadge == false);
+                _relicStackText.gameObject.SetActive(string.IsNullOrEmpty(rows.RelicStackText) == false);
                 _relicStackText.SetText(rows.RelicStackText);
             }
             if (_relicGlow != null)
@@ -520,16 +519,7 @@ namespace Lair.UI
                 _relicIcon.sprite = null;
                 _relicIcon.enabled = false;
                 _relicIcon.color = Color.white;
-                if (rows.RelicIsShard)
-                {
-                    _relicIcon.sprite = _shardIcon;
-                    _relicIcon.enabled = _shardIcon != null;
-                    _relicIcon.color = _shardIconTint ? ShardColor : Color.white;
-                }
-                else
-                {
-                    LoadRelicIcon(rows.RelicId);
-                }
+                LoadRelicIcon(rows.RelicId);
             }
             _relicIntroLegendary = rows.RelicIsLegendary;
             _relicIntroColor = rows.RelicRarityColor;

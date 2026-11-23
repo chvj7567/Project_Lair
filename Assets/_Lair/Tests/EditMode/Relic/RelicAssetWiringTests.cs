@@ -20,7 +20,7 @@ namespace Lair.Tests.EditMode
 
         private static readonly string[] JsonNames =
         {
-            "Relic", "Relic_Effect", "Relic_Effect_Param", "Relic_Drop", "RelicRarity", "RelicStack", "RelicConfig",
+            "Relic", "Relic_Effect", "Relic_Effect_Param", "Relic_Drop", "RelicRarity", "RelicConfig",
             "Stage_Relic", "Difficulty_Relic", "Difficulty_Relic_Rarity",
         };
 

@@ -85,13 +85,13 @@ namespace Lair.Battle
         private BattleSpec _spec;
         //# 이번 판 EffectiveFormation (dungeon-formation §6.3) — 시작 시 1회 계산. null 이면 편성 기능 비활성(씬 인스펙터 배치 그대로).
         private EMonster?[] _formation;
-        //# 유물(relics §6.1) — 전투 시작에 보유 유물을 1회 집계한 스냅샷. 판 도중 보유는 변하지 않는다. 유물 DB 미로드면 빈 스냅샷.
+        //# 유물(relics §6.1) — 전투 시작에 장착 유물을 1회 집계한 스냅샷. 판 도중 장착은 변하지 않는다. 유물 DB 미로드면 빈 스냅샷.
         private RelicBattleBonus _relicBonus = RelicBattleBonus.None;
-        //# 유물 전투 효과(오라·소환·광폭화)는 BattleClock 시작(영웅 입장 완료) 시점에 1회만 개시한다.
+        //# 유물 전투 효과(오라·개전 버프·잃은 HP 강화)는 BattleClock 시작(영웅 입장 완료) 시점에 1회만 개시한다.
         private bool _relicCombatBegan;
-        //# 분노의 영혼 — 영웅 HP 구독 핸들러와 사양별 발동 여부.
-        private System.Action<int, int> _relicFrenzyHandler;
-        private bool[] _relicFrenzyFired = System.Array.Empty<bool>();
+        //# 개전 버프·잃은 HP 비례 강화의 현재 배율(relic-rework §4) — 개시 전·효과 없음이면 null. 영웅 HP 구독 핸들러 동행.
+        private RelicBattleOverlay _relicOverlay;
+        private System.Action<int, int> _relicHpHandler;
         //# 스테이지 규칙(chapter-system §3) — 규칙이 있는 스테이지에서만 러너 생성. 없으면 null(기존 동작 불변).
         private StageRuleRunner _ruleRunner;
         //# 짙은 안개 사거리 규칙 — 비활성이면 ApplyMonsterStats 가 사거리를 그대로 통과시킨다.
@@ -412,6 +412,12 @@ namespace Lair.Battle
         {
             float dt = Time.deltaTime;
             _clock?.Tick(dt);
+            //# 개전 버프 시간 진행 — 버프 서비스 tick 보다 먼저 값을 갱신해 같은 프레임에 반영한다(게임 시간이라 정지·배속을 따른다).
+            if (_relicOverlay != null)
+            {
+                _relicOverlay.Tick(dt);
+                _monsterBuffs?.SetRelicOverlay(_relicOverlay.PowerMul, _relicOverlay.SpeedMul);
+            }
             //# B3 — 글로벌 버프/피의 갈증 시간 진행. Pause 중엔 deltaTime=0 이라 자연 정지.
             _monsterBuffs?.Tick(dt);
             //# 특성 시한 배율은 버프 오버레이 리셋 "뒤"에 곱한다 — 리셋 주체(_monsterBuffs)가 생기기 전엔 복리 누적 방지로 건너뛴다.
@@ -626,7 +632,7 @@ namespace Lair.Battle
             _ruleRunner?.Shutdown();
             _vm?.DetachSpawners();
             TeardownHeroAuraEvents();
-            DetachRelicFrenzy();
+            DetachRelicOverlay();
             if (_vm != null)
             {
                 _vm.OnBattleSpeedChanged -= HandleBattleSpeedChanged;
@@ -1449,18 +1455,20 @@ namespace Lair.Battle
                 }
             }
 
-            //# 2배속 토글 — 유물 보유 시에만 노출, 마지막 상태는 프로필(BattleSpeedOn)에서 복원.
+            //# 2배속 토글 — 유물 장착 시에만 노출, 마지막 상태는 프로필(BattleSpeedOn)에서 복원.
             _vm?.ConfigureBattleSpeed(_relicBonus.HasBattleSpeed, _relicBonus.HasBattleSpeed && MetaSession.GetOrLoad().BattleSpeedOn);
         }
 
-        //# 이번 판 유물 집계 — 데일리는 개인 유물 중 보상·배속만 + 오늘의 유물 2개(daily-challenge §3), 그 외는 보유 유물 전부. 적용·워밍이 같은 집계를 쓴다.
+        //# 이번 판 유물 집계 — 데일리는 장착 유물 중 보상·배속만 + 오늘의 유물 2개(daily-challenge §3), 그 외는 장착 유물 전부. 적용·워밍이 같은 집계를 쓴다.
         private RelicBattleBonus BuildRelicBonus()
         {
+            //# 에디터에서 전투 씬 직행·로딩 순서 방어 — 개편 이행이 아직이면 집계 전에 1회 수행(가드가 닫혀 있으면 즉시 반환, relic-rework §6.2-c).
+            RelicRework.RunIfNeeded();
             MetaProfile profile = MetaSession.GetOrLoad();
             if (_spec != null && _spec.IsDaily)
             {
                 DailyChallenge daily = _spec.Daily;
-                return RelicBattleBonus.FromDaily(profile, RelicDatabase.Current, daily.RelicAId, daily.RelicAStack, daily.RelicBId, daily.RelicBStack);
+                return RelicBattleBonus.FromDaily(profile, RelicDatabase.Current, daily.RelicAId, daily.RelicBId);
             }
             return RelicBattleBonus.From(profile, RelicDatabase.Current);
         }
@@ -1502,8 +1510,7 @@ namespace Lair.Battle
                 return;
 
             AttachRelicHeroAuras();
-            SummonRelicOpeners();
-            AttachRelicFrenzy();
+            AttachRelicOverlay();
         }
 
         //# 영웅 오라형(화상·낙뢰·공격력 감소) — 영구(-1) 부착. 성기사 저항(ConfigureDebuffResist)은 SpawnHero 에서 이미 설정돼 Attach 가 보정한다.
@@ -1530,68 +1537,40 @@ namespace Lair.Battle
             }
         }
 
-        //# 매복의 뿔피리 — 영웅 근처에 몬스터 소환. 스테이지 규칙이 그 종을 봉인 중이면 소환 skip(E-17).
-        private void SummonRelicOpeners()
+        //# 개전 버프·잃은 HP 비례 강화 — 현재 배율을 RelicBattleOverlay 가 계산하고 MonsterBuffService 오버레이로 매 tick 곱한다(relic-rework §4).
+        //# 영웅 HP 는 OnChanged 로 양방향 추적한다. 효과가 없으면 아무것도 만들지 않는다.
+        private void AttachRelicOverlay()
         {
-            if (_hero == null)
+            RelicBattleOverlay overlay = new RelicBattleOverlay(_relicBonus);
+            if (overlay.HasEffects == false)
                 return;
-            foreach (RelicBattleBonus.SummonSpec spec in _relicBonus.OpeningSummons)
+            DetachRelicOverlay();
+            _relicOverlay = overlay;
+            if (_heroHealth != null)
             {
-                if (IsSpeciesSpawnerLocked(spec.Monster))
-                    continue;
-                for (int i = 0; i < spec.Count; ++i)
-                {
-                    SpawnMonsterRuntime(spec.Monster, _hero.transform.position);
-                }
+                _relicOverlay.SetHeroHp(_heroHealth.Current, _heroHealth.EffectiveMaxHp);
+                _relicHpHandler = HandleRelicHeroHp;
+                _heroHealth.OnChanged += _relicHpHandler;
             }
+            _monsterBuffs?.SetRelicOverlay(_relicOverlay.PowerMul, _relicOverlay.SpeedMul);
         }
 
-        //# 봉인된 둥지가 지금 이 종 둥지를 봉인 중인가 — 봉인은 둥지 1곳이라(대체 규칙 포함) 규칙의 봉인 종이 아니라 실제 봉인 상태로 판정한다(relics E-17, dungeon-formation §5.1).
-        private bool IsSpeciesSpawnerLocked(EMonster species)
+        private void HandleRelicHeroHp(int current, int max)
         {
-            if (_spawners == null)
-                return false;
-            foreach (Spawner sp in _spawners)
-            {
-                if (sp != null && sp.IsLocked && MonsterGrades.SameSpecies(sp.CurrentType, species))
-                    return true;
-            }
-            return false;
-        }
-
-        //# 분노의 영혼 — 영웅 HP 비율이 hpFraction 이하가 되면 몬스터 전체 광폭화를 전투당 1회 발동.
-        private void AttachRelicFrenzy()
-        {
-            if (_relicBonus.Frenzies.Count == 0 || _heroHealth == null)
+            if (_relicOverlay == null)
                 return;
-            DetachRelicFrenzy();
-            _relicFrenzyFired = new bool[_relicBonus.Frenzies.Count];
-            _relicFrenzyHandler = HandleRelicFrenzyHp;
-            _heroHealth.OnChanged += _relicFrenzyHandler;
+            _relicOverlay.SetHeroHp(current, max);
+            _monsterBuffs?.SetRelicOverlay(_relicOverlay.PowerMul, _relicOverlay.SpeedMul);
         }
 
-        private void HandleRelicFrenzyHp(int current, int max)
+        private void DetachRelicOverlay()
         {
-            if (max <= 0 || (_model != null && _model.Result != BattleResult.None))
-                return;
-            float ratio = (float)current / max;
-            for (int i = 0; i < _relicBonus.Frenzies.Count; ++i)
+            if (_heroHealth != null && _relicHpHandler != null)
             {
-                RelicBattleBonus.FrenzySpec spec = _relicBonus.Frenzies[i];
-                if (_relicFrenzyFired[i] || ratio > spec.HpFraction)
-                    continue;
-                _relicFrenzyFired[i] = true;
-                AddMonsterBuff(EMonsterBuff.Frenzy, spec.DurationSec);
+                _heroHealth.OnChanged -= _relicHpHandler;
             }
-        }
-
-        private void DetachRelicFrenzy()
-        {
-            if (_heroHealth != null && _relicFrenzyHandler != null)
-            {
-                _heroHealth.OnChanged -= _relicFrenzyHandler;
-            }
-            _relicFrenzyHandler = null;
+            _relicHpHandler = null;
+            _relicOverlay = null;
         }
 
         //# 2배속 토글 변경 — 목표 속도 반영 + 프로필 저장(로컬 선호값). 카드 선택 중이면 PauseService 가 보관만 하고 Resume 때 반영.
@@ -2020,9 +1999,8 @@ namespace Lair.Battle
                 HeroHpRatio = 1f - GetHeroDamagedRatio(),
                 HasRelicDrop = relicDrop.Acquired,
                 RelicId = relicDrop.RelicId,
-                RelicStackAfter = relicDrop.StackAfter,
-                RelicMaxStack = relicDrop.MaxStack,
                 RelicIsNew = relicDrop.IsNew,
+                RelicAutoEquipped = relicDrop.AutoEquipped,
                 ShowNextChance = relicDrop.ShowNextChance,
                 NextWinChancePercent = relicDrop.NextWinChancePercent,
                 IsDaily = _spec.IsDaily,
@@ -2034,9 +2012,9 @@ namespace Lair.Battle
                 DailyStreakMultiplier = dailyEnd.Multiplier,
                 OnDailyRetry = _spec.IsDaily ? TryDailyRetry : (System.Func<bool>)null,
                 CurrencyGains = currencyGains,
-                HasRelicShard = relicDrop.IsShard,
+                HasRelicShard = relicDrop.IsDissolved,
                 RelicShardAmount = relicDrop.ShardAmount,
-                RelicShardRarity = relicDrop.IsShard ? relicDrop.ShardRarity.ToString() : null,
+                RelicShardRarity = relicDrop.IsDissolved ? relicDrop.ShardRarity.ToString() : null,
             });
 
             //# 데일리 순위 — 결과창을 먼저 띄우고("순위 집계 중") 제출·조회는 비동기로 이어서 갱신한다(§9.4). 끝낸 판이 기록됐을 때만.

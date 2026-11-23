@@ -6,30 +6,29 @@ namespace Lair.Meta
 {
     public enum ERelicDropOutcome
     {
-        NoCandidates,   //# 영웅 테이블 후보가 전부 최대 중첩 — 굴리지 않음(연패 카운터 불변)
+        NoCandidates,   //# 영웅 드랍 테이블이 비어 있음 — 굴리지 않음(연패 카운터 불변)
         Missed,         //# 굴렸으나 미획득
-        Acquired,       //# 획득
-        Shard,          //# 뽑힌 등급의 후보가 모두 최대 중첩 — 유물 대신 잔해 (monster-growth-currencies §2.4 C). "획득"으로 본다
+        Acquired,       //# 미보유 유물 획득(빈 칸이 있으면 자동 장착)
+        Dissolved,      //# 이미 가진 유물이 뽑혀 등급별 조각으로 분해 (relic-rework §2.3). "획득"으로 본다
     }
 
     //# 드랍 굴림 결과 — 결과창 ResultPopupArg 로 옮길 확정값.
     public struct RelicDropResult
     {
         public ERelicDropOutcome Outcome;
-        public string RelicId;            //# Acquired 일 때만 유효
-        public int StackAfter;
-        public int MaxStack;
-        public bool IsNew;                //# 처음 얻은 유물인가
+        public string RelicId;            //# Acquired·Dissolved 일 때 유효
+        public bool IsNew;                //# 처음 얻은 유물인가 (Acquired 는 항상 true)
+        public bool AutoEquipped;         //# Acquired 이고 빈 칸에 자동 장착됐는가
         public bool ShowNextChance;       //# 승리 + 미획득
         public int NextWinChancePercent;  //# 다음 승리의 예상 확률(정수 %)
-        public int ShardAmount;           //# Shard 일 때만 유효
-        public ERelicRarity ShardRarity;  //# Shard 일 때만 유효 — 뽑힌 등급
+        public int ShardAmount;           //# Dissolved 일 때만 유효 — 지급 조각
+        public ERelicRarity ShardRarity;  //# Dissolved 일 때만 유효 — 분해된 유물의 등급
 
         public bool Acquired => Outcome == ERelicDropOutcome.Acquired;
-        public bool IsShard => Outcome == ERelicDropOutcome.Shard;
+        public bool IsDissolved => Outcome == ERelicDropOutcome.Dissolved;
     }
 
-    //# 유물 드랍 굴림 순수 함수 (relics §2). 난수원 주입(Func<float> [0,1)) — 단위 테스트·시뮬레이터 재현용. Unity 비의존.
+    //# 유물 드랍 굴림 순수 함수 (relics §2, relic-rework §2.3). 난수원 주입(Func<float> [0,1)) — 단위 테스트·시뮬레이터 재현용. Unity 비의존.
     public static class RelicDropRoller
     {
         //# 이번 굴림의 확률. 승리: stage x diff + pity (보유 0개면 1.0), 패배: stage x diff x lossMul (pity 미사용). maxChance 로 절단.
@@ -46,17 +45,15 @@ namespace Lair.Meta
             return Clamp(baseChance + pity, 0f, cfg.maxChance);
         }
 
-        //# 한 번 굴리고 profile 을 갱신한다(Relics, RelicMissStreak, 잔해). 후보가 없으면 아무것도 바꾸지 않는다.
-        //# growth 에 잔해 데이터가 있으면 등급 단위 변환(§2.4 C) — 등급 후보는 최대 중첩 여부를 보지 않고, 뽑힌 등급이 다 찼으면 잔해. 없으면 기존 규칙.
+        //# 한 번 굴리고 profile 을 갱신한다(Relics, EquippedRelics, RelicMissStreak, 조각). 영웅 테이블이 비면 아무것도 바꾸지 않는다.
+        //# 뽑힌 유물이 보유 중이면 growth 의 shardAmount 만큼 조각으로 분해(growth 가 없으면 0). 난수는 등급 1 + 유물 1 회 소비.
         public static RelicDropResult Roll(RelicDatabase db, MetaProfile profile, string heroId, int chapterId, int stageIndex,
             int difficulty, bool win, Func<float> rng, GrowthDatabase growth = null)
         {
             if (db == null || profile == null || rng == null)
                 return new RelicDropResult { Outcome = ERelicDropOutcome.NoCandidates };
 
-            bool shards = growth != null && growth.HasShards;
-            List<Relic_DropRow> candidates = Candidates(db, profile, heroId);
-            List<Relic_DropRow> table = shards ? TableOf(db, heroId) : candidates;
+            List<Relic_DropRow> table = TableOf(db, heroId);
             if (table.Count == 0)
                 return new RelicDropResult { Outcome = ERelicDropOutcome.NoCandidates };
 
@@ -75,73 +72,54 @@ namespace Lair.Meta
                 };
             }
 
-            ERelicRarity rarity = PickRarity(db, table, difficulty, rng);
             profile.RelicMissStreak = 0;
-            List<Relic_DropRow> pool = candidates.FindAll(c => db.Get(c.relicId).Rarity == rarity);
-            if (pool.Count == 0)
-                return GrantShard(profile, growth, rarity);
-            Relic_DropRow picked = PickInPool(pool, rng);
-            RelicData pickedData = db.Get(picked.relicId);
-            bool isNew = profile.GetRelicStack(picked.relicId) < 1;
-            int stackAfter = profile.AddRelic(picked.relicId);
-            return new RelicDropResult
-            {
-                Outcome = ERelicDropOutcome.Acquired,
-                RelicId = picked.relicId,
-                StackAfter = stackAfter,
-                MaxStack = pickedData.MaxStack,
-                IsNew = isNew,
-            };
+            return Grant(db, profile, table, difficulty, rng, growth);
         }
 
         //# 데일리 첫 승리 확정 굴림 (daily-challenge §7.1) — 확률 단계를 건너뛰고(chance 1.0) 등급 → 유물 추첨만 한다.
-        //# RelicMissStreak 은 읽지도 쓰지도 않는다(챕터 판의 천장 진행 보존). 후보가 0 이면 NoCandidates(E-12).
-        //# 잔해 데이터가 있으면 확정 굴림이 항상 유물이나 잔해 중 하나를 준다(§2.4 적용 경로 표).
+        //# RelicMissStreak 은 읽지도 쓰지도 않는다(챕터 판의 천장 진행 보존). 영웅 테이블이 비면 NoCandidates(E-12). 보유 중이면 분해.
         public static RelicDropResult RollGuaranteed(RelicDatabase db, MetaProfile profile, string heroId, int difficulty, Func<float> rng, GrowthDatabase growth = null)
         {
             if (db == null || profile == null || rng == null)
                 return new RelicDropResult { Outcome = ERelicDropOutcome.NoCandidates };
 
-            bool shards = growth != null && growth.HasShards;
-            List<Relic_DropRow> candidates = Candidates(db, profile, heroId);
-            List<Relic_DropRow> table = shards ? TableOf(db, heroId) : candidates;
+            List<Relic_DropRow> table = TableOf(db, heroId);
             if (table.Count == 0)
                 return new RelicDropResult { Outcome = ERelicDropOutcome.NoCandidates };
+            return Grant(db, profile, table, difficulty, rng, growth);
+        }
 
+        //# 성공한 굴림의 등급 → 유물 추첨 후 획득(+자동 장착) 또는 분해.
+        private static RelicDropResult Grant(RelicDatabase db, MetaProfile profile, List<Relic_DropRow> table, int difficulty, Func<float> rng, GrowthDatabase growth)
+        {
             ERelicRarity rarity = PickRarity(db, table, difficulty, rng);
-            List<Relic_DropRow> pool = candidates.FindAll(c => db.Get(c.relicId).Rarity == rarity);
-            if (pool.Count == 0)
-                return GrantShard(profile, growth, rarity);
+            List<Relic_DropRow> pool = table.FindAll(c => db.Get(c.relicId).Rarity == rarity);
             Relic_DropRow picked = PickInPool(pool, rng);
-            RelicData pickedData = db.Get(picked.relicId);
-            bool isNew = profile.GetRelicStack(picked.relicId) < 1;
-            int stackAfter = profile.AddRelic(picked.relicId);
+            RelicData data = db.Get(picked.relicId);
+
+            if (profile.AddRelic(picked.relicId))
+            {
+                return new RelicDropResult
+                {
+                    Outcome = ERelicDropOutcome.Acquired,
+                    RelicId = picked.relicId,
+                    IsNew = true,
+                    AutoEquipped = RelicEquipment.TryAutoEquip(profile, db, picked.relicId),
+                };
+            }
+
+            int amount = growth != null ? growth.ShardAmount(data.Rarity) : 0;
+            profile.AddCurrency(ECurrency.RelicShard, amount);
             return new RelicDropResult
             {
-                Outcome = ERelicDropOutcome.Acquired,
+                Outcome = ERelicDropOutcome.Dissolved,
                 RelicId = picked.relicId,
-                StackAfter = stackAfter,
-                MaxStack = pickedData.MaxStack,
-                IsNew = isNew,
+                ShardAmount = amount,
+                ShardRarity = data.Rarity,
             };
         }
 
-        //# 영웅 드랍 테이블 중 최대 중첩이 아닌 유물.
-        private static List<Relic_DropRow> Candidates(RelicDatabase db, MetaProfile profile, string heroId)
-        {
-            List<Relic_DropRow> candidates = new List<Relic_DropRow>();
-            foreach (Relic_DropRow drop in db.DropsOf(heroId))
-            {
-                RelicData data = db.Get(drop.relicId);
-                if (data != null && profile.GetRelicStack(drop.relicId) < data.MaxStack)
-                {
-                    candidates.Add(drop);
-                }
-            }
-            return candidates;
-        }
-
-        //# 영웅 드랍 테이블 전체(데이터가 있는 유물) — 잔해 규칙의 등급 후보 판정용(최대 중첩 무관).
+        //# 영웅 드랍 테이블 전체(데이터가 있는 유물) — 보유 여부와 무관(relic-rework §2.3).
         private static List<Relic_DropRow> TableOf(RelicDatabase db, string heroId)
         {
             List<Relic_DropRow> rows = new List<Relic_DropRow>();
@@ -153,13 +131,6 @@ namespace Lair.Meta
                 }
             }
             return rows;
-        }
-
-        private static RelicDropResult GrantShard(MetaProfile profile, GrowthDatabase growth, ERelicRarity rarity)
-        {
-            int amount = growth.ShardAmount(rarity);
-            profile.AddCurrency(ECurrency.RelicShard, amount);
-            return new RelicDropResult { Outcome = ERelicDropOutcome.Shard, ShardAmount = amount, ShardRarity = rarity };
         }
 
         //# 1단계 — rows 에 있는 등급들 중 (baseWeight x 난이도 배율) 비례로 등급 하나. 난수 1회 소비.
@@ -212,6 +183,7 @@ namespace Lair.Meta
             return pool[pool.Count - 1];
         }
 
+        //# 첫 유물 보장 판정 — 보유 목록 기준(장착 여부와 무관, relic-rework §2.3).
         private static bool OwnsAnyKnownRelic(RelicDatabase db, MetaProfile profile)
         {
             if (profile.Relics == null)

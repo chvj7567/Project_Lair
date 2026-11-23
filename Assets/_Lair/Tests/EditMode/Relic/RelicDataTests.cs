@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Lair.Tests.EditMode
 {
-    //# 유물 2차 — 출하 JSON 10종 로드/교차 검증 (relics §3.4~3.5, §12.6 "데이터 로드"). 기대값은 기획서 표를 독립으로 다시 적었다.
+    //# 유물 2차 — 출하 JSON 9종 로드/교차 검증 (relics §3.4~3.5, relic-rework §5·§11.1). 기대값은 기획서 표를 독립으로 다시 적었다.
     public class RelicDataTests
     {
         private static readonly string[] Heroes = { "Knight", "Archer", "Assassin", "Berserker", "Paladin" };
@@ -37,60 +37,59 @@ namespace Lair.Tests.EditMode
         {
             { "HeartOfStone", "단단한 심장석" }, { "RustyBlade", "녹슨 칼날" }, { "SwiftBoots", "질풍의 장화" },
             { "BrokenHourglass", "깨진 모래시계" }, { "BreedingCharm", "번식의 부적" }, { "KingsCrownShard", "왕관 조각" },
-            { "EmberBrand", "잿불 낙인" }, { "AmbushHorn", "매복의 뿔피리" }, { "ThunderShard", "뇌운 조각" },
+            { "EmberBrand", "잿불 낙인" }, { "AmbushHorn", "개전의 뿔피리" }, { "ThunderShard", "뇌운 조각" },
             { "CursedBanner", "저주의 깃발" }, { "WrathSpirit", "분노의 영혼" }, { "HasteHourglass", "가속 모래시계" },
             { "SoulPurse", "소울 주머니" }, { "LordsTome", "영주의 서" }, { "ConsolationFeather", "위로의 깃털" },
             { "SpawnPrelude", "서두르는 둥지" },
         };
 
-        //# 기획서 §3.3/3.4 유물별 (종류, 등급, maxStack, 효과 종류들).
+        //# 기획서 §3 유물별 (종류, 등급, 효과 종류들).
         private struct Expect
         {
             public ERelicCategory Category;
             public ERelicRarity Rarity;
-            public int MaxStack;
             public ERelicEffectKind[] Kinds;
         }
 
-        private static Expect E(ERelicCategory c, ERelicRarity r, int max, params ERelicEffectKind[] kinds)
+        private static Expect E(ERelicCategory c, ERelicRarity r, params ERelicEffectKind[] kinds)
         {
-            return new Expect { Category = c, Rarity = r, MaxStack = max, Kinds = kinds };
+            return new Expect { Category = c, Rarity = r, Kinds = kinds };
         }
 
         private static readonly Dictionary<string, Expect> Expected = new Dictionary<string, Expect>
         {
-            { "HeartOfStone", E(ERelicCategory.Stat, ERelicRarity.Common, 5, ERelicEffectKind.MonsterStat) },
-            { "RustyBlade", E(ERelicCategory.Stat, ERelicRarity.Common, 5, ERelicEffectKind.MonsterStat) },
-            { "SwiftBoots", E(ERelicCategory.Stat, ERelicRarity.Common, 5, ERelicEffectKind.MonsterStat) },
-            { "BrokenHourglass", E(ERelicCategory.Stat, ERelicRarity.Rare, 3, ERelicEffectKind.MonsterStat) },
-            { "BreedingCharm", E(ERelicCategory.Stat, ERelicRarity.Rare, 3, ERelicEffectKind.SpawnerPeriod) },
-            { "KingsCrownShard", E(ERelicCategory.Stat, ERelicRarity.Legendary, 1, ERelicEffectKind.MonsterStat, ERelicEffectKind.MonsterStat) },
-            { "EmberBrand", E(ERelicCategory.Combat, ERelicRarity.Common, 5, ERelicEffectKind.HeroBurn) },
-            { "AmbushHorn", E(ERelicCategory.Combat, ERelicRarity.Common, 3, ERelicEffectKind.OpeningSummon) },
-            { "ThunderShard", E(ERelicCategory.Combat, ERelicRarity.Rare, 3, ERelicEffectKind.HeroLightning) },
-            { "CursedBanner", E(ERelicCategory.Combat, ERelicRarity.Rare, 3, ERelicEffectKind.HeroAttackDown) },
-            { "WrathSpirit", E(ERelicCategory.Combat, ERelicRarity.Legendary, 1, ERelicEffectKind.LowHpFrenzy) },
-            { "HasteHourglass", E(ERelicCategory.Convenience, ERelicRarity.Rare, 1, ERelicEffectKind.BattleSpeed) },
-            { "SoulPurse", E(ERelicCategory.Convenience, ERelicRarity.Common, 5, ERelicEffectKind.SoulBonus) },
-            { "LordsTome", E(ERelicCategory.Convenience, ERelicRarity.Common, 5, ERelicEffectKind.XpBonus) },
-            { "ConsolationFeather", E(ERelicCategory.Convenience, ERelicRarity.Common, 3, ERelicEffectKind.LoseSoulBonus) },
-            { "SpawnPrelude", E(ERelicCategory.Convenience, ERelicRarity.Rare, 1, ERelicEffectKind.SpawnPrelude) },
+            { "HeartOfStone", E(ERelicCategory.Stat, ERelicRarity.Common, ERelicEffectKind.MonsterStat) },
+            { "RustyBlade", E(ERelicCategory.Stat, ERelicRarity.Common, ERelicEffectKind.MonsterStat) },
+            { "SwiftBoots", E(ERelicCategory.Stat, ERelicRarity.Common, ERelicEffectKind.MonsterStat) },
+            { "BrokenHourglass", E(ERelicCategory.Stat, ERelicRarity.Rare, ERelicEffectKind.MonsterStat) },
+            { "BreedingCharm", E(ERelicCategory.Stat, ERelicRarity.Rare, ERelicEffectKind.SpawnerPeriod) },
+            { "KingsCrownShard", E(ERelicCategory.Stat, ERelicRarity.Legendary, ERelicEffectKind.MonsterStat, ERelicEffectKind.MonsterStat) },
+            { "EmberBrand", E(ERelicCategory.Combat, ERelicRarity.Common, ERelicEffectKind.HeroBurn) },
+            { "AmbushHorn", E(ERelicCategory.Combat, ERelicRarity.Common, ERelicEffectKind.OpeningBuff) },
+            { "ThunderShard", E(ERelicCategory.Combat, ERelicRarity.Rare, ERelicEffectKind.HeroLightning) },
+            { "CursedBanner", E(ERelicCategory.Combat, ERelicRarity.Rare, ERelicEffectKind.HeroAttackDown) },
+            { "WrathSpirit", E(ERelicCategory.Combat, ERelicRarity.Legendary, ERelicEffectKind.LostHpEmpower, ERelicEffectKind.LostHpEmpower) },
+            { "HasteHourglass", E(ERelicCategory.Convenience, ERelicRarity.Rare, ERelicEffectKind.BattleSpeed) },
+            { "SoulPurse", E(ERelicCategory.Convenience, ERelicRarity.Common, ERelicEffectKind.SoulBonus) },
+            { "LordsTome", E(ERelicCategory.Convenience, ERelicRarity.Common, ERelicEffectKind.XpBonus) },
+            { "ConsolationFeather", E(ERelicCategory.Convenience, ERelicRarity.Common, ERelicEffectKind.LoseSoulBonus) },
+            { "SpawnPrelude", E(ERelicCategory.Convenience, ERelicRarity.Rare, ERelicEffectKind.SpawnPrelude) },
         };
 
         //# --- 행 수 / 구조 ---
 
         [Test]
-        public void 출하_JSON_10종의_행_수가_기획서_12_6과_같다()
+        public void 출하_JSON_9종의_행_수가_기획서_5_2와_같다()
         {
             RelicDataSet set = RelicDataSet.Shipped();
 
             Assert.AreEqual(16, set.Relics.Count, "Relic");
-            Assert.AreEqual(17, set.Effects.Count, "Relic_Effect");
-            Assert.AreEqual(26, set.Params.Count, "Relic_Effect_Param");
+            Assert.AreEqual(18, set.Effects.Count, "Relic_Effect");
+            Assert.AreEqual(31, set.Params.Count, "Relic_Effect_Param");
             Assert.AreEqual(75, set.Drops.Count, "Relic_Drop");
             Assert.AreEqual(3, set.Rarities.Count, "RelicRarity");
-            Assert.AreEqual(5, set.Stacks.Count, "RelicStack");
             Assert.IsNotNull(set.Config, "RelicConfig");
+            Assert.AreEqual(4, set.Config.equipSlotCount, "equipSlotCount");
             Assert.AreEqual(25, set.StageChances.Count, "Stage_Relic");
             Assert.AreEqual(3, set.DifficultyChances.Count, "Difficulty_Relic");
             Assert.AreEqual(9, set.DifficultyRarities.Count, "Difficulty_Relic_Rarity");
@@ -103,7 +102,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 유물_16종의_종류_등급_최대중첩_효과종류가_기획서와_같다()
+        public void 유물_16종의_종류_등급_효과종류가_기획서와_같다()
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
 
@@ -114,7 +113,6 @@ namespace Lair.Tests.EditMode
                 Assert.IsNotNull(data, pair.Key);
                 Assert.AreEqual(pair.Value.Category, data.Category, pair.Key + " category");
                 Assert.AreEqual(pair.Value.Rarity, data.Rarity, pair.Key + " rarity");
-                Assert.AreEqual(pair.Value.MaxStack, data.MaxStack, pair.Key + " maxStack");
                 Assert.AreEqual(pair.Value.Kinds.Length, data.Effects.Count, pair.Key + " effects");
                 for (int i = 0; i < pair.Value.Kinds.Length; ++i)
                 {
@@ -124,10 +122,10 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 유물_분포는_종류_6_5_5_등급_8_6_2_중첩_슬롯_합_52다()
+        public void 유물_분포는_종류_6_5_5_등급_8_6_2다()
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
-            int stat = 0, combat = 0, convenience = 0, common = 0, rare = 0, legendary = 0, slots = 0;
+            int stat = 0, combat = 0, convenience = 0, common = 0, rare = 0, legendary = 0;
 
             foreach (RelicData data in db.Relics)
             {
@@ -137,7 +135,6 @@ namespace Lair.Tests.EditMode
                 common += data.Rarity == ERelicRarity.Common ? 1 : 0;
                 rare += data.Rarity == ERelicRarity.Rare ? 1 : 0;
                 legendary += data.Rarity == ERelicRarity.Legendary ? 1 : 0;
-                slots += data.MaxStack;
             }
 
             Assert.AreEqual(6, stat);
@@ -146,7 +143,6 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(8, common);
             Assert.AreEqual(6, rare);
             Assert.AreEqual(2, legendary);
-            Assert.AreEqual(52, slots);
         }
 
         [Test]
@@ -181,28 +177,34 @@ namespace Lair.Tests.EditMode
             RelicDatabase db = RelicDataSet.Shipped().Build();
 
             Assert.AreEqual(0f, db.Get("HeartOfStone").Effects[0].Get("statKind"));
-            Assert.AreEqual(0.03f, db.Get("HeartOfStone").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(0.06f, db.Get("HeartOfStone").Effects[0].Get("amount"), 1e-6f);
             Assert.AreEqual(1f, db.Get("RustyBlade").Effects[0].Get("statKind"));
+            Assert.AreEqual(0.05f, db.Get("RustyBlade").Effects[0].Get("amount"), 1e-6f);
             Assert.AreEqual(4f, db.Get("SwiftBoots").Effects[0].Get("statKind"));
+            Assert.AreEqual(0.05f, db.Get("SwiftBoots").Effects[0].Get("amount"), 1e-6f);
             Assert.AreEqual(2f, db.Get("BrokenHourglass").Effects[0].Get("statKind"));
-            Assert.AreEqual(-0.02f, db.Get("BrokenHourglass").Effects[0].Get("amount"), 1e-6f);
-            Assert.AreEqual(-0.03f, db.Get("BreedingCharm").Effects[0].Get("amount"), 1e-6f);
-            Assert.AreEqual(0.05f, db.Get("KingsCrownShard").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(-0.05f, db.Get("BrokenHourglass").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(-0.07f, db.Get("BreedingCharm").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(0.10f, db.Get("KingsCrownShard").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(0.10f, db.Get("KingsCrownShard").Effects[1].Get("amount"), 1e-6f);
             Assert.AreEqual(0f, db.Get("KingsCrownShard").Effects[0].Get("statKind"));
             Assert.AreEqual(1f, db.Get("KingsCrownShard").Effects[1].Get("statKind"));
-            Assert.AreEqual(0.0002f, db.Get("EmberBrand").Effects[0].Get("hpRatioPerSec"), 1e-8f);
-            Assert.AreEqual(0f, db.Get("AmbushHorn").Effects[0].Get("monster"));
-            Assert.AreEqual(2f, db.Get("AmbushHorn").Effects[0].Get("countPerStack"));
+            Assert.AreEqual(0.0005f, db.Get("EmberBrand").Effects[0].Get("hpRatioPerSec"), 1e-8f);
+            Assert.AreEqual(15f, db.Get("AmbushHorn").Effects[0].Get("durationSec"));
+            Assert.AreEqual(1f, db.Get("AmbushHorn").Effects[0].Get("statKind"));
+            Assert.AreEqual(0.15f, db.Get("AmbushHorn").Effects[0].Get("amount"), 1e-6f);
             Assert.AreEqual(10f, db.Get("ThunderShard").Effects[0].Get("intervalSec"));
-            Assert.AreEqual(0.003f, db.Get("ThunderShard").Effects[0].Get("hpRatio"), 1e-7f);
-            Assert.AreEqual(0.04f, db.Get("CursedBanner").Effects[0].Get("amount"), 1e-6f);
-            Assert.AreEqual(0.5f, db.Get("WrathSpirit").Effects[0].Get("hpFraction"));
-            Assert.AreEqual(10f, db.Get("WrathSpirit").Effects[0].Get("durationSec"));
+            Assert.AreEqual(0.006f, db.Get("ThunderShard").Effects[0].Get("hpRatio"), 1e-7f);
+            Assert.AreEqual(0.08f, db.Get("CursedBanner").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(1f, db.Get("WrathSpirit").Effects[0].Get("statKind"));
+            Assert.AreEqual(4f, db.Get("WrathSpirit").Effects[1].Get("statKind"));
+            Assert.AreEqual(0.10f, db.Get("WrathSpirit").Effects[0].Get("stepFraction"), 1e-6f);
+            Assert.AreEqual(0.04f, db.Get("WrathSpirit").Effects[1].Get("amountPerStep"), 1e-6f);
             Assert.AreEqual(2f, db.Get("HasteHourglass").Effects[0].Get("speedScale"));
-            Assert.AreEqual(0.04f, db.Get("SoulPurse").Effects[0].Get("amount"), 1e-6f);
-            Assert.AreEqual(0.04f, db.Get("LordsTome").Effects[0].Get("amount"), 1e-6f);
-            Assert.AreEqual(0.25f, db.Get("ConsolationFeather").Effects[0].Get("amount"), 1e-6f);
-            Assert.AreEqual(3f, db.Get("SpawnPrelude").Effects[0].Get("advanceSec"));
+            Assert.AreEqual(0.10f, db.Get("SoulPurse").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(0.10f, db.Get("LordsTome").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(0.50f, db.Get("ConsolationFeather").Effects[0].Get("amount"), 1e-6f);
+            Assert.AreEqual(4f, db.Get("SpawnPrelude").Effects[0].Get("advanceSec"));
         }
 
         //# --- 드랍 테이블 ---
@@ -377,52 +379,22 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(0.95f, db.Config.maxChance, 1e-6f);
         }
 
-        //# --- 중첩 스케일 / 조회 방어 ---
+        //# --- 조각 경제 / 조회 방어 ---
 
         [Test]
-        public void 중첩_스케일_S_n은_1_00_1_60_2_10_2_50_2_80이다()
+        public void RelicRarity_Shard는_분해량_1_3_8_제작비용_10_18_32이고_산식이_사용자_확정값과_같다()
         {
-            RelicDatabase db = RelicDataSet.Shipped().Build();
+            GrowthDatabase growth = GrowthTestKit.Shipped();
 
-            Assert.AreEqual(5, db.MaxScaleStack);
-            Assert.AreEqual(1.00f, db.EffectScale(1), 1e-6f);
-            Assert.AreEqual(1.60f, db.EffectScale(2), 1e-6f);
-            Assert.AreEqual(2.10f, db.EffectScale(3), 1e-6f);
-            Assert.AreEqual(2.50f, db.EffectScale(4), 1e-6f);
-            Assert.AreEqual(2.80f, db.EffectScale(5), 1e-6f);
-        }
-
-        [Test]
-        public void S_n은_0이하는_0_5초과는_마지막_단계로_클램프된다()
-        {
-            RelicDatabase db = RelicDataSet.Shipped().Build();
-
-            Assert.AreEqual(0f, db.EffectScale(0));
-            Assert.AreEqual(0f, db.EffectScale(-3));
-            Assert.AreEqual(2.80f, db.EffectScale(6), 1e-6f);
-            Assert.AreEqual(2.80f, db.EffectScale(999), 1e-6f);
-        }
-
-        [Test]
-        public void ScaledParam은_amount류만_S를_곱하고_countPerStack은_선형이며_나머지는_고정이다()
-        {
-            RelicDatabase db = RelicDataSet.Shipped().Build();
-            RelicEffectData heart = db.Get("HeartOfStone").Effects[0];
-            RelicEffectData boots = db.Get("SwiftBoots").Effects[0];
-            RelicEffectData horn = db.Get("AmbushHorn").Effects[0];
-            RelicEffectData thunder = db.Get("ThunderShard").Effects[0];
-            RelicEffectData wrath = db.Get("WrathSpirit").Effects[0];
-            RelicEffectData prelude = db.Get("SpawnPrelude").Effects[0];
-
-            Assert.AreEqual(0.03f * 2.1f, db.ScaledParam(heart, "amount", 3), 1e-6f);
-            Assert.AreEqual(4f, db.ScaledParam(boots, "statKind", 3), "statKind 고정");
-            Assert.AreEqual(6f, db.ScaledParam(horn, "countPerStack", 3), 1e-6f);
-            Assert.AreEqual(0f, db.ScaledParam(horn, "monster", 3), "monster 고정");
-            Assert.AreEqual(10f, db.ScaledParam(thunder, "intervalSec", 3), 1e-6f, "intervalSec 고정");
-            Assert.AreEqual(0.003f * 2.1f, db.ScaledParam(thunder, "hpRatio", 3), 1e-7f);
-            Assert.AreEqual(0.5f, db.ScaledParam(wrath, "hpFraction", 1), 1e-6f);
-            Assert.AreEqual(10f, db.ScaledParam(wrath, "durationSec", 1), 1e-6f);
-            Assert.AreEqual(3f * 2.8f, db.ScaledParam(prelude, "advanceSec", 5), 1e-5f);
+            Assert.AreEqual(1, growth.ShardAmount(ERelicRarity.Common));
+            Assert.AreEqual(3, growth.ShardAmount(ERelicRarity.Rare));
+            Assert.AreEqual(8, growth.ShardAmount(ERelicRarity.Legendary));
+            Assert.AreEqual(10, growth.CraftCost(ERelicRarity.Common));
+            Assert.AreEqual(18, growth.CraftCost(ERelicRarity.Rare));
+            Assert.AreEqual(32, growth.CraftCost(ERelicRarity.Legendary));
+            Assert.AreEqual(10, growth.CraftCost(ERelicRarity.Common) / growth.ShardAmount(ERelicRarity.Common));
+            Assert.AreEqual(6, growth.CraftCost(ERelicRarity.Rare) / growth.ShardAmount(ERelicRarity.Rare));
+            Assert.AreEqual(4, growth.CraftCost(ERelicRarity.Legendary) / growth.ShardAmount(ERelicRarity.Legendary));
         }
 
         [Test]
@@ -438,9 +410,20 @@ namespace Lair.Tests.EditMode
         //# --- Strings_Ko (실제 문구 번호는 기획서 +3 이동: 1338~1392) ---
 
         [Test]
-        public void Strings_Ko_유물_문구_1338에서_1392가_연속으로_존재하고_비어_있지_않다()
+        public void Strings_Ko_유물_문구_1338에서_1392와_1900에서_1915가_존재하고_삭제_id는_없다()
         {
+            int[] removed = { 1347, 1348, 1351, 1355, 1356 };
             for (int id = 1338; id <= 1392; ++id)
+            {
+                if (Array.IndexOf(removed, id) >= 0)
+                {
+                    Assert.IsFalse(WorldMapTestSupport.Strings().ContainsKey(id), $"삭제된 id {id} 가 남아 있음");
+                    continue;
+                }
+                Assert.IsTrue(WorldMapTestSupport.Strings().ContainsKey(id), $"id {id} 없음");
+                Assert.IsNotEmpty(WorldMapTestSupport.Text(id), $"id {id} 비어 있음");
+            }
+            for (int id = 1900; id <= 1915; ++id)
             {
                 Assert.IsTrue(WorldMapTestSupport.Strings().ContainsKey(id), $"id {id} 없음");
                 Assert.IsNotEmpty(WorldMapTestSupport.Text(id), $"id {id} 비어 있음");
@@ -493,7 +476,7 @@ namespace Lair.Tests.EditMode
                 {
                     max = Math.Max(max, int.Parse(match.Groups[1].Value));
                 }
-                object[] args = RelicText.BuildArgs(db, data.Effects[0], 1);
+                object[] args = RelicText.BuildArgs(data.Effects[0]);
                 Assert.AreEqual(max + 1, args.Length, data.RelicId);
                 Assert.DoesNotThrow(() => string.Format(format, args), data.RelicId);
             }
@@ -529,7 +512,7 @@ namespace Lair.Tests.EditMode
         {
             AssertInvalid(s => s.Relics.Add(new RelicRow
             {
-                relicId = "HeartOfStone", category = "Stat", rarity = "Common", maxStack = 5, nameKey = 1360, descKey = 1376,
+                relicId = "HeartOfStone", category = "Stat", rarity = "Common", nameKey = 1360, descKey = 1376,
             }), "HeartOfStone 중복");
         }
 
@@ -543,13 +526,6 @@ namespace Lair.Tests.EditMode
         public void 위반_rarity가_정의되지_않은_값이면_로드_오류다()
         {
             AssertInvalid(s => s.Relics[0].rarity = "Mythic", "rarity 가 ERelicRarity 에 없음");
-        }
-
-        [Test]
-        public void 위반_maxStack이_0이거나_스케일표_최대를_넘으면_로드_오류다()
-        {
-            AssertInvalid(s => s.Relics[0].maxStack = 0, "maxStack");
-            AssertInvalid(s => s.Relics[0].maxStack = 6, "maxStack");
         }
 
         [Test]
@@ -589,7 +565,20 @@ namespace Lair.Tests.EditMode
         {
             AssertInvalid(s => s.Params.Remove(s.Param("HeartOfStone", 1, "amount")), "필수 키 amount");
             AssertInvalid(s => s.Params.Remove(s.Param("ThunderShard", 1, "intervalSec")), "필수 키 intervalSec");
-            AssertInvalid(s => s.Params.Remove(s.Param("AmbushHorn", 1, "countPerStack")), "필수 키 countPerStack");
+            AssertInvalid(s => s.Params.Remove(s.Param("AmbushHorn", 1, "durationSec")), "필수 키 durationSec");
+            AssertInvalid(s => s.Params.Remove(s.Param("WrathSpirit", 1, "stepFraction")), "필수 키 stepFraction");
+        }
+
+        [Test]
+        public void 위반_폐기된_효과_종류와_신규_효과의_값_범위는_로드_오류다()
+        {
+            AssertInvalid(s => s.Effects.Find(e => e.relicId == "AmbushHorn").effectKind = "OpeningSummon", "effectKind 가 ERelicEffectKind 에 없음");
+            AssertInvalid(s => s.Effects.Find(e => e.relicId == "WrathSpirit" && e.effectIndex == 1).effectKind = "LowHpFrenzy", "effectKind 가 ERelicEffectKind 에 없음");
+            AssertInvalid(s => s.Param("AmbushHorn", 1, "statKind").value = 2f, "statKind 는 1(Power) 또는 4(MoveSpeed)");
+            AssertInvalid(s => s.Param("AmbushHorn", 1, "durationSec").value = 0f, "durationSec/amount 는 0 보다 커야 함");
+            AssertInvalid(s => s.Param("WrathSpirit", 1, "stepFraction").value = 0.3f, "1/stepFraction 이 정수");
+            AssertInvalid(s => s.Param("WrathSpirit", 1, "stepFraction").value = 0.6f, "stepFraction");
+            AssertInvalid(s => s.Param("WrathSpirit", 2, "amountPerStep").value = 0f, "amountPerStep 은 0 보다 커야 함");
         }
 
         [Test]
@@ -673,36 +662,31 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 위반_RelicStack이_비었거나_번호가_연속이_아니면_로드_오류다()
+        public void 위반_RelicConfig의_장착_칸_수가_1_미만이거나_유물_수를_넘으면_로드_오류다()
         {
-            AssertInvalid(s => s.Stacks.Clear(), "RelicStack.json 이 비어 있음");
-            AssertInvalid(s => s.Stacks[4].stack = 6, "stack 은 1부터 연속");
-            AssertInvalid(s => s.Stacks[4].stack = 4, "stack 은 1부터 연속");
+            AssertInvalid(s => s.Config.equipSlotCount = 0, "equipSlotCount 는 1 이상");
+            AssertInvalid(s => s.Config.equipSlotCount = 17, "equipSlotCount 는 Relic 행 수 이하");
         }
 
         [Test]
-        public void 위반_RelicStack_1단계_배율이_1_0이_아니면_로드_오류다()
+        public void 위반_RelicRarity_Shard의_조각_경제가_범위를_벗어나면_육성_로드_오류다()
         {
-            AssertInvalid(s => s.Stacks[0].effectScale = 1.2f, "stack 1 의 effectScale 은 1.0");
+            AssertShardInvalid(rows => rows[0].craftCost = 0, "shardAmount/craftCost 는 1 이상");
+            AssertShardInvalid(rows => rows[0].shardAmount = 10, "craftCost 는 shardAmount 보다 커야 함");
+            AssertShardInvalid(rows => rows[2].craftCost = 12, "낮은 등급보다 작음");
         }
 
-        [Test]
-        public void 위반_RelicStack이_단조_증가가_아니면_로드_오류다()
+        private static void AssertShardInvalid(Action<RelicRarity_ShardRow[]> mutate, string fragment)
         {
-            AssertInvalid(s => s.Stacks[2].effectScale = 1.5f, "단조 증가가 아님");
-            AssertInvalid(s => s.Stacks[1].effectScale = 1.0f, "단조 증가가 아님");
-        }
-
-        [Test]
-        public void 위반_RelicStack의_한계_증가분이_커지면_체감_감소_위반이다()
-        {
-            AssertInvalid(s => s.Stacks[3].effectScale = 2.8f, "체감 감소 위반");
-        }
-
-        [Test]
-        public void 위반_유물_maxStack이_줄어든_스케일표_최대보다_크면_로드_오류다()
-        {
-            AssertInvalid(s => s.Stacks.RemoveAt(4), "maxStack 5 은 1~4");
+            RelicRarity_ShardRow[] rows = new[]
+            {
+                new RelicRarity_ShardRow { rarity = "Common", shardAmount = 1, craftCost = 10 },
+                new RelicRarity_ShardRow { rarity = "Rare", shardAmount = 3, craftCost = 18 },
+                new RelicRarity_ShardRow { rarity = "Legendary", shardAmount = 8, craftCost = 32 },
+            };
+            mutate(rows);
+            ChapterDataException error = Assert.Throws<ChapterDataException>(() => GrowthTestKit.ShippedWith(rows));
+            StringAssert.Contains(fragment, error.Message);
         }
 
         [Test]
@@ -790,13 +774,13 @@ namespace Lair.Tests.EditMode
             RelicDataSet set = RelicDataSet.Shipped();
             set.Relics[0].category = "Weird";
             set.Config.maxChance = 0f;
-            set.Stacks[0].effectScale = 3f;
+            set.Config.equipSlotCount = 0;
 
             ChapterDataException error = Assert.Throws<ChapterDataException>(() => set.Build());
 
             StringAssert.Contains("ERelicCategory", error.Message);
             StringAssert.Contains("maxChance", error.Message);
-            StringAssert.Contains("effectScale", error.Message);
+            StringAssert.Contains("equipSlotCount", error.Message);
         }
 
         [Test]
@@ -814,7 +798,7 @@ namespace Lair.Tests.EditMode
         [Test]
         public void null_배열은_빈_배열로_취급해_필수_행_누락_오류로_보고된다()
         {
-            Assert.Throws<ChapterDataException>(() => RelicDatabase.Build(null, null, null, null, null, null, null, null, null, null));
+            Assert.Throws<ChapterDataException>(() => RelicDatabase.Build(null, null, null, null, null, null, null, null, null));
         }
     }
 }

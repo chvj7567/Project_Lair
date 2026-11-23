@@ -38,44 +38,44 @@ namespace Lair.Tests.EditMode
             p.Relics.Add(new RelicEntry { RelicId = id, Stack = stack });
         }
 
+        //# 원시 Stack 조회 — 이행 전 레거시 값 검증용(없으면 0).
+        private static int StackOf(MetaProfile p, string id)
+        {
+            if (p.Relics == null)
+                return 0;
+            RelicEntry entry = p.Relics.Find(e => e != null && e.RelicId == id);
+            return entry != null ? entry.Stack : 0;
+        }
+
         //# --- 기본값 / 헬퍼 ---
 
         [Test]
-        public void 신규_프로필은_유물_없음_연패_0_배속_꺼짐_Version_8이다()
+        public void 신규_프로필은_유물_없음_연패_0_배속_꺼짐_장착_없음_Version_15이다()
         {
             MetaProfile p = new MetaProfile();
 
-            Assert.AreEqual(14, p.Version);
+            Assert.AreEqual(15, p.Version);
             Assert.IsNotNull(p.Relics);
             Assert.AreEqual(0, p.Relics.Count);
+            Assert.AreEqual(0, p.EquippedRelics.Count);
+            Assert.IsFalse(p.RelicReworkDone);
+            Assert.IsFalse(p.RelicReworkNoticePending);
             Assert.AreEqual(0, p.RelicMissStreak);
             Assert.IsFalse(p.BattleSpeedOn);
         }
 
         [Test]
-        public void AddRelic은_없으면_Stack_1로_추가하고_있으면_1씩_올리며_추가_후_중첩을_돌려준다()
+        public void AddRelic은_없으면_Stack_1로_추가하고_있으면_false를_돌려주며_행을_늘리지_않는다()
         {
             MetaProfile p = new MetaProfile();
 
-            Assert.AreEqual(1, p.AddRelic("SoulPurse"));
-            Assert.AreEqual(2, p.AddRelic("SoulPurse"));
-            Assert.AreEqual(1, p.AddRelic("LordsTome"));
+            Assert.IsTrue(p.AddRelic("SoulPurse"));
+            Assert.IsFalse(p.AddRelic("SoulPurse"));
+            Assert.IsTrue(p.AddRelic("LordsTome"));
             Assert.AreEqual(2, p.Relics.Count);
-            Assert.AreEqual(2, p.GetRelicStack("SoulPurse"));
-            Assert.AreEqual(1, p.GetRelicStack("LordsTome"));
-        }
-
-        [Test]
-        public void AddRelic은_상한을_판정하지_않는다_호출부_책임()
-        {
-            MetaProfile p = new MetaProfile();
-
-            for (int i = 0; i < 9; ++i)
-            {
-                p.AddRelic("HeartOfStone");
-            }
-
-            Assert.AreEqual(9, p.GetRelicStack("HeartOfStone"));
+            Assert.AreEqual(1, StackOf(p, "SoulPurse"));
+            Assert.IsTrue(p.HasRelic("SoulPurse"));
+            Assert.IsFalse(p.HasRelic("HeartOfStone"));
         }
 
         [Test]
@@ -83,8 +83,8 @@ namespace Lair.Tests.EditMode
         {
             MetaProfile p = new MetaProfile();
 
-            Assert.AreEqual(0, p.AddRelic(null));
-            Assert.AreEqual(0, p.AddRelic(string.Empty));
+            Assert.IsFalse(p.AddRelic(null));
+            Assert.IsFalse(p.AddRelic(string.Empty));
             Assert.AreEqual(0, p.Relics.Count);
         }
 
@@ -92,25 +92,152 @@ namespace Lair.Tests.EditMode
         public void AddRelic은_Relics가_null이면_리스트를_만들고_null_행을_건너뛴다()
         {
             MetaProfile p = new MetaProfile { Relics = null };
-            Assert.AreEqual(1, p.AddRelic("SoulPurse"));
+            Assert.IsTrue(p.AddRelic("SoulPurse"));
 
             MetaProfile withNull = new MetaProfile();
             withNull.Relics.Add(null);
-            Assert.AreEqual(1, withNull.AddRelic("SoulPurse"));
+            Assert.IsTrue(withNull.AddRelic("SoulPurse"));
             Assert.AreEqual(2, withNull.Relics.Count);
         }
 
         [Test]
-        public void GetRelicStack은_없는_id_null_리스트_null_행에서_0이고_부수효과가_없다()
+        public void HasRelic은_없는_id_null_리스트_null_행에서_false이고_부수효과가_없다()
         {
             MetaProfile p = new MetaProfile();
             p.Relics.Add(null);
 
-            Assert.AreEqual(0, p.GetRelicStack("SoulPurse"));
-            Assert.AreEqual(0, p.GetRelicStack(null));
+            Assert.IsFalse(p.HasRelic("SoulPurse"));
+            Assert.IsFalse(p.HasRelic(null));
             Assert.AreEqual(1, p.Relics.Count, "조회는 리스트를 바꾸지 않는다");
             p.Relics = null;
-            Assert.AreEqual(0, p.GetRelicStack("SoulPurse"));
+            Assert.IsFalse(p.HasRelic("SoulPurse"));
+        }
+
+        //# --- 이행 (relic-rework §6.2) ---
+
+        private static MetaProfile LegacyFullSet()
+        {
+            MetaProfile p = new MetaProfile();
+            (string id, int stack)[] rows =
+            {
+                ("HeartOfStone", 5), ("RustyBlade", 5), ("SwiftBoots", 5), ("EmberBrand", 5), ("AmbushHorn", 3), ("SoulPurse", 5),
+                ("LordsTome", 5), ("ConsolationFeather", 3), ("BrokenHourglass", 3), ("BreedingCharm", 3), ("ThunderShard", 3),
+                ("CursedBanner", 3), ("HasteHourglass", 1), ("SpawnPrelude", 1), ("KingsCrownShard", 1), ("WrathSpirit", 1),
+            };
+            foreach ((string id, int stack) row in rows)
+            {
+                Add(p, row.id, row.stack);
+            }
+            return p;
+        }
+
+        [Test]
+        public void 이행_구_풀셋_보유자는_조각_52를_받고_전설_2종과_희귀_2종이_4칸에_자동_장착된다()
+        {
+            RelicDatabase db = RelicTestSupport.ShippedDb();
+            GrowthDatabase growth = GrowthTestKit.Shipped();
+            MetaProfile p = LegacyFullSet();
+
+            bool converted = RelicRework.ConvertLegacy(p, db, growth);
+
+            Assert.IsTrue(converted);
+            Assert.AreEqual(52, p.GetCurrency(ECurrency.RelicShard), "일반 28 + 희귀 8x3");
+            Assert.AreEqual(52, RelicRework.LastShardsGranted);
+            Assert.AreEqual("KingsCrownShard", p.GetEquippedRelicAt(0));
+            Assert.AreEqual("WrathSpirit", p.GetEquippedRelicAt(1));
+            Assert.AreEqual("BrokenHourglass", p.GetEquippedRelicAt(2));
+            Assert.AreEqual("BreedingCharm", p.GetEquippedRelicAt(3));
+            Assert.AreEqual(4, p.EquippedRelics.Count);
+            Assert.IsTrue(p.RelicReworkDone);
+            Assert.IsTrue(p.RelicReworkNoticePending);
+            foreach (RelicEntry entry in p.Relics)
+            {
+                Assert.AreEqual(1, entry.Stack, entry.RelicId);
+            }
+        }
+
+        [Test]
+        public void 이행은_재호출해도_이중_지급이_없고_데이터가_없으면_가드를_닫지_않고_재시도를_기다린다()
+        {
+            RelicDatabase db = RelicTestSupport.ShippedDb();
+            GrowthDatabase growth = GrowthTestKit.Shipped();
+            MetaProfile p = LegacyFullSet();
+
+            Assert.IsFalse(RelicRework.ConvertLegacy(p, null, growth), "유물 DB 미로드");
+            Assert.IsFalse(RelicRework.ConvertLegacy(p, db, null), "조각 데이터 미로드");
+            Assert.IsFalse(p.RelicReworkDone);
+            Assert.AreEqual(0, p.EquippedRelics.Count);
+
+            Assert.IsTrue(RelicRework.ConvertLegacy(p, db, growth));
+            Assert.IsFalse(RelicRework.ConvertLegacy(p, db, growth));
+            Assert.AreEqual(52, p.GetCurrency(ECurrency.RelicShard));
+        }
+
+        [Test]
+        public void 이행_신규_프로필은_빈_이행이고_안내가_없으며_변조_Stack은_5로_클램프한다()
+        {
+            RelicDatabase db = RelicTestSupport.ShippedDb();
+            GrowthDatabase growth = GrowthTestKit.Shipped();
+            MetaProfile fresh = new MetaProfile();
+            MetaProfile tampered = new MetaProfile();
+            Add(tampered, "HeartOfStone", 99);
+            Add(tampered, "GhostRelic", 7);
+
+            RelicRework.ConvertLegacy(fresh, db, growth);
+            RelicRework.ConvertLegacy(tampered, db, growth);
+
+            Assert.IsTrue(fresh.RelicReworkDone);
+            Assert.IsFalse(fresh.RelicReworkNoticePending);
+            Assert.AreEqual(4, tampered.GetCurrency(ECurrency.RelicShard), "(5-1) x 1");
+            Assert.AreEqual("HeartOfStone", tampered.GetEquippedRelicAt(0));
+            Assert.IsTrue(tampered.HasRelic("GhostRelic"), "알 수 없는 id 는 보존");
+            Assert.AreEqual(-1, tampered.GetEquippedSlotOf("GhostRelic"), "장착 후보에서는 제외");
+        }
+
+        //# --- 장착 칸 정리 (relic-rework §6.1) ---
+
+        [Test]
+        public void 장착_정리는_빈_id_음수_칸_미보유_행과_중복_칸_중복_유물을_제거한다()
+        {
+            MetaProfile p = new MetaProfile();
+            p.AddRelic("SoulPurse");
+            p.AddRelic("LordsTome");
+            p.EquippedRelics.Add(null);
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = 0, RelicId = "" });
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = -1, RelicId = "SoulPurse" });
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = 1, RelicId = "NotOwned" });
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = 3, RelicId = "SoulPurse" });
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = 3, RelicId = "LordsTome" });
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = 2, RelicId = "SoulPurse" });
+
+            MetaProfileMigration.Apply(p, HeroOf);
+
+            Assert.AreEqual(1, p.EquippedRelics.Count, "칸 3 은 먼저 나온 SoulPurse, 같은 유물은 낮은 칸 2 만 → 칸 3 이 지워져 SoulPurse@2 만 남음");
+            Assert.AreEqual(2, p.GetEquippedSlotOf("SoulPurse"));
+            Assert.AreEqual(-1, p.GetEquippedSlotOf("LordsTome"));
+        }
+
+        [Test]
+        public void 장착_정리는_범위_밖_큰_칸_번호는_지우지_않는다()
+        {
+            MetaProfile p = new MetaProfile();
+            p.AddRelic("SoulPurse");
+            p.EquippedRelics.Add(new EquippedRelicEntry { Slot = 9, RelicId = "SoulPurse" });
+
+            MetaProfileMigration.Apply(p, HeroOf);
+
+            Assert.AreEqual(1, p.EquippedRelics.Count);
+        }
+
+        [Test]
+        public void 이행_완료_프로필은_정리에서_Stack을_1로_강제한다()
+        {
+            MetaProfile p = new MetaProfile { RelicReworkDone = true };
+            Add(p, "SoulPurse", 4);
+
+            MetaProfileMigration.Apply(p, HeroOf);
+
+            Assert.AreEqual(1, StackOf(p, "SoulPurse"));
         }
 
         //# --- v7 → v8 ---
@@ -122,7 +249,7 @@ namespace Lair.Tests.EditMode
 
             MetaProfileMigration.Apply(p, HeroOf);
 
-            Assert.AreEqual(14, p.Version);
+            Assert.AreEqual(15, p.Version);
             Assert.AreEqual(5, p.Souls);
             Assert.AreEqual(3, p.ClearedStage);
             Assert.AreEqual(2, p.SelectedStage);
@@ -143,9 +270,9 @@ namespace Lair.Tests.EditMode
 
             MetaProfile loaded = new MetaProfileStore(_tempDir).Load();
 
-            Assert.AreEqual(14, loaded.Version);
+            Assert.AreEqual(15, loaded.Version);
             Assert.AreEqual(1, loaded.Relics.Count);
-            Assert.AreEqual(4, loaded.GetRelicStack("SwiftBoots"));
+            Assert.AreEqual(4, StackOf(loaded, "SwiftBoots"));
             Assert.AreEqual(0, loaded.RelicMissStreak);
             Assert.AreEqual(4, loaded.ClearedStage);
         }
@@ -177,10 +304,10 @@ namespace Lair.Tests.EditMode
 
             MetaProfileMigration.Apply(p, (ChapterDatabase)null);
 
-            Assert.AreEqual(14, p.Version);
+            Assert.AreEqual(15, p.Version);
             Assert.AreEqual(13, p.ClearedStage);
             Assert.AreEqual(2, p.GetMaxClearedDifficulty(12));
-            Assert.AreEqual(3, p.GetRelicStack("HeartOfStone"));
+            Assert.AreEqual(3, StackOf(p, "HeartOfStone"));
             Assert.AreEqual(1, p.Relics.Count);
         }
 
@@ -235,8 +362,8 @@ namespace Lair.Tests.EditMode
             MetaProfileMigration.Apply(p, HeroOf);
 
             Assert.AreEqual(2, p.Relics.Count);
-            Assert.AreEqual(4, p.GetRelicStack("SwiftBoots"));
-            Assert.AreEqual(5, p.GetRelicStack("LordsTome"), "큰 값이 앞에 와도 최댓값");
+            Assert.AreEqual(4, StackOf(p, "SwiftBoots"));
+            Assert.AreEqual(5, StackOf(p, "LordsTome"), "큰 값이 앞에 와도 최댓값");
         }
 
         [Test]
@@ -289,8 +416,8 @@ namespace Lair.Tests.EditMode
 
             MetaProfileMigration.Apply(p, HeroOf);
 
-            Assert.AreEqual(7, p.GetRelicStack("GhostRelic"), "relics §3.6 — 되돌릴 때 복구");
-            Assert.AreEqual(99, p.GetRelicStack("HeartOfStone"), "읽기 지점이 클램프한다");
+            Assert.AreEqual(7, StackOf(p, "GhostRelic"), "relics §3.6 — 되돌릴 때 복구");
+            Assert.AreEqual(99, StackOf(p, "HeartOfStone"), "읽기 지점이 클램프한다");
         }
 
         [Test]
@@ -337,10 +464,10 @@ namespace Lair.Tests.EditMode
 
             MetaProfile copy = JsonUtility.FromJson<MetaProfile>(JsonUtility.ToJson(p));
 
-            Assert.AreEqual(14, copy.Version);
+            Assert.AreEqual(15, copy.Version);
             Assert.AreEqual(2, copy.Relics.Count);
-            Assert.AreEqual(2, copy.GetRelicStack("SoulPurse"));
-            Assert.AreEqual(1, copy.GetRelicStack("KingsCrownShard"));
+            Assert.AreEqual(2, StackOf(copy, "SoulPurse"));
+            Assert.AreEqual(1, StackOf(copy, "KingsCrownShard"));
             Assert.AreEqual(3, copy.RelicMissStreak);
             Assert.IsTrue(copy.BattleSpeedOn);
         }
@@ -357,10 +484,10 @@ namespace Lair.Tests.EditMode
 
             MetaProfile loaded = new MetaProfileStore(_tempDir).Load();
 
-            Assert.AreEqual(14, loaded.Version);
+            Assert.AreEqual(15, loaded.Version);
             Assert.AreEqual(13, loaded.ClearedStage);
-            Assert.AreEqual(99, loaded.GetRelicStack("HeartOfStone"), "저장은 비클램프");
-            Assert.AreEqual(4, loaded.GetRelicStack("GhostRelic"));
+            Assert.AreEqual(99, StackOf(loaded, "HeartOfStone"), "저장은 비클램프");
+            Assert.AreEqual(4, StackOf(loaded, "GhostRelic"));
             Assert.AreEqual(2, loaded.RelicMissStreak);
             Assert.IsTrue(loaded.BattleSpeedOn);
         }
@@ -377,8 +504,8 @@ namespace Lair.Tests.EditMode
 
             dst.CopyFrom(src);
 
-            Assert.AreEqual(2, dst.GetRelicStack("SoulPurse"));
-            Assert.AreEqual(0, dst.GetRelicStack("LordsTome"), "복원은 전체 대체");
+            Assert.AreEqual(2, StackOf(dst, "SoulPurse"));
+            Assert.AreEqual(0, StackOf(dst, "LordsTome"), "복원은 전체 대체");
             Assert.AreEqual(4, dst.RelicMissStreak);
         }
 
@@ -415,7 +542,7 @@ namespace Lair.Tests.EditMode
 
             dst.CopyFrom(null);
 
-            Assert.AreEqual(1, dst.GetRelicStack("SoulPurse"));
+            Assert.AreEqual(1, StackOf(dst, "SoulPurse"));
             Assert.AreEqual(3, dst.RelicMissStreak);
         }
 
@@ -429,7 +556,7 @@ namespace Lair.Tests.EditMode
             live.CopyFrom(cloud);
             MetaProfileMigration.Apply(live, HeroOf);
 
-            Assert.AreEqual(14, live.Version);
+            Assert.AreEqual(15, live.Version);
             Assert.AreEqual(0, live.Relics.Count, "v7 문서에는 유물이 없다 — 문서 기준 전체 대체");
             Assert.AreEqual(0, live.RelicMissStreak);
             Assert.IsTrue(live.BattleSpeedOn, "배속은 로컬 유지");
@@ -448,8 +575,38 @@ namespace Lair.Tests.EditMode
             MetaProfileMigration.Apply(live, HeroOf);
 
             Assert.AreEqual(1, live.Relics.Count);
-            Assert.AreEqual(3, live.GetRelicStack("SwiftBoots"));
+            Assert.AreEqual(3, StackOf(live, "SwiftBoots"));
             Assert.AreEqual(0, live.RelicMissStreak);
+        }
+
+        [Test]
+        public void CopyFrom은_장착과_이행_가드를_복사하고_NoticePending은_로컬값을_유지한다()
+        {
+            MetaProfile src = new MetaProfile { RelicReworkDone = true, RelicReworkNoticePending = false };
+            src.AddRelic("SoulPurse");
+            src.SetEquippedRelic(1, "SoulPurse");
+            MetaProfile dst = new MetaProfile { RelicReworkNoticePending = true };
+
+            dst.CopyFrom(src);
+            src.EquippedRelics[0].Slot = 3;
+
+            Assert.AreEqual(1, dst.GetEquippedSlotOf("SoulPurse"), "행은 새 인스턴스로 복사");
+            Assert.IsTrue(dst.RelicReworkDone);
+            Assert.IsTrue(dst.RelicReworkNoticePending, "로컬 전용이라 복사하지 않음");
+        }
+
+        [Test]
+        public void CopyFrom은_원본_EquippedRelics가_null이면_빈_리스트로_받는다()
+        {
+            MetaProfile src = new MetaProfile { EquippedRelics = null };
+            MetaProfile dst = new MetaProfile();
+            dst.AddRelic("SoulPurse");
+            dst.SetEquippedRelic(0, "SoulPurse");
+
+            dst.CopyFrom(src);
+
+            Assert.IsNotNull(dst.EquippedRelics);
+            Assert.AreEqual(0, dst.EquippedRelics.Count);
         }
 
         [Test]
@@ -458,6 +615,7 @@ namespace Lair.Tests.EditMode
             RelicDatabase db = RelicTestSupport.ShippedDb();
             MetaProfile cloud = new MetaProfile();
             Add(cloud, "SoulPurse", 1);
+            cloud.SetEquippedRelic(0, "SoulPurse");
             MetaProfile live = new MetaProfile();
             RelicBattleBonus before = RelicBattleBonus.From(live, db);
 
@@ -466,7 +624,7 @@ namespace Lair.Tests.EditMode
             RelicBattleBonus after = RelicBattleBonus.From(live, db);
 
             Assert.AreEqual(100, before.ApplyReward(new SoulReward { Souls = 100 }, true).Souls);
-            Assert.AreEqual(104, after.ApplyReward(new SoulReward { Souls = 100 }, true).Souls);
+            Assert.AreEqual(110, after.ApplyReward(new SoulReward { Souls = 100 }, true).Souls);
         }
     }
 }

@@ -688,6 +688,8 @@ namespace Lair.Village
             profile.CopyFrom(cloud);
             //# v4 클라우드 문서를 v5 클라이언트가 복원하는 경우 대비 — 로드 경로와 같은 마이그레이션 재적용(chapter-system §2.2).
             MetaProfileMigration.Apply(profile, ChapterDatabase.Current);
+            //# v14 이하 문서는 RelicReworkDone 이 없어 false — 유물 개편 이행을 다시 수행한다(relic-rework §6.2-b). 이후 Save 가 함께 저장.
+            RelicRework.ConvertLegacy(profile, RelicDatabase.Current, GrowthDatabase.Current);
             profile.MergeDailyFrom(localDailyDays, localDailyResults, localDailyStreak);
             MetaProfileMigration.NormalizeDaily(profile);
             MetaSession.Store?.Save(profile);

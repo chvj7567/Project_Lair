@@ -20,7 +20,6 @@ namespace Lair.Tests.EditMode
             GrowthDatabase growth = GrowthDatabase.Build(new GrowthDataSet
             {
                 Currencies = Rows<CurrencyRow>("Currency"),
-                Exchanges = Rows<Currency_ExchangeRow>("Currency_Exchange"),
                 AwakenStats = Rows<AwakenStatRow>("AwakenStat"),
                 NestMasteries = Rows<NestMasteryRow>("NestMastery"),
                 NestParams = Rows<NestMastery_ParamRow>("NestMastery_Param"),

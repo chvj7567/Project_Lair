@@ -209,9 +209,10 @@ namespace Lair.UI
             {
                 SetText(_relicNameTexts[index], relic.NameText);
             }
-            if (index < _relicStackTexts.Length)
+            //# 중첩 폐지(relic-rework) — 프리팹 정리(슬라이스 C) 전까지 "x3" 위젯을 숨긴다.
+            if (index < _relicStackTexts.Length && _relicStackTexts[index] != null)
             {
-                SetText(_relicStackTexts[index], relic.StackText);
+                _relicStackTexts[index].gameObject.SetActive(false);
             }
             if (index < _relicIcons.Length && _relicIcons[index] != null)
             {

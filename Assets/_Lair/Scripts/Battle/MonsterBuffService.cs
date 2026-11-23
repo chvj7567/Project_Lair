@@ -22,6 +22,16 @@ namespace Lair.Battle
                 { EMonsterBuff.ToughHide,    new HashSet<EMonster> { EMonster.Wisp, EMonster.Wraith } },
             };
 
+        //# 유물 값 오버레이(relic-rework §4.3) — 개전 버프·잃은 HP 비례 강화의 현재 배율. 매 tick 리셋·활성 버프 곱 "뒤"에 곱해 다음 tick 에 덮이지 않는다.
+        private float _relicPowerMul = 1f;
+        private float _relicSpeedMul = 1f;
+
+        public void SetRelicOverlay(float powerMul, float speedMul)
+        {
+            _relicPowerMul = powerMul;
+            _relicSpeedMul = speedMul;
+        }
+
         public bool IsActive(EMonsterBuff type)
         {
             foreach (Buff b in _buffs) if (b.Type == type) return true;
@@ -125,6 +135,15 @@ namespace Lair.Battle
                             }
                             break;
                     }
+                }
+
+                if (atk != null)
+                {
+                    atk.PowerScale *= _relicPowerMul;
+                }
+                if (mv != null)
+                {
+                    mv.SpeedScale *= _relicSpeedMul;
                 }
             }
         }

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Lair.Tests.EditMode
 {
-    //# 유물 본격 스위트 공용 — 출하 JSON 10종을 변경 가능한 리스트로 읽어 한 곳만 비틀어 DB 를 만든다 (위반 케이스·하한 케이스용).
+    //# 유물 본격 스위트 공용 — 출하 JSON 9종을 변경 가능한 리스트로 읽어 한 곳만 비틀어 DB 를 만든다 (위반 케이스·하한 케이스용).
     public class RelicDataSet
     {
         public List<RelicRow> Relics;
@@ -17,7 +17,6 @@ namespace Lair.Tests.EditMode
         public List<Relic_Effect_ParamRow> Params;
         public List<Relic_DropRow> Drops;
         public List<RelicRarityRow> Rarities;
-        public List<RelicStackRow> Stacks;
         public RelicConfigRow Config;
         public List<Stage_RelicRow> StageChances;
         public List<Difficulty_RelicRow> DifficultyChances;
@@ -37,7 +36,6 @@ namespace Lair.Tests.EditMode
                 Params = Load<Relic_Effect_ParamRow>("Relic_Effect_Param"),
                 Drops = Load<Relic_DropRow>("Relic_Drop"),
                 Rarities = Load<RelicRarityRow>("RelicRarity"),
-                Stacks = Load<RelicStackRow>("RelicStack"),
                 Config = JsonUtility.FromJson<RelicConfigRow>(File.ReadAllText(WorldMapTestSupport.JsonDir + "RelicConfig.json")),
                 StageChances = Load<Stage_RelicRow>("Stage_Relic"),
                 DifficultyChances = Load<Difficulty_RelicRow>("Difficulty_Relic"),
@@ -49,7 +47,7 @@ namespace Lair.Tests.EditMode
         public RelicDatabase Build()
         {
             return RelicDatabase.Build(
-                Relics.ToArray(), Effects.ToArray(), Params.ToArray(), Drops.ToArray(), Rarities.ToArray(), Stacks.ToArray(),
+                Relics.ToArray(), Effects.ToArray(), Params.ToArray(), Drops.ToArray(), Rarities.ToArray(),
                 Config, StageChances.ToArray(), DifficultyChances.ToArray(), DifficultyRarities.ToArray(),
                 WorldMapTestSupport.FullDb(), id => WorldMapTestSupport.Text(id).Length > 0);
         }
@@ -57,7 +55,7 @@ namespace Lair.Tests.EditMode
         public RelicDatabase BuildWithoutCrossCheck()
         {
             return RelicDatabase.Build(
-                Relics.ToArray(), Effects.ToArray(), Params.ToArray(), Drops.ToArray(), Rarities.ToArray(), Stacks.ToArray(),
+                Relics.ToArray(), Effects.ToArray(), Params.ToArray(), Drops.ToArray(), Rarities.ToArray(),
                 Config, StageChances.ToArray(), DifficultyChances.ToArray(), DifficultyRarities.ToArray());
         }
 
@@ -120,6 +118,7 @@ namespace Lair.Tests.EditMode
             return RelicTestSupport.ShippedDb();
         }
 
+        //# 보유만 한다(장착 없음) — 장착은 SetEquippedRelic 이나 Equip 으로 따로.
         protected static MetaProfile ProfileWith(params string[] relicIds)
         {
             MetaProfile profile = new MetaProfile();
@@ -128,11 +127,6 @@ namespace Lair.Tests.EditMode
                 profile.AddRelic(id);
             }
             return profile;
-        }
-
-        protected static void SetStack(MetaProfile profile, string relicId, int stack)
-        {
-            profile.Relics.Add(new RelicEntry { RelicId = relicId, Stack = stack });
         }
 
         //# Color → 8비트 비교 (부동소수 비교 오차 회피).

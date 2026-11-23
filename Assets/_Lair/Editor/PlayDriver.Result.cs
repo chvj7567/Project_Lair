@@ -30,9 +30,8 @@ namespace Lair.EditorTools
                 },
                 HasRelicDrop = true,
                 RelicId = ERelic.HeartOfStone.ToString(),
-                RelicStackAfter = 1,
-                RelicMaxStack = 5,
                 RelicIsNew = true,
+                RelicAutoEquipped = true,
             });
             return "OK result win";
         }

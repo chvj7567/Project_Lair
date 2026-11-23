@@ -312,52 +312,86 @@ namespace Lair.Tests.EditMode
 
         //# --- 후보 / NoCandidates ---
 
-        [Test]
-        public void 후보가_0개면_난수를_쓰지_않고_프로필을_바꾸지_않는다()
+        private static MetaProfile OwningTable(RelicDatabase db, string hero, int streak = 0)
         {
-            MetaProfile p = new MetaProfile { RelicMissStreak = 2 };
-            foreach (Relic_DropRow drop in _db.DropsOf("Archer"))
+            MetaProfile p = new MetaProfile { RelicMissStreak = streak };
+            foreach (Relic_DropRow drop in db.DropsOf(hero))
             {
-                for (int i = 0; i < _db.Get(drop.relicId).MaxStack; ++i)
-                {
-                    p.AddRelic(drop.relicId);
-                }
+                p.AddRelic(drop.relicId);
             }
-            int before = StackSum(p);
-            ScriptedRng rng = new ScriptedRng();
-
-            RelicDropResult win = RelicDropRoller.Roll(_db, p, "Archer", 2, 1, 0, true, rng.Next);
-            RelicDropResult lose = RelicDropRoller.Roll(_db, p, "Archer", 2, 1, 0, false, rng.Next);
-
-            Assert.AreEqual(ERelicDropOutcome.NoCandidates, win.Outcome);
-            Assert.AreEqual(ERelicDropOutcome.NoCandidates, lose.Outcome);
-            Assert.AreEqual(0, rng.Calls, "굴림 생략");
-            Assert.AreEqual(2, p.RelicMissStreak);
-            Assert.AreEqual(before, StackSum(p));
-            Assert.IsFalse(win.ShowNextChance, "후보 전부 보유 시 결과창 줄 없음");
+            return p;
         }
 
         [Test]
-        public void 후보가_1개만_남으면_그_유물만_나온다()
+        public void 영웅_테이블을_전부_보유해도_확률대로_굴리고_뽑히면_분해한다()
         {
-            MetaProfile p = new MetaProfile();
-            foreach (Relic_DropRow drop in _db.DropsOf("Paladin"))
+            MetaProfile p = OwningTable(_db, "Archer", 2);
+            ScriptedRng rng = new ScriptedRng(0f, 0f, 0f);
+
+            RelicDropResult result = RelicDropRoller.Roll(_db, p, "Archer", 2, 1, 0, true, rng.Next, GrowthTestKit.Shipped());
+
+            Assert.AreEqual(ERelicDropOutcome.Dissolved, result.Outcome);
+            Assert.AreEqual(3, rng.Calls, "난수는 확률 1 + 등급 1 + 유물 1");
+            Assert.AreEqual(0, p.RelicMissStreak, "분해도 획득이라 연패 초기화");
+            Assert.AreEqual(ERelicRarity.Common, result.ShardRarity);
+            Assert.AreEqual(1, result.ShardAmount);
+            Assert.AreEqual(1, p.GetCurrency(ECurrency.RelicShard));
+            Assert.AreEqual(0, p.EquippedRelics.Count, "분해는 장착을 바꾸지 않는다");
+            Assert.IsFalse(result.ShowNextChance);
+        }
+
+        [Test]
+        public void 분해량은_등급별_1_3_8이고_보유_유물_수는_늘지_않는다()
+        {
+            GrowthDatabase growth = GrowthTestKit.Shipped();
+            float[] rarityDraws = { 0.5f, 0.75f, 0.96875f };
+            int[] expected = { 1, 3, 8 };
+
+            for (int i = 0; i < rarityDraws.Length; ++i)
             {
-                if (drop.relicId == "KingsCrownShard")
-                    continue;
-                for (int i = 0; i < _db.Get(drop.relicId).MaxStack; ++i)
-                {
-                    p.AddRelic(drop.relicId);
-                }
+                MetaProfile p = OwningTable(_db, "Knight");
+                int owned = p.Relics.Count;
+                RelicDropResult result = RelicDropRoller.Roll(_db, p, "Knight", 1, 1, 0, true, new ScriptedRng(0f, rarityDraws[i], 0f).Next, growth);
+
+                Assert.AreEqual(ERelicDropOutcome.Dissolved, result.Outcome, $"draw {rarityDraws[i]}");
+                Assert.AreEqual((ERelicRarity)i, result.ShardRarity);
+                Assert.AreEqual(expected[i], p.GetCurrency(ECurrency.RelicShard));
+                Assert.AreEqual(owned, p.Relics.Count);
             }
+        }
 
-            RelicDropResult result = Roll(p, "Paladin", 0, true, 0f, 0.999f, 0.999f);
+        [Test]
+        public void 신규_획득은_가장_낮은_빈_칸에_자동_장착되고_칸이_가득이면_장착하지_않는다()
+        {
+            MetaProfile p = Veteran();
+            RelicDropResult first = Roll(p, "Knight", 0, true, 0f, 0f, 0f);
 
-            Assert.IsTrue(result.Acquired);
-            Assert.AreEqual("KingsCrownShard", result.RelicId);
-            Assert.IsTrue(result.IsNew);
-            Assert.AreEqual(1, result.StackAfter);
-            Assert.AreEqual(1, result.MaxStack);
+            MetaProfile full = Veteran();
+            string[] fill = { "SoulPurse", "LordsTome", "ConsolationFeather", "SwiftBoots" };
+            for (int slot = 0; slot < fill.Length; ++slot)
+            {
+                full.AddRelic(fill[slot]);
+                full.SetEquippedRelic(slot, fill[slot]);
+            }
+            RelicDropResult second = Roll(full, "Knight", 0, true, 0f, 0f, 0f);
+
+            Assert.IsTrue(first.AutoEquipped);
+            Assert.AreEqual("HeartOfStone", p.GetEquippedRelicAt(0));
+            Assert.IsTrue(second.Acquired);
+            Assert.IsFalse(second.AutoEquipped);
+            Assert.AreEqual(-1, full.GetEquippedSlotOf("HeartOfStone"));
+        }
+
+        [Test]
+        public void 데일리_확정_굴림은_보유_유물이면_분해하고_연패_카운터를_바꾸지_않는다()
+        {
+            MetaProfile p = OwningTable(_db, "Knight", 3);
+
+            RelicDropResult result = RelicDropRoller.RollGuaranteed(_db, p, "Knight", 0, new ScriptedRng(0f, 0f).Next, GrowthTestKit.Shipped());
+
+            Assert.AreEqual(ERelicDropOutcome.Dissolved, result.Outcome);
+            Assert.AreEqual(3, p.RelicMissStreak);
+            Assert.AreEqual(1, p.GetCurrency(ECurrency.RelicShard));
         }
 
         [Test]
@@ -382,35 +416,6 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(ERelicDropOutcome.NoCandidates, RelicDropRoller.Roll(null, p, "Knight", 1, 1, 0, true, rng).Outcome);
             Assert.AreEqual(ERelicDropOutcome.NoCandidates, RelicDropRoller.Roll(_db, null, "Knight", 1, 1, 0, true, rng).Outcome);
             Assert.AreEqual(ERelicDropOutcome.NoCandidates, RelicDropRoller.Roll(_db, p, "Knight", 1, 1, 0, true, null).Outcome);
-        }
-
-        [Test]
-        public void 최대_중첩에_도달한_유물은_후보에서_빠진다()
-        {
-            MetaProfile p = Veteran(0, "SoulPurse");
-            for (int i = 0; i < 5; ++i)
-            {
-                p.AddRelic("HeartOfStone");
-            }
-
-            RelicDropResult result = Roll(p, "Knight", 0, true, 0f, 0f, 0f);
-
-            Assert.AreEqual("RustyBlade", result.RelicId, "HeartOfStone(5/5)을 건너뛴 다음 후보");
-            Assert.AreEqual(5, p.GetRelicStack("HeartOfStone"));
-        }
-
-        [Test]
-        public void 등급_후보가_모두_사라지면_남은_등급으로_재정규화한다()
-        {
-            //# 기사의 Legendary 후보는 KingsCrownShard 하나 — 최대 중첩이면 rng 0.99 가 Legendary 가 아니라 Rare 가 돼야 한다.
-            MetaProfile p = Veteran(0, "SoulPurse");
-            p.AddRelic("KingsCrownShard");
-
-            RelicDropResult result = Roll(p, "Knight", 0, true, 0f, 0.99f, 0f);
-
-            Assert.IsTrue(result.Acquired);
-            Assert.AreEqual(ERelicRarity.Rare, _db.Get(result.RelicId).Rarity);
-            Assert.AreEqual("BrokenHourglass", result.RelicId, "Rare 풀의 첫 후보(weight 이진 경계 0)");
         }
 
         [Test]
@@ -539,16 +544,16 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 전설_후보가_없으면_분포가_Common_Rare_70_25로_재정규화된다()
+        public void 전설을_이미_보유해도_등급_분포는_그대로_70_25_5다()
         {
-            MetaProfile maxedLegend = Veteran();
-            maxedLegend.AddRelic("KingsCrownShard");
+            MetaProfile ownsLegend = Veteran();
+            ownsLegend.AddRelic("KingsCrownShard");
 
-            int[] c = RarityCounts("Knight", 0, 1000, maxedLegend);
+            int[] c = RarityCounts("Knight", 0, 1000, ownsLegend);
 
-            Assert.AreEqual(0, c[2]);
-            Assert.AreEqual(1000f * 70f / 95f, c[0], 3f);
-            Assert.AreEqual(1000f * 25f / 95f, c[1], 3f);
+            Assert.AreEqual(700, c[0], 3);
+            Assert.AreEqual(250, c[1], 3);
+            Assert.AreEqual(50, c[2], 3);
         }
 
         [Test]
@@ -631,7 +636,7 @@ namespace Lair.Tests.EditMode
         //# --- 획득 결과 필드 / 판당 1개 ---
 
         [Test]
-        public void 신규_획득은_IsNew_중복_획득은_중첩_증가와_MaxStack을_알려준다()
+        public void 신규_획득은_IsNew_보유_유물은_분해로_알려주고_Stack은_늘지_않는다()
         {
             MetaProfile p = Veteran(0, "HeartOfStone");
 
@@ -640,13 +645,13 @@ namespace Lair.Tests.EditMode
             RelicDropResult fresh = Roll(q, "Knight", 0, true, 0f, 0f, 0f);
 
             Assert.AreEqual("HeartOfStone", dup.RelicId);
+            Assert.IsTrue(dup.IsDissolved);
             Assert.IsFalse(dup.IsNew);
-            Assert.AreEqual(2, dup.StackAfter);
-            Assert.AreEqual(5, dup.MaxStack);
-            Assert.AreEqual(2, p.GetRelicStack("HeartOfStone"));
+            Assert.IsFalse(dup.Acquired);
+            Assert.IsTrue(p.HasRelic("HeartOfStone"));
+            Assert.AreEqual(1, p.Relics.Count, "중복은 행을 늘리지 않는다");
             Assert.IsTrue(fresh.IsNew);
-            Assert.AreEqual(1, fresh.StackAfter);
-            Assert.AreEqual(1, q.GetRelicStack("HeartOfStone"));
+            Assert.IsTrue(q.HasRelic("HeartOfStone"));
         }
 
         [Test]
@@ -692,35 +697,30 @@ namespace Lair.Tests.EditMode
             {
                 bool win = i % 5 != 4;
                 RelicDropResult r = RelicDropRoller.Roll(_db, p, "Berserker", 1 + i % 5, 1 + i % 5, i % 3, win, () => (float)random.NextDouble());
-                log.Add($"{r.Outcome}:{r.RelicId}:{r.StackAfter}:{p.RelicMissStreak}");
+                log.Add($"{r.Outcome}:{r.RelicId}:{p.Relics.Count}:{p.RelicMissStreak}");
             }
             return log;
         }
 
         [Test]
-        public void 승리만_반복하면_영웅_테이블을_전부_채우고_어떤_유물도_최대_중첩을_넘지_않는다()
+        public void 승리만_반복해도_보유_유물은_행_1개_Stack_1이고_장착은_4칸을_넘지_않는다()
         {
             Random random = new Random(20261019);
             MetaProfile p = new MetaProfile();
-            RelicDropResult last = default;
+            GrowthDatabase growth = GrowthTestKit.Shipped();
 
-            int guard = 0;
-            while (guard++ < 5000)
+            for (int i = 0; i < 3000; ++i)
             {
-                last = RelicDropRoller.Roll(_db, p, "Knight", 1, 1, 0, true, () => (float)random.NextDouble());
-                if (last.Outcome == ERelicDropOutcome.NoCandidates)
-                    break;
+                RelicDropRoller.Roll(_db, p, "Knight", 1, 1, 0, true, () => (float)random.NextDouble(), growth);
             }
 
-            Assert.AreEqual(ERelicDropOutcome.NoCandidates, last.Outcome, "5000판 안에 테이블이 가득 차야 함");
-            foreach (Relic_DropRow drop in _db.DropsOf("Knight"))
-            {
-                Assert.AreEqual(_db.Get(drop.relicId).MaxStack, p.GetRelicStack(drop.relicId), drop.relicId);
-            }
             foreach (RelicEntry entry in p.Relics)
             {
-                Assert.LessOrEqual(entry.Stack, _db.Get(entry.RelicId).MaxStack, entry.RelicId);
+                Assert.AreEqual(1, entry.Stack, entry.RelicId);
             }
+            Assert.AreEqual(p.Relics.Count, new HashSet<string>(p.Relics.ConvertAll(e => e.RelicId)).Count, "유물당 1행");
+            Assert.AreEqual(4, p.EquippedRelics.Count, "빈 칸이 모두 채워짐");
+            Assert.Greater(p.GetCurrency(ECurrency.RelicShard), 0, "긴 플레이 동안 분해가 일어남");
         }
 
         [Test]

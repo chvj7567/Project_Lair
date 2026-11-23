@@ -26,7 +26,7 @@ namespace Lair.UI
         [SerializeField] private RelicPoolingScrollView _scrollView;
         [SerializeField] private RelicDetailView _detailView;
         [SerializeField] private CHText _collectedText;     //# "수집 7 / 16"
-        [SerializeField] private CHText _stackSumText;      //# "9 / 52"
+        [SerializeField] private CHText _stackSumText;      //# "장착 2 / 4"
         [SerializeField] private GameObject _emptyRoot;     //# 필터 결과 0개 안내
         [SerializeField] private CHText _emptyText;
         //# 필터 칩 — 인덱스 0 = 전체, 1~ = enum 값 + 1. 각 그룹은 ToggleGroup 단일 선택, CHToggle 동행 (Rule 03 §3).
@@ -35,32 +35,17 @@ namespace Lair.UI
         //# 미사용(선택 시 글자색 변경 폐기) — 프리팹 직렬화 참조 보존용으로만 남긴다.
         [SerializeField] private TMP_Text[] _categoryChipLabels = new TMP_Text[0];
         [SerializeField] private TMP_Text[] _rarityChipLabels = new TMP_Text[0];
-        //# 잔해 교환 줄 (monster-growth-currencies §8.3) — 미배선이면 기존 안내 문구 그대로.
-        [SerializeField] private ShardExchangeView _shardExchange;
-
         private RelicViewModel _vm;
-        private ShardExchangeViewModel _exchangeVm;
-        private MetaProfile _profile;
         private readonly Dictionary<string, Sprite> _icons = new Dictionary<string, Sprite>();
 
         public override void InitUI(UIArg arg)
         {
             RelicPopupArg popupArg = arg as RelicPopupArg;
             MetaProfile profile = popupArg != null ? popupArg.Profile : MetaSession.GetOrLoad();
-            _vm = new RelicViewModel(RelicDatabase.Current, profile, LookupText, HeroNameOf, IconOf);
+            _vm = new RelicViewModel(RelicDatabase.Current, profile, GrowthDatabase.Current, LookupText, HeroNameOf, IconOf);
             _vm.OnChanged += HandleChanged;
-            _profile = profile;
-            _exchangeVm = new ShardExchangeViewModel(profile, GrowthDatabase.Current, c => CurrencyRules.IsUnlocked(c, profile), LookupText);
-            _exchangeVm.OnChanged += BindExchange;
-            BindExchange();
             closeDisposable.Add(() =>
             {
-                if (_exchangeVm != null)
-                {
-                    _exchangeVm.OnChanged -= BindExchange;
-                }
-                _exchangeVm = null;
-                _profile = null;
                 if (_vm != null)
                 {
                     _vm.OnChanged -= HandleChanged;
@@ -86,27 +71,6 @@ namespace Lair.UI
             {
                 _ = LoadIconsAndRebuild();
             }
-        }
-
-        //# 잔해 교환 줄 갱신 — 교환 성공 시 VM 이 OnChanged 로 다시 부른다.
-        private void BindExchange()
-        {
-            if (_shardExchange == null || _exchangeVm == null)
-                return;
-            _shardExchange.Bind(_exchangeVm.Build(), HandleExchange);
-        }
-
-        private void HandleExchange(ECurrency to)
-        {
-            if (_exchangeVm == null)
-                return;
-            string toast = _exchangeVm.Exchange(to);
-            if (toast != null)
-            {
-                ToastView.Show(toast, EToastKind.Warning);
-                return;
-            }
-            MetaSession.Store?.Save(_profile);
         }
 
         private void OnEnable()
@@ -203,7 +167,7 @@ namespace Lair.UI
             }
             if (_stackSumText != null)
             {
-                _stackSumText.SetText(_vm.StackSumLabelText);
+                _stackSumText.SetText(_vm.EquippedLabelText);
             }
             bool empty = _vm.IsEmptyResult;
             if (_emptyRoot != null)

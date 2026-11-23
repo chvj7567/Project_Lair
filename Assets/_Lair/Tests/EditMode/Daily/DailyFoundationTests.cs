@@ -124,9 +124,11 @@ namespace Lair.Tests.EditMode
             MetaProfile p = new MetaProfile();
             p.AddRelic("ThunderShard");
             p.AddRelic("HasteHourglass");
+            p.SetEquippedRelic(0, "ThunderShard");
+            p.SetEquippedRelic(1, "HasteHourglass");
 
             RelicBattleBonus normal = RelicBattleBonus.From(p, relics);
-            RelicBattleBonus daily = RelicBattleBonus.FromDaily(p, relics, "RustyBlade", 3, "BrokenHourglass", 1);
+            RelicBattleBonus daily = RelicBattleBonus.FromDaily(p, relics, "RustyBlade", "BrokenHourglass");
 
             Assert.AreEqual(1, normal.Lightnings.Count);
             Assert.AreEqual(0, daily.Lightnings.Count, "개인 뇌운 조각은 데일리에서 꺼진다");

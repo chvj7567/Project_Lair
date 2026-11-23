@@ -263,64 +263,7 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(CurrencyRules.IsUnlocked(ECurrency.RelicShard, p, 5, 25));
         }
 
-        //# ===== 잔해 교환 (출하 비율 3/5/8) =====
-
-        [Test]
-        public void 출하_교환_비율로_잔해_16개가_각성석_인장_결정_각_1개로_바뀐다()
-        {
-            GrowthDatabase growth = GrowthTestKit.Shipped();
-            MetaProfile p = new MetaProfile();
-            p.AddCurrency(ECurrency.RelicShard, 16);
-
-            Assert.AreEqual(EExchangeResult.Ok, CurrencyExchange.Exchange(p, growth, ECurrency.AwakenStone, c => true));
-            Assert.AreEqual(13, p.GetCurrency(ECurrency.RelicShard));
-            Assert.AreEqual(EExchangeResult.Ok, CurrencyExchange.Exchange(p, growth, ECurrency.MoonSeal, c => true));
-            Assert.AreEqual(8, p.GetCurrency(ECurrency.RelicShard));
-            Assert.AreEqual(EExchangeResult.Ok, CurrencyExchange.Exchange(p, growth, ECurrency.AbyssCrystal, c => true));
-
-            Assert.AreEqual(0, p.GetCurrency(ECurrency.RelicShard));
-            Assert.AreEqual(1, p.GetCurrency(ECurrency.AwakenStone));
-            Assert.AreEqual(1, p.GetCurrency(ECurrency.MoonSeal));
-            Assert.AreEqual(1, p.GetCurrency(ECurrency.AbyssCrystal));
-            Assert.AreEqual(16, p.GetCurrencyTotalEarned(ECurrency.RelicShard), "교환으로 써도 누적 획득은 줄지 않는다");
-        }
-
-        [TestCase(ECurrency.AwakenStone, 2)]
-        [TestCase(ECurrency.MoonSeal, 4)]
-        [TestCase(ECurrency.AbyssCrystal, 7)]
-        public void 비율보다_하나_모자라면_교환을_거부하고_아무것도_바꾸지_않는다(ECurrency to, int shards)
-        {
-            MetaProfile p = new MetaProfile();
-            p.AddCurrency(ECurrency.RelicShard, shards);
-
-            Assert.AreEqual(EExchangeResult.Insufficient, CurrencyExchange.Exchange(p, GrowthTestKit.Shipped(), to, c => true));
-            Assert.AreEqual(shards, p.GetCurrency(ECurrency.RelicShard));
-            Assert.AreEqual(0, p.GetCurrency(to));
-        }
-
-        [Test]
-        public void 미해금_목표는_잔해가_없어도_잠김을_먼저_돌려준다()
-        {
-            MetaProfile p = new MetaProfile();
-
-            Assert.AreEqual(EExchangeResult.Locked, CurrencyExchange.Check(p, GrowthTestKit.Shipped(), ECurrency.AbyssCrystal, c => c != ECurrency.AbyssCrystal));
-        }
-
-        [Test]
-        public void 소울_잔해_대상_교환이나_육성_미로드는_교환_불가다()
-        {
-            MetaProfile p = new MetaProfile();
-            p.AddCurrency(ECurrency.RelicShard, 99);
-            GrowthDatabase growth = GrowthTestKit.Shipped();
-
-            Assert.AreEqual(EExchangeResult.Unavailable, CurrencyExchange.Exchange(p, growth, ECurrency.Soul, c => true), "소울 환전 금지");
-            Assert.AreEqual(EExchangeResult.Unavailable, CurrencyExchange.Exchange(p, growth, ECurrency.RelicShard, c => true));
-            Assert.AreEqual(EExchangeResult.Unavailable, CurrencyExchange.Exchange(p, null, ECurrency.AwakenStone, c => true));
-            Assert.AreEqual(99, p.GetCurrency(ECurrency.RelicShard));
-            Assert.AreEqual(0, p.Souls, "소울로 바뀌지 않는다");
-        }
-
-        //# ===== 잔해 변환 (§2.4 C) =====
+        //# ===== 중복 분해 (relic-rework §2.3) =====
 
         private static void FillRarity(RelicDatabase db, MetaProfile p, string heroId, ERelicRarity? only)
         {
@@ -329,64 +272,20 @@ namespace Lair.Tests.EditMode
                 RelicData data = db.Get(drop.relicId);
                 if (data == null || (only.HasValue && data.Rarity != only.Value))
                     continue;
-                while (p.GetRelicStack(drop.relicId) < data.MaxStack)
-                {
-                    p.AddRelic(drop.relicId);
-                }
+                p.AddRelic(drop.relicId);
             }
         }
 
         [Test]
-        public void 같은_등급에_미완성_유물이_남아_있으면_50개_시드에서_잔해_규칙_전과_결과가_같다()
+        public void 영웅_테이블을_전부_다_모아도_굴림이_성공하면_분해된다()
         {
             RelicDatabase db = Db();
-            string maxedCommon = null;
-            int commons = 0;
-            foreach (Relic_DropRow drop in db.DropsOf("Knight"))
-            {
-                RelicData data = db.Get(drop.relicId);
-                if (data != null && data.Rarity == ERelicRarity.Common)
-                {
-                    ++commons;
-                    maxedCommon = maxedCommon ?? drop.relicId;
-                }
-            }
-            Assume.That(commons >= 2, "기사 테이블에 Common 2종 이상 필요");
-            GrowthDatabase growth = GrowthTestKit.Shipped();
-
-            for (int seed = 0; seed < 50; ++seed)
-            {
-                MetaProfile legacy = new MetaProfile { RelicMissStreak = seed % 4 };
-                MetaProfile shards = new MetaProfile { RelicMissStreak = seed % 4 };
-                SetStack(legacy, maxedCommon, db.Get(maxedCommon).MaxStack);
-                SetStack(shards, maxedCommon, db.Get(maxedCommon).MaxStack);
-                System.Random ra = new System.Random(seed);
-                System.Random rb = new System.Random(seed);
-
-                RelicDropResult a = RelicDropRoller.Roll(db, legacy, "Knight", 1 + seed % 5, 1 + seed % 5, seed % 3, true, () => (float)ra.NextDouble());
-                RelicDropResult b = RelicDropRoller.Roll(db, shards, "Knight", 1 + seed % 5, 1 + seed % 5, seed % 3, true, () => (float)rb.NextDouble(), growth);
-
-                Assert.AreEqual(a.Outcome, b.Outcome, "seed " + seed);
-                Assert.AreEqual(a.RelicId, b.RelicId, "seed " + seed);
-                Assert.AreEqual(legacy.RelicMissStreak, shards.RelicMissStreak, "seed " + seed);
-                Assert.AreEqual(0, shards.GetCurrency(ECurrency.RelicShard), "seed " + seed);
-            }
-        }
-
-        [Test]
-        public void 영웅_테이블을_전부_다_모으면_잔해_규칙에서는_굴림이_잔해가_되고_기존_규칙은_굴리지_않는다()
-        {
-            RelicDatabase db = Db();
-            MetaProfile legacy = new MetaProfile();
             MetaProfile shards = new MetaProfile { RelicMissStreak = 3 };
-            FillRarity(db, legacy, "Knight", null);
             FillRarity(db, shards, "Knight", null);
 
-            RelicDropResult a = RelicDropRoller.Roll(db, legacy, "Knight", 1, 1, 0, true, new ScriptedRng(0f, 0f).Next);
-            RelicDropResult b = RelicDropRoller.Roll(db, shards, "Knight", 1, 1, 0, true, new ScriptedRng(0f, 0f).Next, GrowthTestKit.Shipped());
+            RelicDropResult b = RelicDropRoller.Roll(db, shards, "Knight", 1, 1, 0, true, new ScriptedRng(0f, 0f, 0f).Next, GrowthTestKit.Shipped());
 
-            Assert.AreEqual(ERelicDropOutcome.NoCandidates, a.Outcome, "잔해 데이터 없음 = 기존 E-4");
-            Assert.IsTrue(b.IsShard, "E-4 폐지 - 풀셋도 굴리고 성공하면 잔해");
+            Assert.IsTrue(b.IsDissolved, "E-4 폐지 - 풀셋도 굴리고 성공하면 분해");
             Assert.AreEqual(ERelicRarity.Common, b.ShardRarity, "등급 난수 0 = 첫 등급");
             Assert.AreEqual(1, b.ShardAmount);
             Assert.AreEqual(1, shards.GetCurrency(ECurrency.RelicShard));
@@ -404,7 +303,7 @@ namespace Lair.Tests.EditMode
 
             RelicDropResult r = RelicDropRoller.Roll(db, p, "Knight", 1, 1, 0, true, new ScriptedRng(0f, rarityRoll, 0f).Next, GrowthTestKit.Shipped());
 
-            Assert.IsTrue(r.IsShard, rarity.ToString());
+            Assert.IsTrue(r.IsDissolved, rarity.ToString());
             Assert.AreEqual(rarity, r.ShardRarity);
             Assert.AreEqual(expected, r.ShardAmount);
             Assert.AreEqual(expected, p.GetCurrency(ECurrency.RelicShard));
@@ -417,9 +316,9 @@ namespace Lair.Tests.EditMode
             MetaProfile p = new MetaProfile { RelicMissStreak = 4 };
             FillRarity(db, p, "Knight", null);
 
-            RelicDropResult r = RelicDropRoller.RollGuaranteed(db, p, "Knight", 1, new ScriptedRng(0.5f).Next, GrowthTestKit.Shipped());
+            RelicDropResult r = RelicDropRoller.RollGuaranteed(db, p, "Knight", 1, new ScriptedRng(0.5f, 0.5f).Next, GrowthTestKit.Shipped());
 
-            Assert.IsTrue(r.IsShard);
+            Assert.IsTrue(r.IsDissolved);
             Assert.AreEqual(4, p.RelicMissStreak);
             Assert.AreEqual(r.ShardAmount, p.GetCurrency(ECurrency.RelicShard));
         }

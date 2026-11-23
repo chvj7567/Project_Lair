@@ -284,28 +284,29 @@ namespace Lair.Tests.EditMode
 
                     Assert.AreEqual(ERelicDropOutcome.Acquired, r.Outcome, $"streak {streak} roll {roll}");
                     Assert.AreEqual(streak, p.RelicMissStreak);
-                    Assert.AreEqual(1, p.GetRelicStack(r.RelicId));
+                    Assert.IsTrue(p.HasRelic(r.RelicId));
                     Assert.IsTrue(r.IsNew);
                 }
             }
         }
 
         [Test]
-        public void 영웅_드랍표가_전부_최대중첩이면_확정_굴림은_미획득이고_프로필_불변이다()
+        public void 영웅_드랍표를_전부_보유하면_확정_굴림은_분해하고_보유_유물과_연패는_불변이다()
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
             string hero = Daily().Generate(Day).HeroId;
             MetaProfile p = new MetaProfile { RelicMissStreak = 3 };
             foreach (Relic_DropRow drop in db.DropsOf(hero))
             {
-                p.Relics.Add(new RelicEntry { RelicId = drop.relicId, Stack = db.Get(drop.relicId).MaxStack });
+                p.AddRelic(drop.relicId);
             }
-            string before = JsonUtility.ToJson(p);
+            string relicsBefore = JsonUtility.ToJson(new MetaProfile { Relics = p.Relics });
 
-            RelicDropResult r = RelicDropRoller.RollGuaranteed(db, p, hero, 1, () => 0.5f);
+            RelicDropResult r = RelicDropRoller.RollGuaranteed(db, p, hero, 1, () => 0.5f, GrowthTestKit.Shipped());
 
-            Assert.AreEqual(ERelicDropOutcome.NoCandidates, r.Outcome);
-            Assert.AreEqual(before, JsonUtility.ToJson(p));
+            Assert.AreEqual(ERelicDropOutcome.Dissolved, r.Outcome);
+            Assert.AreEqual(3, p.RelicMissStreak);
+            Assert.AreEqual(relicsBefore, JsonUtility.ToJson(new MetaProfile { Relics = p.Relics }));
             Assert.AreEqual(ERelicDropOutcome.NoCandidates, RelicDropRoller.RollGuaranteed(null, p, hero, 1, () => 0.5f).Outcome);
             Assert.AreEqual(ERelicDropOutcome.NoCandidates, RelicDropRoller.RollGuaranteed(db, p, hero, 1, null).Outcome);
         }
@@ -319,7 +320,7 @@ namespace Lair.Tests.EditMode
 
             MetaProfileMigration.Apply(p, WorldMapTestSupport.ShippedDb());
 
-            Assert.AreEqual(14, p.Version);
+            Assert.AreEqual(15, p.Version);
             Assert.AreEqual(MetaProfileMigration.CurrentVersion, p.Version);
             Assert.IsNotNull(p.DailyDays);
             Assert.IsNotNull(p.DailyResults);

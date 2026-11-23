@@ -5,11 +5,13 @@ using UnityEngine.UI;
 
 namespace Lair.UI
 {
-    //# 유물 도감 그리드 셀 — 표시·입력만 (Rule 02 §6). 미획득은 실루엣 + ???, 최대 중첩은 MAX 라벨.
+    //# 유물 도감 그리드 셀 — 표시·입력만 (Rule 02 §6). 미보유는 어두운 아이콘 + 제작 비용, 장착 중은 배지.
     public class RelicCell : MonoBehaviour
     {
         //# 미획득 아이콘 밝기 0.15 (relics §7.2).
         private static readonly Color SilhouetteColor = new Color(0.15f, 0.15f, 0.15f, 1f);
+        private static readonly Color CostAffordableColor = new Color32(0xF2, 0xC8, 0x4B, 0xFF);
+        private static readonly Color CostShortColor = new Color32(0x8A, 0x90, 0x9E, 0xFF);
 
         [SerializeField] private Image _border;           //# 등급 색 3px 테두리
         [SerializeField] private Image _icon;
@@ -48,14 +50,16 @@ namespace Lair.UI
             {
                 _nameText.SetText(data.NameText);
             }
+            //# 슬라이스 C 전 임시 매핑 — 구 중첩 글자 위젯은 미보유 제작 비용, 구 MAX 배지는 장착 배지로 쓴다(relic-rework §7.1).
             if (_stackText != null)
             {
-                _stackText.gameObject.SetActive(data.IsOwned);
-                _stackText.SetText(data.StackText);
+                _stackText.gameObject.SetActive(data.IsOwned == false);
+                _stackText.SetText(data.CostText);
+                _stackText.SetColor(data.CostAffordable ? CostAffordableColor : CostShortColor);
             }
             if (_maxBadge != null)
             {
-                _maxBadge.SetActive(data.IsMax);
+                _maxBadge.SetActive(data.IsEquipped);
             }
             if (_selectedMark != null)
             {

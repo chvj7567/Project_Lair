@@ -21,7 +21,8 @@ namespace Lair.EditorTools
             "CloudPopup:ConflictRestoreButton", //# 충돌 복원 — 위와 동일
             "CloudPopup:ConflictLaterButton",   //# 충돌 보류 — 클라우드 동기 상태 변경
             "CloudPopup:NameConfirmButton",     //# 표시명 변경 — Firestore 쓰기
-            "ConfirmPopup:ConfirmButton",       //# 복원/전투 포기 확정 — 되돌릴 수 없음 (Cancel 로 닫는다)
+            "ConfirmPopup:ConfirmButton",       //# 복원/전투 포기/유물 제작 확정 — 되돌릴 수 없음 (Cancel 로 닫는다)
+            "RelicPopup:CraftButton",           //# 유물 제작 — 조각을 소모하는 되돌릴 수 없는 확정 (relic-rework §12.6)
             "DailyPopup:StartButton",           //# 데일리 판 시작 — 전투 진입(출격은 3단계에서만) + 데일리 기록 오염
             "TowerPopup:ChallengeButton",       //# 탑 도전 시작 — 전투 진입 + 탑 기록 오염
             "VillageHud:SortieButton",          //# 출격 — 3단계에서 의도적으로 수행

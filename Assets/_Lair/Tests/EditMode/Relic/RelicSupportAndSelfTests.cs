@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Lair.Tests.EditMode
 {
-    //# 유물 테스트 공용 — shipped JSON 10종으로 RelicDatabase 를 구축한다 (챕터 DB 로 교차 검증 포함).
+    //# 유물 테스트 공용 — shipped JSON 9종으로 RelicDatabase 를 구축한다 (챕터 DB 로 교차 검증 포함).
     public static class RelicTestSupport
     {
         private static T[] Load<T>(string name)
@@ -20,7 +20,7 @@ namespace Lair.Tests.EditMode
         {
             return RelicDatabase.Build(
                 Load<RelicRow>("Relic"), Load<Relic_EffectRow>("Relic_Effect"), Load<Relic_Effect_ParamRow>("Relic_Effect_Param"),
-                Load<Relic_DropRow>("Relic_Drop"), Load<RelicRarityRow>("RelicRarity"), Load<RelicStackRow>("RelicStack"),
+                Load<Relic_DropRow>("Relic_Drop"), Load<RelicRarityRow>("RelicRarity"),
                 JsonUtility.FromJson<RelicConfigRow>(File.ReadAllText(WorldMapTestSupport.JsonDir + "RelicConfig.json")),
                 Load<Stage_RelicRow>("Stage_Relic"), Load<Difficulty_RelicRow>("Difficulty_Relic"),
                 Load<Difficulty_Relic_RarityRow>("Difficulty_Relic_Rarity"),
@@ -32,13 +32,13 @@ namespace Lair.Tests.EditMode
     public class RelicSupportAndSelfTests
     {
         [Test]
-        public void 출하_유물_데이터_10종이_검증을_통과하고_행_수가_기획서와_같다()
+        public void 출하_유물_데이터_9종이_검증을_통과하고_행_수가_기획서와_같다()
         {
             RelicDatabase db = RelicTestSupport.ShippedDb();
 
             Assert.AreEqual(16, db.Relics.Count);
             Assert.AreEqual(75, CountDrops(db));
-            Assert.AreEqual(5, db.MaxScaleStack);
+            Assert.AreEqual(4, db.Config.equipSlotCount);
         }
 
         private static int CountDrops(RelicDatabase db)
@@ -56,32 +56,30 @@ namespace Lair.Tests.EditMode
         {
             RelicDatabase db = RelicTestSupport.ShippedDb();
             MetaProfile profile = new MetaProfile { RelicMissStreak = 3 };
-            profile.AddRelic("HeartOfStone");
+            profile.AddRelic("SoulPurse");
 
             RelicDropResult result = RelicDropRoller.Roll(db, profile, "Knight", 1, 1, 0, true, () => 0f);
 
             Assert.IsTrue(result.Acquired);
             Assert.AreEqual(0, profile.RelicMissStreak);
-            Assert.GreaterOrEqual(profile.GetRelicStack(result.RelicId), 1);
+            Assert.IsTrue(profile.HasRelic(result.RelicId));
         }
 
         [Test]
-        public void 후보가_전부_최대_중첩이면_굴리지_않고_연패카운터가_변하지_않는다()
+        public void 후보를_전부_보유해도_굴리고_뽑히면_분해한다()
         {
             RelicDatabase db = RelicTestSupport.ShippedDb();
             MetaProfile profile = new MetaProfile { RelicMissStreak = 2 };
             foreach (Relic_DropRow drop in db.DropsOf("Archer"))
             {
-                for (int i = 0; i < db.Get(drop.relicId).MaxStack; ++i)
-                {
-                    profile.AddRelic(drop.relicId);
-                }
+                profile.AddRelic(drop.relicId);
             }
 
-            RelicDropResult result = RelicDropRoller.Roll(db, profile, "Archer", 2, 1, 0, true, () => 0f);
+            RelicDropResult result = RelicDropRoller.Roll(db, profile, "Archer", 2, 1, 0, true, () => 0f, GrowthTestKit.Shipped());
 
-            Assert.AreEqual(ERelicDropOutcome.NoCandidates, result.Outcome);
-            Assert.AreEqual(2, profile.RelicMissStreak);
+            Assert.AreEqual(ERelicDropOutcome.Dissolved, result.Outcome);
+            Assert.AreEqual(0, profile.RelicMissStreak);
+            Assert.AreEqual(1, profile.GetCurrency(ECurrency.RelicShard));
         }
 
         [Test]
@@ -91,21 +89,23 @@ namespace Lair.Tests.EditMode
             MetaProfile profile = new MetaProfile();
             profile.AddRelic("SoulPurse");
             profile.AddRelic("ConsolationFeather");
+            profile.SetEquippedRelic(0, "SoulPurse");
+            profile.SetEquippedRelic(1, "ConsolationFeather");
 
             RelicBattleBonus bonus = RelicBattleBonus.From(profile, db);
             SoulReward reward = bonus.ApplyReward(new SoulReward { Souls = 100, Xp = 50 }, false);
 
-            Assert.AreEqual(129, reward.Souls);   //# 100 x (1 + 0.04 + 0.25)
+            Assert.AreEqual(160, reward.Souls);   //# 100 x (1 + 0.10 + 0.50)
             Assert.AreEqual(50, reward.Xp);
         }
 
         [Test]
-        public void v7_세이브는_v8로_승격되고_유물_필드가_기본값이다()
+        public void v7_세이브는_최신_버전으로_승격되고_유물_필드가_기본값이다()
         {
             MetaProfile profile = JsonUtility.FromJson<MetaProfile>("{\"Version\":7,\"Souls\":5}");
             MetaProfileMigration.Apply(profile, (System.Func<int, string>)null);
 
-            Assert.AreEqual(14, profile.Version);
+            Assert.AreEqual(MetaProfileMigration.CurrentVersion, profile.Version);
             Assert.IsNotNull(profile.Relics);
             Assert.AreEqual(0, profile.Relics.Count);
             Assert.AreEqual(0, profile.RelicMissStreak);
@@ -117,12 +117,11 @@ namespace Lair.Tests.EditMode
         {
             MetaProfile src = new MetaProfile { RelicMissStreak = 4, BattleSpeedOn = true };
             src.AddRelic("SoulPurse");
-            src.AddRelic("SoulPurse");
             MetaProfile dst = new MetaProfile { BattleSpeedOn = false };
 
             dst.CopyFrom(src);
 
-            Assert.AreEqual(2, dst.GetRelicStack("SoulPurse"));
+            Assert.IsTrue(dst.HasRelic("SoulPurse"));
             Assert.AreEqual(4, dst.RelicMissStreak);
             Assert.IsFalse(dst.BattleSpeedOn);
         }
@@ -140,7 +139,7 @@ namespace Lair.Tests.EditMode
             MetaProfileMigration.Apply(profile, (System.Func<int, string>)null);
 
             Assert.AreEqual(1, profile.Relics.Count);
-            Assert.AreEqual(4, profile.GetRelicStack("SwiftBoots"));
+            Assert.AreEqual(4, profile.Relics[0].Stack, "이행 전이라 레거시 Stack 은 최댓값으로 보존");
             Assert.AreEqual(0, profile.RelicMissStreak);
         }
 

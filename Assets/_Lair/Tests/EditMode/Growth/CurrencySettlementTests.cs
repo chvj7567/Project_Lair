@@ -20,7 +20,6 @@ namespace Lair.Tests.EditMode
                     new CurrencyRow { currencyId = "AbyssCrystal", nameKey = 1468, colorHex = "#2ec4c4" },
                     new CurrencyRow { currencyId = "RelicShard", nameKey = 1469, colorHex = "#c8a27a" },
                 },
-                Exchanges = new[] { new Currency_ExchangeRow { fromCurrency = "RelicShard", toCurrency = "AwakenStone", fromAmount = 3, toAmount = 1 } },
                 DifficultyAwakens = new[]
                 {
                     new Difficulty_AwakenRow { difficulty = 1, firstClear = 10, repeatWin = 2 },
@@ -129,7 +128,7 @@ namespace Lair.Tests.EditMode
             MetaProfileMigration.Apply(p, (System.Func<int, string>)null);
             MetaProfileMigration.Apply(p, (System.Func<int, string>)null);
 
-            Assert.AreEqual(14, p.Version);
+            Assert.AreEqual(15, p.Version);
             Assert.AreEqual(1, p.Currencies.Count);
             Assert.AreEqual(7, p.GetCurrency(ECurrency.AwakenStone));
             Assert.AreEqual(9, p.GetCurrencyTotalEarned(ECurrency.AwakenStone));

@@ -49,16 +49,16 @@ namespace Lair.Tests.EditMode
 
         private static readonly string[] GoldenCombo =
         {
-            "Paladin|5-4#1|3-5#2|HeartOfStonex3|BreedingCharmx1",
-            "Knight|4-2#1|3-5#1|RustyBladex3|KingsCrownShardx1",
-            "Paladin|4-3#1|1-5#1|SwiftBootsx3|BreedingCharmx1",
-            "Archer|5-4#2|3-5#1|EmberBrandx3|CursedBannerx1",
-            "Assassin|5-4#1|2-5#1|SwiftBootsx3|ThunderShardx1",
-            "Berserker|4-4#2|5-5#2|HeartOfStonex3|KingsCrownShardx1",
-            "Knight|5-4#2|5-5#2|SwiftBootsx3|ThunderShardx1",
-            "Berserker|1-2#1|2-5#1|SwiftBootsx3|BreedingCharmx1",
-            "Assassin|3-4#2|2-5#1|RustyBladex3|CursedBannerx1",
-            "Archer|2-3#1|5-5#2|HeartOfStonex3|BreedingCharmx1",
+            "Paladin|5-4#1|3-5#2|HeartOfStone|BreedingCharm",
+            "Knight|4-2#1|3-5#1|RustyBlade|KingsCrownShard",
+            "Paladin|4-3#1|1-5#1|SwiftBoots|BreedingCharm",
+            "Archer|5-4#2|3-5#1|EmberBrand|CursedBanner",
+            "Assassin|5-4#1|2-5#1|SwiftBoots|ThunderShard",
+            "Berserker|4-4#2|5-5#2|HeartOfStone|KingsCrownShard",
+            "Knight|5-4#2|5-5#2|SwiftBoots|ThunderShard",
+            "Berserker|1-2#1|2-5#1|SwiftBoots|BreedingCharm",
+            "Assassin|3-4#2|2-5#1|RustyBlade|CursedBanner",
+            "Archer|2-3#1|5-5#2|HeartOfStone|BreedingCharm",
         };
 
         private static readonly int[] GoldenPassive =
@@ -145,19 +145,16 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 오늘의_유물_중첩은_설정값을_유물_최대중첩으로_클램프한다()
+        public void 오늘의_유물_A는_일반_B는_희귀_전설_풀에서만_뽑힌다()
         {
-            DailyConfigRow config = Config();
-            config.commonRelicStack = 99;
-            config.rareRelicStack = 99;
             RelicDatabase relics = RelicDataSet.Shipped().Build();
-            DailyDatabase db = DailyDatabase.Build(config, WorldMapTestSupport.ShippedDb(), relics, 2);
+            DailyDatabase db = DailyDatabase.Build(Config(), WorldMapTestSupport.ShippedDb(), relics, 2);
 
             for (int day = 20753; day < 20783; ++day)
             {
                 DailyChallenge c = db.Generate(day);
-                Assert.AreEqual(relics.Get(c.RelicAId).MaxStack, c.RelicAStack, $"day {day} A");
-                Assert.AreEqual(relics.Get(c.RelicBId).MaxStack, c.RelicBStack, $"day {day} B");
+                Assert.AreEqual(ERelicRarity.Common, relics.Get(c.RelicAId).Rarity, $"day {day} A");
+                Assert.AreNotEqual(ERelicRarity.Common, relics.Get(c.RelicBId).Rarity, $"day {day} B");
             }
         }
 
@@ -661,12 +658,18 @@ namespace Lair.Tests.EditMode
                 kept);
         }
 
+        //# 16종 전부 보유하고 앞 4칸을 장착(보상·배속 유물이 칸 안에 들어오게 앞쪽을 고른다).
         private static MetaProfile AllRelicsMaxed(RelicDatabase db)
         {
             MetaProfile p = new MetaProfile();
             foreach (RelicData data in db.Relics)
             {
-                p.Relics.Add(new RelicEntry { RelicId = data.RelicId, Stack = data.MaxStack });
+                p.AddRelic(data.RelicId);
+            }
+            string[] equipped = { "SoulPurse", "LordsTome", "ConsolationFeather", "HasteHourglass" };
+            for (int slot = 0; slot < equipped.Length; ++slot)
+            {
+                p.SetEquippedRelic(slot, equipped[slot]);
             }
             return p;
         }
@@ -679,19 +682,19 @@ namespace Lair.Tests.EditMode
                 sb.Append(kind).Append('=').Append(b.GetStatMul(kind).ToString("R")).Append(';');
             }
             sb.Append($"period={b.SpawnerPeriodMul:R};prelude={b.SpawnPreludeAdvanceSec:R};burn={b.HeroBurnRatioPerSec:R};");
-            sb.Append($"light={b.Lightnings.Count};summon={b.OpeningSummons.Count};frenzy={b.Frenzies.Count};atk={b.HeroAttackFactor:R};");
+            sb.Append($"light={b.Lightnings.Count};opening={b.OpeningBuffs.Count};empower={b.LostHpEmpowers.Count};atk={b.HeroAttackFactor:R};");
             sb.Append($"speed={b.BattleSpeedScale:R};soul={b.SoulBonus:R};xp={b.XpBonus:R};lose={b.LoseSoulBonus:R}");
             return sb.ToString();
         }
 
         [Test]
-        public void 전_유물_만렙_보유자도_데일리에선_전투효과_0이고_보상_배속은_평소와_같다()
+        public void 전_유물_보유자도_데일리에선_전투효과_0이고_장착한_보상_배속은_평소와_같다()
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
             MetaProfile p = AllRelicsMaxed(db);
 
             RelicBattleBonus normal = RelicBattleBonus.From(p, db);
-            RelicBattleBonus daily = RelicBattleBonus.FromDaily(p, db, "__none__", 1, null, 1);
+            RelicBattleBonus daily = RelicBattleBonus.FromDaily(p, db, "__none__", null);
 
             Assert.AreEqual(Describe(RelicBattleBonus.None).Split(new[] { ";speed" }, StringSplitOptions.None)[0],
                 Describe(daily).Split(new[] { ";speed" }, StringSplitOptions.None)[0], "전투 영향 효과 전부 꺼짐");
@@ -704,7 +707,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 오늘의_유물_2개는_그_유물을_그_중첩만큼_보유한_것과_같은_효과다()
+        public void 오늘의_유물_2개는_그_유물을_장착한_것과_같은_효과다()
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
             DailyDatabase daily = Daily();
@@ -712,10 +715,12 @@ namespace Lair.Tests.EditMode
             {
                 DailyChallenge c = daily.Generate(day);
                 MetaProfile owner = new MetaProfile();
-                owner.Relics.Add(new RelicEntry { RelicId = c.RelicAId, Stack = c.RelicAStack });
-                owner.Relics.Add(new RelicEntry { RelicId = c.RelicBId, Stack = c.RelicBStack });
+                owner.AddRelic(c.RelicAId);
+                owner.SetEquippedRelic(0, c.RelicAId);
+                owner.AddRelic(c.RelicBId);
+                owner.SetEquippedRelic(1, c.RelicBId);
 
-                RelicBattleBonus viaDaily = RelicBattleBonus.FromDaily(new MetaProfile(), db, c.RelicAId, c.RelicAStack, c.RelicBId, c.RelicBStack);
+                RelicBattleBonus viaDaily = RelicBattleBonus.FromDaily(new MetaProfile(), db, c.RelicAId, c.RelicBId);
 
                 Assert.AreEqual(Describe(RelicBattleBonus.From(owner, db)), Describe(viaDaily), $"day {day}");
             }
@@ -726,15 +731,18 @@ namespace Lair.Tests.EditMode
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
             MetaProfile p = new MetaProfile();
-            p.Relics.Add(new RelicEntry { RelicId = "RustyBlade", Stack = 5 });
+            p.AddRelic("RustyBlade");
+            p.SetEquippedRelic(0, "RustyBlade");
 
-            RelicBattleBonus daily = RelicBattleBonus.FromDaily(p, db, "SwiftBoots", 3, "BreedingCharm", 1);
+            RelicBattleBonus daily = RelicBattleBonus.FromDaily(p, db, "SwiftBoots", "BreedingCharm");
             MetaProfile expectedOwner = new MetaProfile();
-            expectedOwner.Relics.Add(new RelicEntry { RelicId = "SwiftBoots", Stack = 3 });
-            expectedOwner.Relics.Add(new RelicEntry { RelicId = "BreedingCharm", Stack = 1 });
+            expectedOwner.AddRelic("SwiftBoots");
+            expectedOwner.SetEquippedRelic(0, "SwiftBoots");
+            expectedOwner.AddRelic("BreedingCharm");
+            expectedOwner.SetEquippedRelic(1, "BreedingCharm");
 
             Assert.AreEqual(Describe(RelicBattleBonus.From(expectedOwner, db)), Describe(daily), "개인 녹슨 칼날(능력치)은 꺼지고 오늘의 유물만");
-            Assert.AreEqual(Describe(RelicBattleBonus.None), Describe(RelicBattleBonus.FromDaily(p, null, "SwiftBoots", 3, null, 0)), "db null 이면 빈 집계");
+            Assert.AreEqual(Describe(RelicBattleBonus.None), Describe(RelicBattleBonus.FromDaily(p, null, "SwiftBoots", null)), "db null 이면 빈 집계");
         }
 
         //# ---------- 설정 JSON 검증 ----------
@@ -748,8 +756,6 @@ namespace Lair.Tests.EditMode
         [TestCase("baseStageIndex", 6)]
         [TestCase("difficulty", -1)]
         [TestCase("difficulty", 3)]
-        [TestCase("commonRelicStack", 0)]
-        [TestCase("rareRelicStack", 0)]
         [TestCase("firstWinSouls", -1)]
         [TestCase("streakBonusPerDay", -0.1f)]
         [TestCase("streakBonusPerDay", float.NaN)]

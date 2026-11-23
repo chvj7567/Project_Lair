@@ -21,7 +21,6 @@ namespace Lair.Village
     {
         public string RelicId;     //# 아이콘 로드 키(ERelic 값명)
         public string NameText;
-        public string StackText;   //# "x3"
         public ERelicRarity Rarity;
     }
 
@@ -178,8 +177,8 @@ namespace Lair.Village
         public string AlwaysRuleText => Challenge != null ? StageRuleText.Entry(Challenge.AlwaysRule.Data, _text) : string.Empty;
         public string PhaseRuleText => Challenge != null ? StageRuleText.Entry(Challenge.PhaseRule.Data, _text) : string.Empty;
 
-        public DailyRelicView RelicA => Challenge != null ? RelicView(Challenge.RelicAId, Challenge.RelicAStack) : null;
-        public DailyRelicView RelicB => Challenge != null ? RelicView(Challenge.RelicBId, Challenge.RelicBStack) : null;
+        public DailyRelicView RelicA => Challenge != null ? RelicView(Challenge.RelicAId) : null;
+        public DailyRelicView RelicB => Challenge != null ? RelicView(Challenge.RelicBId) : null;
 
         public string RankSectionText => Text(DailyStrings.RankSection, "오늘의 순위");
         public string RankFailedText => Text(DailyStrings.RankFailed, "순위를 불러오지 못했습니다");
@@ -295,14 +294,13 @@ namespace Lair.Village
             }
         }
 
-        private DailyRelicView RelicView(string relicId, int stack)
+        private DailyRelicView RelicView(string relicId)
         {
             RelicData data = _relics != null ? _relics.Get(relicId) : null;
             return new DailyRelicView
             {
                 RelicId = relicId,
                 NameText = data != null ? Text(data.NameKey, relicId) : relicId,
-                StackText = "x" + stack,
                 Rarity = data != null ? data.Rarity : ERelicRarity.Common,
             };
         }

@@ -12,12 +12,14 @@ namespace Lair.Tests.EditMode
 
         private static T[] Rows<T>(string name) => JsonArrayUtility.FromJsonArray<T>(File.ReadAllText(Dir + name + ".json"));
 
-        public static GrowthDatabase Shipped()
+        public static GrowthDatabase Shipped() => ShippedWith(Rows<RelicRarity_ShardRow>("RelicRarity_Shard"));
+
+        //# 조각 경제 행만 교체해 만든다 — 위반 케이스·하한 케이스용.
+        public static GrowthDatabase ShippedWith(RelicRarity_ShardRow[] shards)
         {
             return GrowthDatabase.Build(new GrowthDataSet
             {
                 Currencies = Rows<CurrencyRow>("Currency"),
-                Exchanges = Rows<Currency_ExchangeRow>("Currency_Exchange"),
                 AwakenStats = Rows<AwakenStatRow>("AwakenStat"),
                 NestMasteries = Rows<NestMasteryRow>("NestMastery"),
                 NestParams = Rows<NestMastery_ParamRow>("NestMastery_Param"),
@@ -25,7 +27,7 @@ namespace Lair.Tests.EditMode
                 TraitParams = Rows<MonsterTrait_ParamRow>("MonsterTrait_Param"),
                 DifficultyAwakens = Rows<Difficulty_AwakenRow>("Difficulty_Awaken"),
                 TowerCrystals = Rows<Difficulty_TowerCrystalRow>("Difficulty_TowerCrystal"),
-                Shards = Rows<RelicRarity_ShardRow>("RelicRarity_Shard"),
+                Shards = shards,
             }, 2);
         }
 

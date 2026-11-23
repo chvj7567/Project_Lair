@@ -217,7 +217,8 @@ namespace Lair.Tests.EditMode
         {
             RelicDatabase db = RelicTestSupport.ShippedDb();
             MetaProfile profile = new MetaProfile();
-            profile.Relics.Add(new RelicEntry { RelicId = "CursedBanner", Stack = 3 });
+            profile.AddRelic("CursedBanner");
+            profile.SetEquippedRelic(0, "CursedBanner");
             RelicBattleBonus bonus = RelicBattleBonus.From(profile, db);
             FakeAttacker attacker = new FakeAttacker();
             HeroAttackDownAura aura = new HeroAttackDownAura(attacker, bonus.HeroAttackFactor);
@@ -225,7 +226,7 @@ namespace Lair.Tests.EditMode
             aura.OnAttached(Hero(100));
             aura.OnAttached(Hero(100));
 
-            Assert.AreEqual(0.916f, attacker.PowerScale, 1e-4f);
+            Assert.AreEqual(0.92f, attacker.PowerScale, 1e-4f);
         }
 
         [Test]
