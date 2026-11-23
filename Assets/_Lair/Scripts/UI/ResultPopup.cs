@@ -150,9 +150,6 @@ namespace Lair.UI
         [SerializeField] private GameObject _relicGlow;
         [SerializeField] private GameObject _rowRelicMiss;
         [SerializeField] private CHText _relicMissText;
-        //# 미사용(분해 띠가 유물 아이콘을 쓴다, relic-rework §7.2) — 프리팹 직렬화 참조 보존용, 슬라이스 C 에서 정리.
-        [SerializeField] private Sprite _shardIcon;
-        [SerializeField] private bool _shardIconTint = true;
         //# 소울 줄 재화 칩 2개 (아이콘 + "+N" + 이름, §8.4). 미배선이면 _soulsText 리치 텍스트로 표시.
         [SerializeField] private CurrencyPillView[] _rewardChips = new CurrencyPillView[0];
         [SerializeField] private Sprite _soulIcon;

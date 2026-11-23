@@ -32,10 +32,12 @@ namespace Lair.UI
         //# 필터 칩 — 인덱스 0 = 전체, 1~ = enum 값 + 1. 각 그룹은 ToggleGroup 단일 선택, CHToggle 동행 (Rule 03 §3).
         [SerializeField] private Toggle[] _categoryChips = new Toggle[0];
         [SerializeField] private Toggle[] _rarityChips = new Toggle[0];
-        //# 미사용(선택 시 글자색 변경 폐기) — 프리팹 직렬화 참조 보존용으로만 남긴다.
-        [SerializeField] private TMP_Text[] _categoryChipLabels = new TMP_Text[0];
-        [SerializeField] private TMP_Text[] _rarityChipLabels = new TMP_Text[0];
+        //# 하단 장착 칸 4개(고정) + 라벨 + 조각 칩 (relic-rework §7.1).
+        [SerializeField] private RelicEquipSlotView[] _equipSlots = new RelicEquipSlotView[0];
+        [SerializeField] private CHText _equipLabelText;   //# "장착 k / 4"
+        [SerializeField] private CHText _shardChipText;    //# "유물 조각 N"
         private RelicViewModel _vm;
+        private MetaProfile _profile;
         private readonly Dictionary<string, Sprite> _icons = new Dictionary<string, Sprite>();
 
         public override void InitUI(UIArg arg)
@@ -44,8 +46,10 @@ namespace Lair.UI
             MetaProfile profile = popupArg != null ? popupArg.Profile : MetaSession.GetOrLoad();
             _vm = new RelicViewModel(RelicDatabase.Current, profile, GrowthDatabase.Current, LookupText, HeroNameOf, IconOf);
             _vm.OnChanged += HandleChanged;
+            _profile = profile;
             closeDisposable.Add(() =>
             {
+                _profile = null;
                 if (_vm != null)
                 {
                     _vm.OnChanged -= HandleChanged;
@@ -62,6 +66,18 @@ namespace Lair.UI
                 _closeButton.OnClick(() => Close(reuse: true), closeDisposable);
             }
 
+            if (_detailView != null)
+            {
+                _detailView.OnPrimaryClick(HandlePrimaryClick);
+            }
+            for (int i = 0; i < _equipSlots.Length; ++i)
+            {
+                if (_equipSlots[i] == null)
+                    continue;
+                int slot = i;
+                _equipSlots[i].OnTap(() => Apply(_vm?.TapSlot(slot) ?? default));
+            }
+
             WireChips(_categoryChips, index => _vm?.SetCategoryFilter(index));
             WireChips(_rarityChips, index => _vm?.SetRarityFilter(index));
             ResetChips(_categoryChips);
@@ -70,6 +86,41 @@ namespace Lair.UI
             if (isActiveAndEnabled)
             {
                 _ = LoadIconsAndRebuild();
+            }
+        }
+
+        //# 주 버튼 — 제작은 확인 팝업을 거친 뒤 Craft(), 장착/해제는 즉시. 비활성 상태는 VM 이 무동작 처리한다.
+        private async void HandlePrimaryClick()
+        {
+            RelicViewModel vm = _vm;
+            RelicDetailData detail = vm?.BuildDetail();
+            if (detail == null)
+                return;
+            if (detail.PrimaryAction != ERelicPrimaryAction.Craft)
+            {
+                Apply(vm.PrimaryAction());
+                return;
+            }
+            await CHMUI.Instance.ShowUIAsync(EUI.ConfirmPopup, new ConfirmPopupArg
+            {
+                Title = detail.ConfirmTitleText,
+                Message = detail.ConfirmBodyText,
+                ConfirmLabel = detail.PrimaryLabelText,
+                CancelLabel = "취소",
+                OnConfirm = () => Apply(_vm?.Craft() ?? default),
+            });
+        }
+
+        //# 명령 결과 처리 — 변경이 있으면 저장, 토스트 문구가 있으면 표시.
+        private void Apply(RelicActionResult result)
+        {
+            if (result.Changed)
+            {
+                MetaSession.Store?.Save(_profile);
+            }
+            if (string.IsNullOrEmpty(result.ToastText) == false)
+            {
+                ToastView.Show(result.ToastText, result.IsWarning ? EToastKind.Warning : EToastKind.Info);
             }
         }
 
@@ -168,6 +219,22 @@ namespace Lair.UI
             if (_stackSumText != null)
             {
                 _stackSumText.SetText(_vm.EquippedLabelText);
+            }
+            if (_equipLabelText != null)
+            {
+                _equipLabelText.SetText(_vm.EquippedLabelText);
+            }
+            if (_shardChipText != null)
+            {
+                _shardChipText.SetText(_vm.ShardChipText);
+            }
+            List<RelicSlotData> slots = _vm.BuildSlots();
+            for (int i = 0; i < _equipSlots.Length && i < slots.Count; ++i)
+            {
+                if (_equipSlots[i] != null)
+                {
+                    _equipSlots[i].Bind(slots[i]);
+                }
             }
             bool empty = _vm.IsEmptyResult;
             if (_emptyRoot != null)

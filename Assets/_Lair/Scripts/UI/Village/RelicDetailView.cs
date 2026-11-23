@@ -1,4 +1,6 @@
+using System;
 using ChvjUnityInfra;
+using Lair.Data;
 using Lair.Village;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,12 +21,27 @@ namespace Lair.UI
         [SerializeField] private CHText _stackText;
         [SerializeField] private CHText _currentLabel;
         [SerializeField] private CHText _currentEffectText;
-        [SerializeField] private GameObject _nextBlock;
-        [SerializeField] private CHText _nextLabel;
-        [SerializeField] private CHText _nextEffectText;
         [SerializeField] private CHText _maxLabel;
         [SerializeField] private CHText _dropHeroText;
         [SerializeField] private CHText _lockedText;
+        //# 주 버튼(제작/장착/장착 해제) — 비활성이면 OffFace 를 켠다. 입력은 OnPrimaryClick 으로 팝업에 위임.
+        [SerializeField] private CHButton _primaryButton;
+        [SerializeField] private CHText _primaryLabel;
+        [SerializeField] private GameObject _primaryOffFace;
+        [SerializeField] private CHText _hintText;       //# 비활성 사유 — 빈 문자열이면 오브젝트를 끈다
+
+        private Action _onPrimaryClick;
+        private bool _primaryWired;
+
+        //# 주 버튼 입력 핸들러 — CHButton.OnClick 은 누적이라 1회만 등록하고 현재 핸들러로 위임한다.
+        public void OnPrimaryClick(Action handler)
+        {
+            _onPrimaryClick = handler;
+            if (_primaryWired || _primaryButton == null)
+                return;
+            _primaryWired = true;
+            _primaryButton.OnClick(() => _onPrimaryClick?.Invoke());
+        }
 
         public void Hide()
         {
@@ -82,12 +99,25 @@ namespace Lair.UI
             {
                 SetText(_lockedText, $"{data.LockedText}\n{data.CraftCostText}");
             }
-            if (_nextBlock != null)
-            {
-                _nextBlock.SetActive(false);
-            }
             SetActive(_maxLabel, data.IsEquipped);
             SetText(_maxLabel, data.EquippedText);
+
+            bool hasPrimary = data.PrimaryAction != ERelicPrimaryAction.None;
+            if (_primaryButton != null)
+            {
+                _primaryButton.gameObject.SetActive(hasPrimary);
+            }
+            SetText(_primaryLabel, data.PrimaryLabelText);
+            if (_primaryOffFace != null)
+            {
+                _primaryOffFace.SetActive(hasPrimary && data.PrimaryInteractable == false);
+            }
+            if (_hintText != null)
+            {
+                bool hasHint = string.IsNullOrEmpty(data.HintText) == false;
+                _hintText.gameObject.SetActive(hasHint);
+                SetText(_hintText, data.HintText);
+            }
         }
 
         private static void SetText(CHText label, string text)

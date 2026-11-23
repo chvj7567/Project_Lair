@@ -119,10 +119,32 @@ namespace Lair.Village
             {
                 CHMUI.Instance.SetRoot(_popupRoot);
             }
+            await ShowRelicReworkNotice(profile);
             if (hud == null)
             {
                 Debug.LogError("[VillageController] VillageHud 표시 실패(프리팹 로드/캔버스 확보 불가)");
             }
+        }
+
+        //# 유물 개편 이행 안내 (relic-rework §6.2) — 1회, 기존 ConfirmPopup 1버튼. 확인·닫힘 모두 플래그를 내리고 저장한다.
+        private async Task ShowRelicReworkNotice(MetaProfile profile)
+        {
+            if (profile.RelicReworkNoticePending == false)
+                return;
+            System.Action dismiss = () =>
+            {
+                profile.RelicReworkNoticePending = false;
+                MetaSession.Store?.Save(profile);
+            };
+            await CHMUI.Instance.ShowUIAsync(EUI.ConfirmPopup, new ConfirmPopupArg
+            {
+                Title = LookupString(RelicRework.NoticeTitleId),
+                Message = RelicRework.BuildNoticeMessage(LookupString, profile.EquippedRelics.Count, RelicRework.LastShardsGranted),
+                ConfirmLabel = "확인",
+                CancelLabel = null,
+                OnConfirm = dismiss,
+                OnCancel = dismiss,
+            });
         }
 
         //# 소급 정산 (monster-growth-currencies §7.2-2) — 업데이트 이전 Normal/Hard·탑 기록분을 재화별 토스트 1회와 함께 지급. 멱등(지급 기록 비교).
