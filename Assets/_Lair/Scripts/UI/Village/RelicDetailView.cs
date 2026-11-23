@@ -11,6 +11,9 @@ namespace Lair.UI
     public class RelicDetailView : MonoBehaviour
     {
         private static readonly Color SilhouetteColor = new Color(0.15f, 0.15f, 0.15f, 1f);
+        //# 주 버튼 글자색 — 활성은 프리팹 기본 남색, 비활성은 OffFace 위에서 묻히지 않는 밝은 회색(#9aa5bd).
+        private static readonly Color PrimaryOnColor = new Color(0.0627f, 0.0784f, 0.1137f, 1f);
+        private static readonly Color PrimaryOffColor = new Color32(0x9A, 0xA5, 0xBD, 0xFF);
 
         [SerializeField] private GameObject _content;         //# 선택이 있을 때만 켜지는 루트
         [SerializeField] private Image _icon;
@@ -108,6 +111,10 @@ namespace Lair.UI
                 _primaryButton.gameObject.SetActive(hasPrimary);
             }
             SetText(_primaryLabel, data.PrimaryLabelText);
+            if (_primaryLabel != null)
+            {
+                _primaryLabel.SetColor(data.PrimaryInteractable ? PrimaryOnColor : PrimaryOffColor);
+            }
             if (_primaryOffFace != null)
             {
                 _primaryOffFace.SetActive(hasPrimary && data.PrimaryInteractable == false);
