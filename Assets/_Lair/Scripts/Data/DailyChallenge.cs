@@ -13,8 +13,6 @@ namespace Lair.Data
         public int attemptsPerDay;
         public int baseStageIndex;
         public int difficulty;
-        public int commonRelicStack;
-        public int rareRelicStack;
         public int firstWinSouls;
         public float streakBonusPerDay;
         public int streakBonusMaxDays;
@@ -47,9 +45,7 @@ namespace Lair.Data
         public DailyRulePreset AlwaysRule;
         public DailyRulePreset PhaseRule;
         public string RelicAId;
-        public int RelicAStack;
         public string RelicBId;
-        public int RelicBStack;
         public int PassiveSeed;
         public int ActiveSeed;
 
@@ -58,8 +54,8 @@ namespace Lair.Data
         //# 전투 규칙 목록 — [상시, 페이즈] 순 (StageRuleRunner 에 그대로 전달). 첫 조회 시 1회 만들어 재사용.
         public IReadOnlyList<StageRuleData> Rules => _rules ??= new[] { AlwaysRule.Data, PhaseRule.Data };
 
-        //# 조합 지문 "Archer|2-4#1|3-5#2|RustyBladex3|ThunderShardx1" (§6.3) — 사후 버전 차이 확인용.
-        public string ComboKey => $"{HeroId}|{AlwaysRule.Key}|{PhaseRule.Key}|{RelicAId}x{RelicAStack}|{RelicBId}x{RelicBStack}";
+        //# 조합 지문 "Archer|2-4#1|3-5#2|RustyBlade|ThunderShard" (§6.3, relic-rework E-11 — 스택 표기 삭제로 신구 순위가 갈라진다).
+        public string ComboKey => $"{HeroId}|{AlwaysRule.Key}|{PhaseRule.Key}|{RelicAId}|{RelicBId}";
     }
 
     //# 데일리 설정 검증 + 조합 생성 (daily-challenge §2). 풀은 기존 Chapter/Stage_Rule/Relic 데이터에서 자동 도출한다(D-12). Unity 비의존.
@@ -149,10 +145,6 @@ namespace Lair.Data
             if (c.difficulty < 0 || c.difficulty > maxDifficulty)
             {
                 errors.Add($"DailyConfig difficulty 는 0~{maxDifficulty} 이어야 함(Difficulty.json 범위)");
-            }
-            if (c.commonRelicStack < 1 || c.rareRelicStack < 1)
-            {
-                errors.Add("DailyConfig 오늘의 유물 중첩은 1 이상이어야 함");
             }
             if (c.sealPerFinish < 0 || c.sealFirstWin < 0)
             {
@@ -296,9 +288,7 @@ namespace Lair.Data
                 AlwaysRule = always,
                 PhaseRule = phase,
                 RelicAId = relicA.RelicId,
-                RelicAStack = Math.Min(Config.commonRelicStack, relicA.MaxStack),
                 RelicBId = relicB.RelicId,
-                RelicBStack = Math.Min(Config.rareRelicStack, relicB.MaxStack),
                 PassiveSeed = passiveSeed,
                 ActiveSeed = activeSeed,
             };

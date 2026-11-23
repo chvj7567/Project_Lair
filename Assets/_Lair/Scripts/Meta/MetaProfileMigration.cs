@@ -9,7 +9,7 @@ namespace Lair.Meta
     //# 멱등 — 로컬 로드 경로와 클라우드 복원(CopyFrom) 직후 동일 함수로 재적용한다. Unity 비의존.
     public static class MetaProfileMigration
     {
-        public const int CurrentVersion = 14;
+        public const int CurrentVersion = 15;
 
         //# 챕터 데이터로 SelectedHero 단계를 수행하는 편의 오버로드 — chapters 가 null 이면 5단계는 건너뛴다.
         public static void Apply(MetaProfile profile, ChapterDatabase chapters)
@@ -83,8 +83,9 @@ namespace Lair.Meta
             }
         }
 
-        //# Relics: null→빈 리스트, null/빈 id/Stack<1 행 제거, 같은 RelicId 중복은 Stack 최댓값 한 행. RelicMissStreak 음수→0.
-        //# 유물 id 존재 여부·maxStack 클램프는 하지 않는다 — 읽는 지점이 담당(relics §3.6, 데이터 로드 순서 방어).
+        //# Relics: null→빈 리스트, null/빈 id/Stack<1 행 제거, 같은 RelicId 중복은 Stack 최댓값 한 행. RelicReworkDone 이면 Stack 을 1 로 강제. RelicMissStreak 음수→0.
+        //# 유물 id 존재 여부는 확인하지 않는다 — 읽는 지점이 담당(relics §3.6, 데이터 로드 순서 방어). 이행 전 Stack 은 ConvertLegacy 가 읽으므로 Done 전에는 보존한다.
+        //# 끝에서 장착 칸도 함께 정리한다(relic-rework §6.1) — 호출 지점 3곳이 한 번에 커버된다.
         public static void NormalizeRelics(MetaProfile profile)
         {
             if (profile.Relics == null)
@@ -106,10 +107,49 @@ namespace Lair.Meta
             }
             profile.Relics = merged;
 
+            if (profile.RelicReworkDone)
+            {
+                foreach (RelicEntry entry in profile.Relics)
+                {
+                    entry.Stack = 1;
+                }
+            }
             if (profile.RelicMissStreak < 0)
             {
                 profile.RelicMissStreak = 0;
             }
+            NormalizeEquippedRelics(profile);
+        }
+
+        //# EquippedRelics: null→빈 리스트, null/빈 id/Slot<0 행 제거, 같은 Slot 중복은 먼저 나온 행, 같은 RelicId 중복은 낮은 Slot, Relics 에 없는 RelicId 행 제거.
+        //# Slot >= equipSlotCount 는 지우지 않는다 — 설정이 로드 전일 수 있어 읽는 쪽이 무시한다(relic-rework E-3).
+        public static void NormalizeEquippedRelics(MetaProfile profile)
+        {
+            if (profile.EquippedRelics == null)
+            {
+                profile.EquippedRelics = new List<EquippedRelicEntry>();
+            }
+            List<EquippedRelicEntry> kept = new List<EquippedRelicEntry>();
+            foreach (EquippedRelicEntry entry in profile.EquippedRelics)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.RelicId) || entry.Slot < 0 || profile.HasRelic(entry.RelicId) == false)
+                    continue;
+                if (kept.Exists(e => e.Slot == entry.Slot))
+                    continue;
+                EquippedRelicEntry sameRelic = kept.Find(e => e.RelicId == entry.RelicId);
+                if (sameRelic == null)
+                {
+                    kept.Add(entry);
+                    continue;
+                }
+                if (entry.Slot < sameRelic.Slot)
+                {
+                    kept.Remove(sameRelic);
+                    kept.Add(entry);
+                }
+            }
+            kept.Sort((a, b) => a.Slot.CompareTo(b.Slot));
+            profile.EquippedRelics = kept;
         }
 
         //# v13 정상 6행은 수동 편성으로 이행한다. 소유 검사와 중복 복구는 데이터 로드 후에 한다.

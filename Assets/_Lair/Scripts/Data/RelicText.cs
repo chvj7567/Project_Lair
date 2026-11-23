@@ -3,19 +3,19 @@ using System.Globalization;
 
 namespace Lair.Data
 {
-    //# 유물 효과 설명문 조립 (relics §7.2) — descKey 문구의 {0}/{1} 에 중첩 stack 의 실효값을 채운다. Unity 비의존 순수 함수.
+    //# 유물 효과 설명문 조립 (relics §7.2, relic-rework §7.4) — descKey 문구의 {0}/{1}/{2} 에 고정값을 채운다. Unity 비의존 순수 함수.
     //# 문구 인자는 "주 효과(첫 효과)" 기준이다(KingsCrownShard 는 HP·공격력이 같은 값이라 하나로 충분).
     public static class RelicText
     {
-        //# 보유(1 이상)/미보유(1 로 간주) 중첩 stack 의 설명문. 문구가 없거나 포맷 인자가 안 맞으면 원문을 그대로 반환.
-        public static string Describe(RelicDatabase db, RelicData data, int stack, Func<int, string> text)
+        //# 설명문. 문구가 없거나 포맷 인자가 안 맞으면 원문을 그대로 반환.
+        public static string Describe(RelicData data, Func<int, string> text)
         {
-            if (db == null || data == null || text == null || data.Effects.Count == 0)
+            if (data == null || text == null || data.Effects.Count == 0)
                 return string.Empty;
             string format = text(data.DescKey);
             if (string.IsNullOrEmpty(format))
                 return string.Empty;
-            object[] args = BuildArgs(db, data.Effects[0], Math.Max(1, stack));
+            object[] args = BuildArgs(data.Effects[0]);
             try
             {
                 return string.Format(format, args);
@@ -27,7 +27,7 @@ namespace Lair.Data
         }
 
         //# 효과 종류별 문구 인자 — 퍼센트류는 절댓값 x 100, 정수류는 정수 문자열.
-        public static object[] BuildArgs(RelicDatabase db, RelicEffectData effect, int stack)
+        public static object[] BuildArgs(RelicEffectData effect)
         {
             switch (effect.Kind)
             {
@@ -37,19 +37,23 @@ namespace Lair.Data
                 case ERelicEffectKind.SoulBonus:
                 case ERelicEffectKind.XpBonus:
                 case ERelicEffectKind.LoseSoulBonus:
-                    return new object[] { Number(Math.Abs(db.ScaledParam(effect, "amount", stack)) * 100f) };
+                    return new object[] { Number(Math.Abs(effect.Get("amount")) * 100f) };
                 case ERelicEffectKind.HeroBurn:
-                    return new object[] { Number(db.ScaledParam(effect, "hpRatioPerSec", stack) * 100f) };
-                case ERelicEffectKind.OpeningSummon:
-                    return new object[] { Number(db.ScaledParam(effect, RelicDatabase.CountPerStackKey, stack)) };
+                    return new object[] { Number(effect.Get("hpRatioPerSec") * 100f) };
+                case ERelicEffectKind.OpeningBuff:
+                    return new object[] { Number(effect.Get("durationSec")), Number(effect.Get("amount") * 100f) };
+                case ERelicEffectKind.LostHpEmpower:
+                {
+                    float perStep = effect.Get("amountPerStep") * 100f;
+                    int steps = (int)Math.Round(1f / effect.Get("stepFraction"));
+                    return new object[] { Number(effect.Get("stepFraction") * 100f), Number(perStep), Number(perStep * steps) };
+                }
                 case ERelicEffectKind.HeroLightning:
-                    return new object[] { Number(db.ScaledParam(effect, "intervalSec", stack)), Number(db.ScaledParam(effect, "hpRatio", stack) * 100f) };
-                case ERelicEffectKind.LowHpFrenzy:
-                    return new object[] { Number(db.ScaledParam(effect, "hpFraction", stack) * 100f), Number(db.ScaledParam(effect, "durationSec", stack)) };
+                    return new object[] { Number(effect.Get("intervalSec")), Number(effect.Get("hpRatio") * 100f) };
                 case ERelicEffectKind.BattleSpeed:
-                    return new object[] { Number(db.ScaledParam(effect, "speedScale", stack)) };
+                    return new object[] { Number(effect.Get("speedScale")) };
                 case ERelicEffectKind.SpawnPrelude:
-                    return new object[] { Number(db.ScaledParam(effect, "advanceSec", stack)) };
+                    return new object[] { Number(effect.Get("advanceSec")) };
                 default:
                     return Array.Empty<object>();
             }

@@ -13,16 +13,6 @@ namespace Lair.Data
         public string colorHex;     //# #RRGGBB
     }
 
-    //# Currency_Exchange.json - 재화 A 를 B 로 바꾸는 비율 하나. 복합키 fromCurrency + toCurrency.
-    [Serializable]
-    public class Currency_ExchangeRow
-    {
-        public string fromCurrency;
-        public string toCurrency;
-        public int fromAmount;
-        public int toAmount;
-    }
-
     //# AwakenStat.json - 종족의 각성 스탯 한 줄. 복합키 monster + statIndex.
     [Serializable]
     public class AwakenStatRow
@@ -87,11 +77,12 @@ namespace Lair.Data
         public int crystalPerFloor;
     }
 
-    //# RelicRarity_Shard.json - 등급의 잔해량. PK rarity.
+    //# RelicRarity_Shard.json - 등급의 조각 경제. PK rarity (relic-rework §5.2).
     [Serializable]
     public class RelicRarity_ShardRow
     {
         public string rarity;       //# ERelicRarity 값명
-        public int shardAmount;
+        public int shardAmount;     //# 중복 분해 시 지급 조각
+        public int craftCost;       //# 제작 비용 조각
     }
 }

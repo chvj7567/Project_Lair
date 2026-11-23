@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using ChvjUnityInfra;
 using Lair.Data;
+using Lair.Meta;
 using UnityEngine;
 
 namespace Lair.Battle
@@ -116,6 +117,8 @@ namespace Lair.Battle
                     ResetRequiredBundles();
                     return null;
                 }
+                //# 유물 개편 이행(relic-rework §6.2-a) — 유물·육성 DB 가 모두 확정된 직후 1회. 데이터가 없으면 다음 부팅에 재시도된다.
+                RelicRework.RunIfNeeded();
                 return db;
             }
             catch (ChapterDataException e)
@@ -332,7 +335,7 @@ namespace Lair.Battle
             }
         }
 
-        //# 유물 JSON 10종 — 실패(로드/검증)해도 챕터 로드는 성공시킨다. Current=null → 유물 기능 비활성(드랍·효과 없음, 보유 데이터는 보존) — relics §3.5-7.
+        //# 유물 JSON 9종 — 실패(로드/검증)해도 챕터 로드는 성공시킨다. Current=null → 유물 기능 비활성(드랍·효과 없음, 보유 데이터는 보존) — relics §3.5-7.
         private static async Task LoadRelicsAsync(ChapterDatabase chapters)
         {
             RelicDatabase.Current = null;
@@ -341,13 +344,12 @@ namespace Lair.Battle
             string paramJson = await LoadTextAsync(EData.Relic_Effect_Param);
             string dropJson = await LoadTextAsync(EData.Relic_Drop);
             string rarityJson = await LoadTextAsync(EData.RelicRarity);
-            string stackJson = await LoadTextAsync(EData.RelicStack);
             string configJson = await LoadTextAsync(EData.RelicConfig);
             string stageJson = await LoadTextAsync(EData.Stage_Relic);
             string diffJson = await LoadTextAsync(EData.Difficulty_Relic);
             string diffRarityJson = await LoadTextAsync(EData.Difficulty_Relic_Rarity);
             if (relicJson == null || effectJson == null || paramJson == null || dropJson == null || rarityJson == null
-                || stackJson == null || configJson == null || stageJson == null || diffJson == null || diffRarityJson == null)
+                || configJson == null || stageJson == null || diffJson == null || diffRarityJson == null)
             {
                 Debug.LogError("[ChapterDatabaseLoader] 유물 JSON 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 유물 기능 비활성");
                 return;
@@ -360,7 +362,6 @@ namespace Lair.Battle
                     JsonArrayUtility.FromJsonArray<Relic_Effect_ParamRow>(paramJson),
                     JsonArrayUtility.FromJsonArray<Relic_DropRow>(dropJson),
                     JsonArrayUtility.FromJsonArray<RelicRarityRow>(rarityJson),
-                    JsonArrayUtility.FromJsonArray<RelicStackRow>(stackJson),
                     JsonUtility.FromJson<RelicConfigRow>(configJson),
                     JsonArrayUtility.FromJsonArray<Stage_RelicRow>(stageJson),
                     JsonArrayUtility.FromJsonArray<Difficulty_RelicRow>(diffJson),
@@ -578,7 +579,6 @@ namespace Lair.Battle
             GrowthDatabase.Current = null;
             _growthShopValidatedFor = null;
             string currencyJson = await LoadTextAsync(EData.Currency);
-            string exchangeJson = await LoadTextAsync(EData.Currency_Exchange);
             string awakenRewardJson = await LoadTextAsync(EData.Difficulty_Awaken);
             string crystalJson = await LoadTextAsync(EData.Difficulty_TowerCrystal);
             //# 축별 JSON — 없으면 그 축만 비활성(오류 로그).
@@ -588,7 +588,7 @@ namespace Lair.Battle
             string traitJson = await LoadOptionalTextAsync(EData.MonsterTrait);
             string traitParamJson = await LoadOptionalTextAsync(EData.MonsterTrait_Param);
             string shardJson = await LoadOptionalTextAsync(EData.RelicRarity_Shard);
-            if (currencyJson == null || exchangeJson == null || awakenRewardJson == null || crystalJson == null)
+            if (currencyJson == null || awakenRewardJson == null || crystalJson == null)
             {
                 Debug.LogError("[ChapterDatabaseLoader] 육성 재화 JSON 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 육성 재화 기능 비활성");
                 return;
@@ -598,7 +598,6 @@ namespace Lair.Battle
                 GrowthDataSet set = new GrowthDataSet
                 {
                     Currencies = JsonArrayUtility.FromJsonArray<CurrencyRow>(currencyJson),
-                    Exchanges = JsonArrayUtility.FromJsonArray<Currency_ExchangeRow>(exchangeJson),
                     DifficultyAwakens = JsonArrayUtility.FromJsonArray<Difficulty_AwakenRow>(awakenRewardJson),
                     TowerCrystals = JsonArrayUtility.FromJsonArray<Difficulty_TowerCrystalRow>(crystalJson),
                     AwakenStats = ParseOrNull<AwakenStatRow>(awakenJson),

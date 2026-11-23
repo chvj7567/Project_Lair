@@ -11,7 +11,6 @@ namespace Lair.Data
         public string relicId;    //# ERelic 값명 = 아이콘 파일명
         public string category;   //# ERelicCategory 값명
         public string rarity;     //# ERelicRarity 값명
-        public int maxStack;
         public int nameKey;
         public int descKey;
     }
@@ -32,7 +31,7 @@ namespace Lair.Data
         public string relicId;
         public int effectIndex;
         public string paramKey;
-        public float value;   //# 중첩 1 기준 값
+        public float value;   //# 고정값(중첩 없음, relic-rework §3)
     }
 
     //# Relic_Drop.json — 이 영웅이 이 유물을 드랍한다(선택적 관계, 행이 있는 조합만 존재).
@@ -54,14 +53,6 @@ namespace Lair.Data
         public string colorHex;
     }
 
-    //# RelicStack.json — 중첩 단계 하나의 효과 배율.
-    [Serializable]
-    public class RelicStackRow
-    {
-        public int stack;
-        public float effectScale;
-    }
-
     //# RelicConfig.json — 단일 객체(전역 드랍 규칙 수치).
     [Serializable]
     public class RelicConfigRow
@@ -70,6 +61,7 @@ namespace Lair.Data
         public float pityPerMiss;
         public float pityMaxBonus;
         public float maxChance;
+        public int equipSlotCount;   //# 장착 칸 수 (relic-rework §2.2)
     }
 
     //# Stage_Relic.json — 스테이지 기본 드랍 확률(복합키 chapterId + stageIndex).

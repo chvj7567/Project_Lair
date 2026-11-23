@@ -3,11 +3,10 @@ using System.Collections.Generic;
 
 namespace Lair.Data
 {
-    //# GrowthDatabase.Build 입력 - JSON 10종 파싱 결과 묶음. Unity 비의존.
+    //# GrowthDatabase.Build 입력 - JSON 9종 파싱 결과 묶음. Unity 비의존.
     public class GrowthDataSet
     {
         public CurrencyRow[] Currencies;
-        public Currency_ExchangeRow[] Exchanges;
         public AwakenStatRow[] AwakenStats;
         public NestMasteryRow[] NestMasteries;
         public NestMastery_ParamRow[] NestParams;
@@ -64,7 +63,6 @@ namespace Lair.Data
         };
 
         private readonly Dictionary<ECurrency, CurrencyRow> _currencies = new Dictionary<ECurrency, CurrencyRow>();
-        private readonly List<Currency_ExchangeRow> _exchanges = new List<Currency_ExchangeRow>();
         private readonly Dictionary<EMonster, List<AwakenStatData>> _awaken = new Dictionary<EMonster, List<AwakenStatData>>();
         private readonly Dictionary<int, ENestMasteryEffect> _nestEffects = new Dictionary<int, ENestMasteryEffect>();
         private readonly Dictionary<string, float> _nestParams = new Dictionary<string, float>();
@@ -74,6 +72,7 @@ namespace Lair.Data
         private readonly Dictionary<int, Difficulty_AwakenRow> _difficultyAwaken = new Dictionary<int, Difficulty_AwakenRow>();
         private readonly Dictionary<int, int> _towerCrystal = new Dictionary<int, int>();
         private readonly Dictionary<ERelicRarity, int> _shards = new Dictionary<ERelicRarity, int>();
+        private readonly Dictionary<ERelicRarity, int> _craftCosts = new Dictionary<ERelicRarity, int>();
 
         private GrowthDatabase() { }
 
@@ -83,20 +82,9 @@ namespace Lair.Data
         public bool HasTraits => _traits.Count > 0;
         public bool HasShards => _shards.Count > 0;
         public int NestMaxLevel => _nestEffects.Count;
-        public IReadOnlyList<Currency_ExchangeRow> Exchanges => _exchanges;
 
         public CurrencyRow GetCurrency(ECurrency currency)
             => _currencies.TryGetValue(currency, out CurrencyRow row) ? row : null;
-
-        public Currency_ExchangeRow FindExchange(ECurrency from, ECurrency to)
-        {
-            foreach (Currency_ExchangeRow row in _exchanges)
-            {
-                if (row.fromCurrency == from.ToString() && row.toCurrency == to.ToString())
-                    return row;
-            }
-            return null;
-        }
 
         public IReadOnlyList<AwakenStatData> AwakenStatsOf(EMonster monster)
             => _awaken.TryGetValue(monster, out List<AwakenStatData> list) ? (IReadOnlyList<AwakenStatData>)list : Array.Empty<AwakenStatData>();
@@ -144,7 +132,11 @@ namespace Lair.Data
 
         public int CrystalPerFloor(int relicTier) => _towerCrystal.TryGetValue(relicTier, out int v) ? v : 0;
 
+        //# 중복 분해 시 지급 조각 — 데이터가 없으면 0.
         public int ShardAmount(ERelicRarity rarity) => _shards.TryGetValue(rarity, out int v) ? v : 0;
+
+        //# 유물 제작 비용(조각) — 데이터가 없으면 0 (제작 불가로 취급, relic-rework §2.1).
+        public int CraftCost(ERelicRarity rarity) => _craftCosts.TryGetValue(rarity, out int v) ? v : 0;
 
         private static string NestKey(int level, string key) => level + "|" + key;
         private static string TraitKey(EMonster monster, int tier, string key) => monster + "|" + tier + "|" + key;
@@ -152,13 +144,12 @@ namespace Lair.Data
         //# 위반은 전부 모아 ChapterDataException (기존 오류 수집 패턴). maxDifficulty = Difficulty.json 최대 인덱스.
         public static GrowthDatabase Build(GrowthDataSet set, int maxDifficulty, Func<int, bool> nameKeyExists = null)
         {
-            if (set == null || set.Currencies == null || set.Exchanges == null || set.DifficultyAwakens == null || set.TowerCrystals == null)
-                throw new ChapterDataException("육성 재화 JSON(Currency/Currency_Exchange/Difficulty_Awaken/Difficulty_TowerCrystal) 이 비어 있음");
+            if (set == null || set.Currencies == null || set.DifficultyAwakens == null || set.TowerCrystals == null)
+                throw new ChapterDataException("육성 재화 JSON(Currency/Difficulty_Awaken/Difficulty_TowerCrystal) 이 비어 있음");
 
             List<string> errors = new List<string>();
             GrowthDatabase db = new GrowthDatabase();
             db.LoadCurrencies(set.Currencies, nameKeyExists, errors);
-            db.LoadExchanges(set.Exchanges, errors);
             db.LoadDifficultyAwaken(set.DifficultyAwakens, maxDifficulty, errors);
             db.LoadTowerCrystal(set.TowerCrystals, maxDifficulty, errors);
             if (set.AwakenStats != null)
@@ -212,37 +203,6 @@ namespace Lair.Data
                 {
                     errors.Add($"Currency.json 에 {c} 행이 없음");
                 }
-            }
-        }
-
-        private void LoadExchanges(Currency_ExchangeRow[] rows, List<string> errors)
-        {
-            HashSet<string> seen = new HashSet<string>();
-            foreach (Currency_ExchangeRow row in rows)
-            {
-                if (row == null)
-                    continue;
-                bool fromOk = TryParseEnum(row.fromCurrency, out ECurrency from);
-                bool toOk = TryParseEnum(row.toCurrency, out ECurrency to);
-                if (fromOk == false || toOk == false)
-                {
-                    errors.Add($"Currency_Exchange.json 재화가 Currency 에 없음: {row.fromCurrency} -> {row.toCurrency}");
-                    continue;
-                }
-                if (from == to || to == ECurrency.Soul || to == ECurrency.RelicShard)
-                {
-                    errors.Add($"Currency_Exchange.json 허용되지 않는 교환: {from} -> {to}");
-                }
-                if (row.fromAmount < 1 || row.toAmount < 1)
-                {
-                    errors.Add($"Currency_Exchange.json {from} -> {to} 수량은 1 이상이어야 함");
-                }
-                if (seen.Add(from + ">" + to) == false)
-                {
-                    errors.Add($"Currency_Exchange.json {from} -> {to} 중복");
-                    continue;
-                }
-                _exchanges.Add(row);
             }
         }
 
@@ -475,9 +435,13 @@ namespace Lair.Data
                     errors.Add($"RelicRarity_Shard.json rarity 가 ERelicRarity 값이 아님: {row?.rarity}");
                     continue;
                 }
-                if (row.shardAmount < 1)
+                if (row.shardAmount < 1 || row.craftCost < 1)
                 {
-                    errors.Add($"RelicRarity_Shard.json {rarity} shardAmount 는 1 이상이어야 함");
+                    errors.Add($"RelicRarity_Shard.json {rarity} shardAmount/craftCost 는 1 이상이어야 함");
+                }
+                if (row.craftCost <= row.shardAmount)
+                {
+                    errors.Add($"RelicRarity_Shard.json {rarity} craftCost 는 shardAmount 보다 커야 함");
                 }
                 if (_shards.ContainsKey(rarity))
                 {
@@ -485,13 +449,22 @@ namespace Lair.Data
                     continue;
                 }
                 _shards[rarity] = row.shardAmount;
+                _craftCosts[rarity] = row.craftCost;
             }
+            ERelicRarity previous = ERelicRarity.Common;
             foreach (ERelicRarity rarity in (ERelicRarity[])Enum.GetValues(typeof(ERelicRarity)))
             {
                 if (_shards.ContainsKey(rarity) == false)
                 {
                     errors.Add($"RelicRarity_Shard.json 에 {rarity} 행이 없음");
+                    continue;
                 }
+                if (rarity != ERelicRarity.Common && _shards.ContainsKey(previous)
+                    && (_shards[rarity] < _shards[previous] || _craftCosts[rarity] < _craftCosts[previous]))
+                {
+                    errors.Add($"RelicRarity_Shard.json {rarity} 의 shardAmount/craftCost 가 낮은 등급보다 작음");
+                }
+                previous = rarity;
             }
         }
 

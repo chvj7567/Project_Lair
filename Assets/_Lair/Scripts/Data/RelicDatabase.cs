@@ -4,7 +4,7 @@ using Lair.Battle;
 
 namespace Lair.Data
 {
-    //# 유물 효과 하나 — 종류 + 중첩 1 기준 파라미터 (relics §3.3).
+    //# 유물 효과 하나 — 종류 + 고정값 파라미터 (relic-rework §5.2).
     public class RelicEffectData
     {
         public ERelicEffectKind Kind;
@@ -19,21 +19,16 @@ namespace Lair.Data
         public string RelicId;
         public ERelicCategory Category;
         public ERelicRarity Rarity;
-        public int MaxStack;
         public int NameKey;
         public int DescKey;
         public IReadOnlyList<RelicEffectData> Effects;
     }
 
-    //# 유물 JSON 10종 검증 + 조회 (relics §3.5). Unity 비의존 순수 클래스. 위반 시 ChapterDataException 으로 전부 모아 던진다.
+    //# 유물 JSON 9종 검증 + 조회 (relics §3.5, relic-rework §5.4). Unity 비의존 순수 클래스. 위반 시 ChapterDataException 으로 전부 모아 던진다.
     public class RelicDatabase
     {
         //# 로드 성공 시에만 채워진다. null 이면 "유물 기능 비활성"(드랍·효과·도감 비어 있음, 전투는 정상) — relics §3.5-7.
         public static RelicDatabase Current { get; set; }
-
-        //# 효과 파라미터 중 중첩 스케일 S(n) 이 곱해지는 키 (relics §2.3). countPerStack 은 x n 선형, 나머지는 고정.
-        private static readonly HashSet<string> ScaledKeys = new HashSet<string> { "amount", "hpRatioPerSec", "hpRatio", "advanceSec" };
-        public const string CountPerStackKey = "countPerStack";
 
         //# 효과 종류별 필수 파라미터 키 — 누락/중복이 오류.
         private static readonly Dictionary<ERelicEffectKind, string[]> RequiredParams = new Dictionary<ERelicEffectKind, string[]>
@@ -43,8 +38,8 @@ namespace Lair.Data
             { ERelicEffectKind.HeroBurn, new[] { "hpRatioPerSec" } },
             { ERelicEffectKind.HeroLightning, new[] { "intervalSec", "hpRatio" } },
             { ERelicEffectKind.HeroAttackDown, new[] { "amount" } },
-            { ERelicEffectKind.OpeningSummon, new[] { "monster", "countPerStack" } },
-            { ERelicEffectKind.LowHpFrenzy, new[] { "hpFraction", "durationSec" } },
+            { ERelicEffectKind.OpeningBuff, new[] { "durationSec", "statKind", "amount" } },
+            { ERelicEffectKind.LostHpEmpower, new[] { "statKind", "stepFraction", "amountPerStep" } },
             { ERelicEffectKind.BattleSpeed, new[] { "speedScale" } },
             { ERelicEffectKind.SoulBonus, new[] { "amount" } },
             { ERelicEffectKind.XpBonus, new[] { "amount" } },
@@ -58,7 +53,6 @@ namespace Lair.Data
         private readonly Dictionary<string, RelicData> _byId = new Dictionary<string, RelicData>();
         private readonly Dictionary<string, List<Relic_DropRow>> _dropsByHero = new Dictionary<string, List<Relic_DropRow>>();
         private readonly Dictionary<ERelicRarity, RelicRarityRow> _rarities = new Dictionary<ERelicRarity, RelicRarityRow>();
-        private float[] _stackScale = Array.Empty<float>();
         private readonly Dictionary<long, float> _stageChance = new Dictionary<long, float>();
         private float[] _diffChanceMul = Array.Empty<float>();
         private readonly Dictionary<long, float> _rarityWeightMul = new Dictionary<long, float>();
@@ -70,31 +64,9 @@ namespace Lair.Data
         //# JSON 순서(종류 묶음) 그대로 — 도감 정렬 기준 (relics §7.2, D-12).
         public IReadOnlyList<RelicData> Relics => _relics;
 
-        //# 중첩 스케일표 최대 단계(= 허용 maxStack 상한).
-        public int MaxScaleStack => _stackScale.Length;
-
         public RelicData Get(string relicId)
         {
             return relicId != null && _byId.TryGetValue(relicId, out RelicData data) ? data : null;
-        }
-
-        //# S(n) — 범위를 벗어나면 0(미보유)/마지막 단계로 클램프.
-        public float EffectScale(int stack)
-        {
-            if (stack < 1 || _stackScale.Length == 0)
-                return 0f;
-            return _stackScale[Math.Min(stack, _stackScale.Length) - 1];
-        }
-
-        //# 중첩 stack 에서의 파라미터 실효값 — 스케일 키는 x S(n), countPerStack 은 x n, 나머지는 고정.
-        public float ScaledParam(RelicEffectData effect, string key, int stack)
-        {
-            float baseValue = effect.Get(key);
-            if (ScaledKeys.Contains(key))
-                return baseValue * EffectScale(stack);
-            if (key == CountPerStackKey)
-                return baseValue * stack;
-            return baseValue;
         }
 
         //# 이 영웅의 드랍 테이블 — 없으면 빈 리스트.
@@ -141,7 +113,6 @@ namespace Lair.Data
             Relic_Effect_ParamRow[] effectParams,
             Relic_DropRow[] drops,
             RelicRarityRow[] rarities,
-            RelicStackRow[] stacks,
             RelicConfigRow config,
             Stage_RelicRow[] stageRelics,
             Difficulty_RelicRow[] difficultyRelics,
@@ -152,11 +123,14 @@ namespace Lair.Data
             RelicDatabase db = new RelicDatabase();
             List<string> errors = new List<string>();
 
-            db.AddStacks(stacks ?? Array.Empty<RelicStackRow>(), errors);
             db.AddRarities(rarities ?? Array.Empty<RelicRarityRow>(), textKeyExists, errors);
             db.AddConfig(config, errors);
             db.AddRelics(relics ?? Array.Empty<RelicRow>(), effects ?? Array.Empty<Relic_EffectRow>(),
                 effectParams ?? Array.Empty<Relic_Effect_ParamRow>(), textKeyExists, errors);
+            if (db.Config != null && db.Config.equipSlotCount > db._relics.Count)
+            {
+                errors.Add("RelicConfig.json equipSlotCount 는 Relic 행 수 이하여야 함");
+            }
             db.AddDrops(drops ?? Array.Empty<Relic_DropRow>(), chapters, errors);
             db.AddStageChances(stageRelics ?? Array.Empty<Stage_RelicRow>(), chapters, errors);
             db.AddDifficulty(difficultyRelics ?? Array.Empty<Difficulty_RelicRow>(),
@@ -165,44 +139,6 @@ namespace Lair.Data
             if (errors.Count > 0)
                 throw new ChapterDataException("유물 데이터 검증 실패:\n - " + string.Join("\n - ", errors));
             return db;
-        }
-
-        private void AddStacks(RelicStackRow[] rows, List<string> errors)
-        {
-            if (rows.Length == 0)
-            {
-                errors.Add("RelicStack.json 이 비어 있음");
-                return;
-            }
-            float[] scale = new float[rows.Length];
-            bool[] seen = new bool[rows.Length];
-            foreach (RelicStackRow row in rows)
-            {
-                if (row == null || row.stack < 1 || row.stack > rows.Length || seen[row.stack - 1])
-                {
-                    errors.Add("RelicStack.json stack 은 1부터 연속이고 중복이 없어야 함");
-                    return;
-                }
-                seen[row.stack - 1] = true;
-                scale[row.stack - 1] = row.effectScale;
-            }
-            if (Math.Abs(scale[0] - 1f) > Epsilon)
-            {
-                errors.Add("RelicStack.json stack 1 의 effectScale 은 1.0 이어야 함");
-            }
-            for (int i = 1; i < scale.Length; ++i)
-            {
-                float step = scale[i] - scale[i - 1];
-                if (step <= 0f)
-                {
-                    errors.Add($"RelicStack.json stack {i + 1} effectScale 이 단조 증가가 아님");
-                }
-                else if (i >= 2 && step > scale[i - 1] - scale[i - 2] + Epsilon)
-                {
-                    errors.Add($"RelicStack.json stack {i + 1} 한계 증가분이 이전보다 큼(체감 감소 위반)");
-                }
-            }
-            _stackScale = scale;
         }
 
         private void AddRarities(RelicRarityRow[] rows, Func<int, bool> textKeyExists, List<string> errors)
@@ -257,6 +193,10 @@ namespace Lair.Data
             {
                 errors.Add("RelicConfig.json maxChance 는 0 초과 1 이하여야 함");
             }
+            if (config.equipSlotCount < 1)
+            {
+                errors.Add("RelicConfig.json equipSlotCount 는 1 이상이어야 함");
+            }
             Config = config;
         }
 
@@ -285,10 +225,6 @@ namespace Lair.Data
                     errors.Add($"Relic.json {row.relicId} rarity 가 ERelicRarity 에 없음: {row.rarity}");
                     continue;
                 }
-                if (row.maxStack < 1 || row.maxStack > MaxScaleStack)
-                {
-                    errors.Add($"Relic.json {row.relicId} maxStack {row.maxStack} 은 1~{MaxScaleStack} 이어야 함");
-                }
                 if (textKeyExists != null && (textKeyExists(row.nameKey) == false || textKeyExists(row.descKey) == false))
                 {
                     errors.Add($"Relic.json {row.relicId} nameKey/descKey 가 Strings_Ko 에 없음");
@@ -298,7 +234,6 @@ namespace Lair.Data
                     RelicId = row.relicId,
                     Category = category,
                     Rarity = rarity,
-                    MaxStack = row.maxStack,
                     NameKey = row.nameKey,
                     DescKey = row.descKey,
                     Effects = new List<RelicEffectData>(),
@@ -380,9 +315,40 @@ namespace Lair.Data
                     }
                     if (complete)
                     {
+                        ValidateParamValues(data.RelicId, row.effectIndex, kind, ps, errors);
                         built.Add(new RelicEffectData { Kind = kind, Params = ps });
                     }
                 }
+            }
+        }
+
+        //# 신규 효과 2종의 값 범위 (relic-rework §5.2) — statKind 는 Power(1)/MoveSpeed(4), stepFraction 은 1/x 가 정수.
+        private static void ValidateParamValues(string relicId, int index, ERelicEffectKind kind, IReadOnlyDictionary<string, float> ps, List<string> errors)
+        {
+            if (kind != ERelicEffectKind.OpeningBuff && kind != ERelicEffectKind.LostHpEmpower)
+                return;
+            int statKind = (int)ps["statKind"];
+            if (statKind != (int)EMonsterStatKind.Power && statKind != (int)EMonsterStatKind.MoveSpeed)
+            {
+                errors.Add($"Relic_Effect_Param.json {relicId}/{index} statKind 는 1(Power) 또는 4(MoveSpeed) 여야 함");
+            }
+            if (kind == ERelicEffectKind.OpeningBuff)
+            {
+                if (ps["durationSec"] > 0f == false || ps["amount"] > 0f == false)
+                {
+                    errors.Add($"Relic_Effect_Param.json {relicId}/{index} OpeningBuff durationSec/amount 는 0 보다 커야 함");
+                }
+                return;
+            }
+            float step = ps["stepFraction"];
+            bool stepOk = step > 0f && step <= 0.5f && Math.Abs(1f / step - (float)Math.Round(1f / step)) <= 0.0001f;
+            if (stepOk == false)
+            {
+                errors.Add($"Relic_Effect_Param.json {relicId}/{index} stepFraction 은 (0, 0.5] 이고 1/stepFraction 이 정수여야 함");
+            }
+            if (ps["amountPerStep"] > 0f == false)
+            {
+                errors.Add($"Relic_Effect_Param.json {relicId}/{index} amountPerStep 은 0 보다 커야 함");
             }
         }
 

@@ -37,8 +37,14 @@ namespace Lair.Meta
         public int SelectedDifficulty;
         //# 스테이지별 클리어한 최고 난이도 — Normal 이상을 클리어한 스테이지만 행 존재(MaxDifficulty >= 1 불변식).
         public List<DifficultyClearEntry> DifficultyClears = new List<DifficultyClearEntry>();
-        //# 유물(v8, relics §3.2) — 보유한 유물만 행 존재(Stack >= 1 불변식). 구버전 세이브엔 키가 없어 빈 리스트로 로드.
+        //# 유물(v8, relics §3.2) — 보유한 유물만 행 존재. 중첩 폐지(v15)로 Stack 은 레거시 필드이며 이행 후 항상 1. 구버전 세이브엔 키가 없어 빈 리스트로 로드.
         public List<RelicEntry> Relics = new List<RelicEntry>();
+        //# 장착 칸(v15, relic-rework §6.1) — 차 있는 칸만 행 존재. 빈 칸은 행이 없다.
+        public List<EquippedRelicEntry> EquippedRelics = new List<EquippedRelicEntry>();
+        //# 유물 개편 이행 1회 가드(v15) — Version 과 독립(유물 DB 가 늦게 로드돼도 이행이 건너뛰어지지 않게). 신규 프로필도 false 로 시작해 첫 부팅에서 빈 이행 후 true.
+        public bool RelicReworkDone;
+        //# 이행 안내 팝업 1회 표시용 — 로컬 전용이라 CopyFrom(클라우드 복원)이 복사하지 않는다(BattleSpeedOn 선례).
+        public bool RelicReworkNoticePending;
         //# 승리 굴림 연속 미획득 수(소프트 pity). 0 = 연패 0 이라는 실제 값.
         public int RelicMissStreak;
         //# 던전 편성(v9, dungeon-formation §3.2) — 0행 = 기본 편성(바꾼 적 없음), 6행 = 사용자 편성. 구버전 세이브엔 키가 없어 빈 리스트로 로드.
@@ -174,38 +180,83 @@ namespace Lair.Meta
             DifficultyClears.Add(new DifficultyClearEntry { Stage = stage, MaxDifficulty = difficulty });
         }
 
-        //# 보유 유물 중첩 — 없으면 0(조회는 부수효과 0). 상한 클램프는 읽는 쪽(RelicBattleBonus 등)이 담당(relics §3.6).
-        public int GetRelicStack(string relicId)
+        //# 유물 보유 여부 — 조회는 부수효과 0.
+        public bool HasRelic(string relicId)
         {
-            if (Relics == null)
-                return 0;
+            if (Relics == null || string.IsNullOrEmpty(relicId))
+                return false;
             foreach (RelicEntry entry in Relics)
             {
                 if (entry != null && entry.RelicId == relicId)
-                    return entry.Stack;
+                    return true;
             }
-            return 0;
+            return false;
         }
 
-        //# 유물 중첩 +1 — 없으면 Stack 1 로 추가. 상한 판정은 호출부(RelicDropRoller)가 한다. 반환 = 추가 후 중첩.
-        public int AddRelic(string relicId)
+        //# 유물 추가 — 이미 있으면 아무것도 바꾸지 않고 false(분해는 호출부). 새로 추가했으면 true. 보유는 0/1 이라 Stack 은 항상 1.
+        public bool AddRelic(string relicId)
         {
-            if (string.IsNullOrEmpty(relicId))
-                return 0;
+            if (string.IsNullOrEmpty(relicId) || HasRelic(relicId))
+                return false;
             if (Relics == null)
             {
                 Relics = new List<RelicEntry>();
             }
-            foreach (RelicEntry entry in Relics)
+            Relics.Add(new RelicEntry { RelicId = relicId, Stack = 1 });
+            return true;
+        }
+
+        //# 그 칸에 장착된 유물 id — 빈 칸이면 null. 조회는 부수효과 0.
+        public string GetEquippedRelicAt(int slot)
+        {
+            EquippedRelicEntry entry = FindEquippedSlot(slot);
+            return entry != null ? entry.RelicId : null;
+        }
+
+        //# 장착된 칸 번호 — 장착 안 했으면 -1(질의 결과 표현, 저장값 아님).
+        public int GetEquippedSlotOf(string relicId)
+        {
+            if (EquippedRelics == null || string.IsNullOrEmpty(relicId))
+                return -1;
+            foreach (EquippedRelicEntry entry in EquippedRelics)
             {
                 if (entry != null && entry.RelicId == relicId)
-                {
-                    entry.Stack++;
-                    return entry.Stack;
-                }
+                    return entry.Slot;
             }
-            Relics.Add(new RelicEntry { RelicId = relicId, Stack = 1 });
-            return 1;
+            return -1;
+        }
+
+        //# 칸에 유물을 놓는다 — 그 칸·같은 유물의 기존 행은 먼저 지운다(유물 1칸 불변식). 규칙 판정(소유·칸 범위)은 호출부(RelicEquipment).
+        public void SetEquippedRelic(int slot, string relicId)
+        {
+            if (slot < 0 || string.IsNullOrEmpty(relicId))
+                return;
+            if (EquippedRelics == null)
+            {
+                EquippedRelics = new List<EquippedRelicEntry>();
+            }
+            EquippedRelics.RemoveAll(entry => entry == null || entry.Slot == slot || entry.RelicId == relicId);
+            EquippedRelics.Add(new EquippedRelicEntry { Slot = slot, RelicId = relicId });
+        }
+
+        //# 칸을 비운다 — 행 제거. 없으면 무동작.
+        public void ClearEquippedSlot(int slot)
+        {
+            if (EquippedRelics == null)
+                return;
+            EquippedRelics.RemoveAll(entry => entry == null || entry.Slot == slot);
+        }
+
+        private EquippedRelicEntry FindEquippedSlot(int slot)
+        {
+            if (EquippedRelics == null)
+                return null;
+            foreach (EquippedRelicEntry entry in EquippedRelics)
+            {
+                if (entry != null && entry.Slot == slot)
+                    return entry;
+            }
+            return null;
         }
 
         //# 첫 클리어 각성석을 받은 최고 난이도 — 행 없으면 0(조회는 부수효과 0).
@@ -610,6 +661,9 @@ namespace Lair.Meta
             DifficultyClears = other.DifficultyClears ?? new List<DifficultyClearEntry>();
             //# 유물은 수집 노력이 큰 자산 — 빠뜨리면 복원 시 유물 전부 유실. BattleSpeedOn 은 로컬 선호값이라 복사하지 않는다.
             Relics = other.Relics ?? new List<RelicEntry>();
+            //# 장착·이행 가드도 복원 대상(전체 대체, 병합 없음 — relic-rework §6.3). NoticePending 은 로컬 전용이라 복사하지 않는다. 행은 새 인스턴스로.
+            EquippedRelics = CopyEquippedRelics(other.EquippedRelics);
+            RelicReworkDone = other.RelicReworkDone;
             RelicMissStreak = other.RelicMissStreak;
             //# 편성은 플레이어의 계획 — 빠뜨리면 복원 시 편성만 유실된다.
             HasCustomFormation = other.HasCustomFormation;
@@ -625,6 +679,18 @@ namespace Lair.Meta
             Currencies = CopyCurrencies(other.Currencies);
             //# 보유 등급 — 빠뜨리면 복원 시 승급이 전부 유실된다. 행은 새 인스턴스로.
             RaceGrades = CopyRaceGrades(other.RaceGrades);
+        }
+
+        private static List<EquippedRelicEntry> CopyEquippedRelics(List<EquippedRelicEntry> source)
+        {
+            List<EquippedRelicEntry> copy = new List<EquippedRelicEntry>();
+            if (source == null)
+                return copy;
+            foreach (EquippedRelicEntry entry in source)
+            {
+                copy.Add(entry == null ? null : new EquippedRelicEntry { Slot = entry.Slot, RelicId = entry.RelicId });
+            }
+            return copy;
         }
 
         private static List<RaceGradeEntry> CopyRaceGrades(List<RaceGradeEntry> source)
@@ -824,12 +890,20 @@ namespace Lair.Meta
         public int Grade;     //# 보유 최고 등급. 불변식 2~5
     }
 
-    //# 보유 유물 하나 — 보유한 유물만 행 존재(Stack >= 1). JsonUtility 직렬화 대상.
+    //# 보유 유물 하나 — 보유한 유물만 행 존재. JsonUtility 직렬화 대상.
     [Serializable]
     public class RelicEntry
     {
         public string RelicId;   //# Relic.relicId (ERelic 값명)
-        public int Stack;        //# 현재 중첩 (>= 1)
+        public int Stack;        //# 레거시 필드(구버전 호환) — 이행 후 항상 1 (relic-rework §6.1)
+    }
+
+    //# 장착 칸 하나 — 차 있는 칸만 행 존재. JsonUtility 직렬화 대상 (relic-rework §6.1).
+    [Serializable]
+    public class EquippedRelicEntry
+    {
+        public int Slot;         //# 0 ~ RelicConfig.equipSlotCount-1, 칸 내 유일
+        public string RelicId;   //# Relics 에 있어야 하는 유물
     }
 
     //# 수동 편성에서 채운 한 둥지. 슬롯 행이 없으면 빈 둥지다.

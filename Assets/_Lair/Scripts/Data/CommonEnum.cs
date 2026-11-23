@@ -176,13 +176,12 @@
         HeroArchetype_DebuffResist, //# 성기사 디버프 저항 패시브 JSON — Data/Json/HeroArchetype_DebuffResist.json (chapter-5 §2)
         HeroSkillLoadout_Paladin,   //# 폐기(위와 같음) — 자리만 보존
         Difficulty,                 //# 난이도 배율표 JSON — Data/Json/Difficulty.json (difficulty-select §2)
-        //# 유물 2차 JSON 10종 (relics §3) — 값명 = Data/Json/<값명>.json 파일명. append-only.
+        //# 유물 2차 JSON 9종 (relics §3, relic-rework §5 로 RelicStack 폐지) — 값명 = Data/Json/<값명>.json 파일명. append-only.
         Relic,
         Relic_Effect,
         Relic_Effect_Param,
         Relic_Drop,
         RelicRarity,
-        RelicStack,
         RelicConfig,
         Stage_Relic,
         Difficulty_Relic,
@@ -200,7 +199,6 @@
         DailyConfig,               //# 데일리 전역 설정 JSON (단일 객체) — Data/Json/DailyConfig.json (daily-challenge §4.2)
         //# 몬스터 육성 재화 JSON 10종 (monster-growth-currencies §6) — 값명 = Data/Json/<값명>.json 파일명. append-only.
         Currency,
-        Currency_Exchange,
         AwakenStat,
         NestMastery,
         NestMastery_Param,
@@ -255,15 +253,6 @@
         MoonSeal,
         AbyssCrystal,
         RelicShard,
-    }
-
-    //# 잔해 교환 결과 (monster-growth-currencies §8.3) — 교환 로직(Meta) → 유물 도감 VM·View 통신 계약.
-    public enum EExchangeResult
-    {
-        Ok,
-        Insufficient,   //# 잔해 부족 (1479)
-        Locked,         //# 목표 재화 미해금 (1480)
-        Unavailable,    //# 교환 행 없음 · 육성 데이터 미로드
     }
 
     //# 둥지 숙련 단계 효과 — NestMastery.effectKind 값명 (monster-growth-currencies §3.3).
@@ -330,6 +319,38 @@
         Legendary,
     }
 
+    //# 유물 장착 결과 (relic-rework §2.2) — 장착 로직(Meta) → 유물 도감 VM·View 통신 계약.
+    public enum ERelicEquipResult
+    {
+        Ok,
+        UnknownRelic,    //# 유물 DB 에 없음
+        NotOwned,        //# 미보유
+        AlreadyEquipped, //# 이미 장착 중(같은 유물 2칸 불가)
+        NoEmptySlot,     //# 빈 칸 없음(칸을 지정하지 않은 장착)
+        InvalidSlot,     //# 칸 번호가 0~equipSlotCount-1 밖
+    }
+
+    //# 유물 제작 결과 (relic-rework §2.1).
+    public enum ERelicCraftResult
+    {
+        Ok,
+        Unavailable,     //# 유물 DB·조각 데이터 없음 또는 제작 비용 데이터 없음
+        UnknownRelic,
+        AlreadyOwned,    //# 보유 유물은 제작할 수 없다
+        Insufficient,    //# 조각 부족
+    }
+
+    //# 도감 상세 패널 주 버튼 상태 (relic-rework §2.2 상태표) — VM → View 계약.
+    public enum ERelicPrimaryAction
+    {
+        None,            //# 선택 없음 — 버튼 숨김
+        Craft,           //# 미보유 + 조각 충분
+        CraftDisabled,   //# 미보유 + 조각 부족
+        Equip,           //# 보유·미장착 + 빈 칸 있음
+        EquipDisabled,   //# 보유·미장착 + 빈 칸 없음
+        Unequip,         //# 보유·장착 중
+    }
+
     //# 유물 효과 종류 — Relic_Effect.effectKind 값명 (relics §3.3).
     public enum ERelicEffectKind
     {
@@ -338,8 +359,8 @@
         HeroBurn,
         HeroLightning,
         HeroAttackDown,
-        OpeningSummon,
-        LowHpFrenzy,
+        OpeningBuff,
+        LostHpEmpower,
         BattleSpeed,
         SoulBonus,
         XpBonus,
