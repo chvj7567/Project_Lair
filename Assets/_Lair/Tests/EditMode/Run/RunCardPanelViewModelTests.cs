@@ -26,13 +26,21 @@ namespace Lair.Tests.EditMode
             _db = RunTestKit.ShippedDb();
         }
 
+        //# FakeCardData.FromShipped 는 Params 없는 새 entry 를 쓰므로 출하 entry(Params 포함)로 교체해 BaseParams 를 채운다.
+        private static CardData WithParams(ECardId id)
+        {
+            CardData card = FakeCardData.FromShipped(id);
+            TestReflection.SetField(card, "_entry", WorldMapTestSupport.ShippedCards().GetCard(id));
+            return card;
+        }
+
         private void Make(int shards, bool isPassive, params int[] percents)
         {
             List<CardData> choices = new List<CardData>
             {
-                FakeCardData.FromShipped(ECardId.WispHpBoost),
-                FakeCardData.FromShipped(ECardId.PlagueSlowBoost),
-                FakeCardData.FromShipped(ECardId.HeroAttackDown),
+                WithParams(ECardId.WispHpBoost),
+                WithParams(ECardId.PlagueSlowBoost),
+                WithParams(ECardId.HeroAttackDown),
             };
             _session = RunTestKit.SessionWith(shards);
             _slot = new SoulSlotService(_session, _db, new FakeSoulRandom(percents), new[] { ECardId.WispHpBoost, ECardId.PlagueSlowBoost, ECardId.HeroAttackDown }, isPassive);

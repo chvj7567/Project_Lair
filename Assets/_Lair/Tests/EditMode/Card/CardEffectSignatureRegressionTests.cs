@@ -79,8 +79,9 @@ namespace Lair.Tests.Card
         [Test]
         public void BattleController_ApplyCardEffect_시그니처_CardData_1인자()
         {
+            //# Run 확장으로 (CardData, ICardEffect) 오버로드가 생겨 1인자 시그니처를 타입으로 지정한다.
             MethodInfo method = typeof(BattleController).GetMethod("ApplyCardEffect",
-                BindingFlags.Instance | BindingFlags.Public);
+                BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(CardData) }, null);
             Assert.IsNotNull(method, "BattleController.ApplyCardEffect 메서드 존재");
 
             ParameterInfo[] parameters = method.GetParameters();
