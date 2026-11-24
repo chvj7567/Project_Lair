@@ -101,7 +101,7 @@ namespace Lair.RunMode
             if (State != ESoulSlotState.Spinning)
                 return;
             RevealedGrade = _pendingGrade;
-            State = SpinCount >= 2 ? ESoulSlotState.Revealed2 : ESoulSlotState.Revealed1;
+            State = SpinCount >= _db.MaxSpins ? ESoulSlotState.Revealed2 : ESoulSlotState.Revealed1;
             Changed?.Invoke();
         }
 

@@ -2553,13 +2553,30 @@ namespace Lair.Battle
             });
             if (this == null)
                 return;
+            //# 패널을 여는 await 중 전투가 끝났으면 EndBattle 이 닫을 패널이 아직 없었다 — 여기서 직접 닫고 건너뛴다(tcs 영구 대기 방지).
+            if (_model.Result != BattleResult.None)
+            {
+                if (_runPanel != null)
+                {
+                    _runPanel.Close(reuse: false);
+                }
+                _runPanel = null;
+                _runPickTcs = null;
+                panelVm.Detach();
+                return;
+            }
             if (_runPanel != null)
             {
                 await tcs.Task;
+                if (this == null)
+                    return;
             }
             _runPanel = null;
             _runPickTcs = null;
             panelVm.Detach();
+            //# 전투가 끝난 뒤(EndBattle 이 패널을 닫아 tcs 가 풀린 경우)에는 재개·종료 버튼 복구를 하지 않는다.
+            if (_model.Result != BattleResult.None)
+                return;
             _pause.Resume();
             _vm.SetExitAvailable(true);
         }
