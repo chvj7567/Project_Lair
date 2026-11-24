@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using System.IO;
+using ChvjUnityInfra;
+using Lair.Data;
+using Lair.RunMode;
+using UnityEngine;
+
+namespace Lair.Tests.EditMode
+{
+    //# Run(런 시작 종족 편성 + 영혼 슬롯) 본격 스위트 공용 — 출하 JSON 7종을 변경 가능한 리스트로 읽어 한 곳만 비틀어 RunDatabase 를 만든다(위반 케이스용).
+    public class RunTestData
+    {
+        public RunConfigRow Config;
+        public List<Race_RunRow> Races;
+        public List<SoulGradeRow> Grades;
+        public SoulSlotRow Slot;
+        public List<SoulSlot_SpinRow> Spins;
+        public List<Card_GradeScaleRow> Scales;
+        public List<Card_SpeciesAllRow> SpeciesAll;
+
+        private static string Dir => WorldMapTestSupport.JsonDir;
+
+        private static List<T> Load<T>(string name)
+        {
+            return new List<T>(JsonArrayUtility.FromJsonArray<T>(File.ReadAllText(Dir + name + ".json")));
+        }
+
+        public static RunTestData Shipped()
+        {
+            return new RunTestData
+            {
+                Config = JsonUtility.FromJson<RunConfigRow>(File.ReadAllText(Dir + "RunConfig.json")),
+                Races = Load<Race_RunRow>("Race_Run"),
+                Grades = Load<SoulGradeRow>("SoulGrade"),
+                Slot = JsonUtility.FromJson<SoulSlotRow>(File.ReadAllText(Dir + "SoulSlot.json")),
+                Spins = Load<SoulSlot_SpinRow>("SoulSlot_Spin"),
+                Scales = Load<Card_GradeScaleRow>("Card_GradeScale"),
+                SpeciesAll = Load<Card_SpeciesAllRow>("Card_SpeciesAll"),
+            };
+        }
+
+        public RunDataSet ToSet()
+        {
+            return new RunDataSet
+            {
+                Config = Config,
+                Races = Races.ToArray(),
+                Grades = Grades.ToArray(),
+                Slot = Slot,
+                Spins = Spins.ToArray(),
+                Scales = Scales.ToArray(),
+                SpeciesAll = SpeciesAll.ToArray(),
+            };
+        }
+
+        //# Strings_Ko 존재 검사까지 포함한 출하 조건 조립.
+        public RunDatabase Build()
+        {
+            return RunDatabase.Build(ToSet(), FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards(), id => WorldMapTestSupport.Text(id).Length > 0);
+        }
+    }
+
+    //# 결과를 미리 지정하는 가짜 난수 — 큐가 비면 예외(의도치 않은 추가 추첨 검출).
+    public sealed class FakeSoulRandom : ISoulRandom
+    {
+        private readonly Queue<int> _values;
+
+        public FakeSoulRandom(params int[] percents)
+        {
+            _values = new Queue<int>(percents);
+        }
+
+        public int Remaining => _values.Count;
+
+        public int NextPercent()
+        {
+            if (_values.Count == 0)
+                throw new System.InvalidOperationException("FakeSoulRandom 큐가 비었는데 추첨이 호출됨");
+            return _values.Dequeue();
+        }
+    }
+
+    public static class RunTestKit
+    {
+        //# 출하 Race_Run order 순 (= ERace 정의 순).
+        public static readonly ERace[] Order = { ERace.Ignis, ERace.Lemur, ERace.Nox, ERace.Hexia, ERace.Miar, ERace.Phantas };
+
+        public static RunDatabase ShippedDb()
+        {
+            return RunTestData.Shipped().Build();
+        }
+
+        //# 시작 조각만 지정한 세션 — 종족은 이그니스·눅스·미아르.
+        public static RunSession SessionWith(int shards)
+        {
+            ERace[] selected = { ERace.Ignis, ERace.Nox, ERace.Miar };
+            ERace[] nests = { ERace.Ignis, ERace.Nox, ERace.Miar, ERace.Ignis, ERace.Nox, ERace.Miar };
+            return new RunSession(selected, nests, shards, 1);
+        }
+
+        //# n 개 중 k 개 조합(원소 순서 = source 순서).
+        public static List<List<T>> Combinations<T>(IReadOnlyList<T> source, int k)
+        {
+            List<List<T>> result = new List<List<T>>();
+            Combine(source, k, 0, new List<T>(), result);
+            return result;
+        }
+
+        private static void Combine<T>(IReadOnlyList<T> source, int k, int start, List<T> current, List<List<T>> result)
+        {
+            if (current.Count == k)
+            {
+                result.Add(new List<T>(current));
+                return;
+            }
+            for (int i = start; i < source.Count; ++i)
+            {
+                current.Add(source[i]);
+                Combine(source, k, i + 1, current, result);
+                current.RemoveAt(current.Count - 1);
+            }
+        }
+
+        public static List<List<T>> Permutations<T>(IReadOnlyList<T> source)
+        {
+            List<List<T>> result = new List<List<T>>();
+            Permute(new List<T>(source), 0, result);
+            return result;
+        }
+
+        private static void Permute<T>(List<T> items, int index, List<List<T>> result)
+        {
+            if (index == items.Count)
+            {
+                result.Add(new List<T>(items));
+                return;
+            }
+            for (int i = index; i < items.Count; ++i)
+            {
+                T temp = items[index];
+                items[index] = items[i];
+                items[i] = temp;
+                Permute(items, index + 1, result);
+                temp = items[index];
+                items[index] = items[i];
+                items[i] = temp;
+            }
+        }
+    }
+}
