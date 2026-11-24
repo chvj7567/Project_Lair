@@ -38,6 +38,7 @@ namespace Lair.UI
         [SerializeField] private CHButton _dailyButton;         //# v0.3 — 데일리 (daily-challenge §9.1). 잠겨도 눌려야 한다 — 컨트롤러가 잠김 토스트를 띄운다.
         [SerializeField] private GameObject _dailyLockOverlay;  //# 데일리 잠김 겹침(흐림 + 자물쇠)
         [SerializeField] private GameObject _dailyNewFrame;     //# 오늘 도전 남음 금색 테두리
+        [SerializeField] private CHButton _runStartButton;      //# 런 시작 종족 편성 (run-start-formation-soul-slot §3.1) — 데이터가 없어도 눌려야 한다(컨트롤러가 준비 중 토스트).
         [SerializeField] private GameObject _cloudConflictDot;  //# v0.3 — 클라우드 충돌 배지(기획서 §3)
         [SerializeField] private CHButton _sortieButton;
         [SerializeField] private GameObject _sortieGlow;        //# 방어하기 붉은 맥동 글로우 — 잠금이면 숨김
@@ -99,6 +100,7 @@ namespace Lair.UI
             BindMenuButton(_relicButton,       hudArg, EUI.RelicPopup);
             BindMenuButton(_towerButton,       hudArg, EUI.TowerPopup);
             BindMenuButton(_dailyButton,       hudArg, EUI.DailyPopup);
+            BindMenuButton(_runStartButton,    hudArg, EUI.RunStartPopup);
 
             RefreshCloudConflictDot();
 

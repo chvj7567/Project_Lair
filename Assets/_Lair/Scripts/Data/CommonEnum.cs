@@ -136,6 +136,8 @@
         FormationPopup,        //# 던전 편성 — 마을 "방어하기" 가 여는 출격 전 편성 팝업 (dungeon-formation §7). 값명 = 프리팹 파일명.
         TowerPopup,            //# 무한의 탑 — 마을 하단 "탑" 버튼이 여는 팝업 (infinite-tower §6.2). 값명 = 프리팹 파일명.
         DailyPopup,            //# 데일리(일일 도전) — 마을 HUD 데일리 타일이 여는 팝업 (daily-challenge §9.2). 값명 = 프리팹 파일명.
+        RunStartPopup,         //# 런 시작 종족 편성 — 마을 HUD "런 시작" 버튼이 여는 팝업 (run-start-formation-soul-slot §3). 값명 = 프리팹 파일명.
+        RunCardPanel,          //# Run 전투 오른쪽 카드 선택 패널 + 영혼 슬롯 (§6). 값명 = 프리팹 파일명.
     }
 
     //# 몬스터 강화 전신 시트 세트(monster-tier-sheets §7.2) — 값명 = MonsterTierSheetSet SO 파일명 = Addressables 주소. <기준몬스터>T<티어>.
@@ -243,6 +245,14 @@
         Card,
         Card_Param,
         EnhanceTier,
+        //# 런 시작 종족 편성 + 영혼 슬롯 JSON 7종 (run-start-formation-soul-slot §8) — 값명 = Data/Json/<값명>.json 파일명. append-only.
+        RunConfig,
+        Race_Run,
+        SoulGrade,
+        SoulSlot,
+        SoulSlot_Spin,
+        Card_GradeScale,
+        Card_SpeciesAll,
     }
 
     //# 재화 (monster-growth-currencies §1) — 값명 = Currency.currencyId = 아이콘 파일명. Soul=0 이라 기존 ShopItemDef 직렬화 기본값과 호환. append-only.
@@ -280,6 +290,25 @@
         Chapter,
         Tower,
         Daily,
+        Run,    //# 런 시작 종족 편성 모드 — 메모리 전용·메타 중립 (run-start-formation-soul-slot §5)
+    }
+
+    //# 카드 등급 배율 적용 방식 — Card_GradeScale.mode 값명 (run-start-formation-soul-slot §7.2). Delta: 1 + (v-1) x mul / Linear: v x mul.
+    public enum ECardGradeScaleMode
+    {
+        Delta,
+        Linear,
+    }
+
+    //# 영혼 슬롯 상태 머신 (run-start-formation-soul-slot §7.3).
+    public enum ESoulSlotState
+    {
+        Idle,       //# 카드 3장 중급, 대상 없음
+        Targeted,   //# 룰렛 대상 지정(변경 가능)
+        Spinning,   //# 비용 차감·결과 확정 완료, 릴 연출 중 — 입력 잠금
+        Revealed1,  //# 첫 결과 표시
+        Revealed2,  //# 재회전 결과(최종)
+        Committed,  //# 획득 확정
     }
 
     //# 유물 2차 (relics §12.2) — 값명 = 아이콘 파일명(Art/Sprites/Relic/<값명>.png) = Relic.relicId. append-only.

@@ -62,6 +62,33 @@ namespace Lair.Card
             }
         }
 
+        //# 다른 수치 묶음(Run 영혼 등급 배율)으로 만든 새 효과 — 공유 DB 의 entry.Params 는 건드리지 않는다. 행이 없으면 null.
+        public ICardEffect CreateEffectWith(CardParams scaled)
+        {
+            CardEntry entry = Entry();
+            if (entry == null || scaled == null)
+                return null;
+            return CreateEffect(new CardEntry
+            {
+                Id = entry.Id,
+                Axis = entry.Axis,
+                DisplayName = entry.DisplayName,
+                Description = entry.Description,
+                Effect = entry.Effect,
+                Params = scaled,
+            });
+        }
+
+        //# 이 카드의 Card_Param 원값 묶음(중급 기준) — 행이 없으면 null.
+        public CardParams BaseParams
+        {
+            get
+            {
+                CardEntry entry = Entry();
+                return entry != null ? entry.Params : null;
+            }
+        }
+
         private CardEntry Entry()
         {
             if (_injected)

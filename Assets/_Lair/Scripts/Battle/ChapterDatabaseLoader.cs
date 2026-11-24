@@ -112,6 +112,8 @@ namespace Lair.Battle
                 //# 필수 묶음 6번(카드)·7번(메타) — 하나라도 실패하면 필수 묶음 Current 를 전부 되돌려 전투 진입 가드가 막게 한다(챕터 DB 는 마을이 쓰므로 유지, §6.4).
                 bool cardsOk = await LoadCardsAsync();
                 bool metaOk = await LoadMetaAsync();
+                //# 런 시작 종족 편성 — 편성·카드 DB 가 확정된 뒤. 선택 묶음이라 실패해도 필수 묶음 롤백과 무관하다.
+                await LoadRunAsync();
                 if (skillsOk == false || cardsOk == false || metaOk == false)
                 {
                     ResetRequiredBundles();
@@ -526,6 +528,51 @@ namespace Lair.Battle
             {
                 Debug.LogError($"[ChapterDatabaseLoader] {e.Message} — 카드 후보 제외 비활성");
                 FormationCardSpecies.Current = null;
+            }
+        }
+
+        //# 런 시작 종족 편성 + 영혼 슬롯 JSON 7종 (run-start-formation-soul-slot §8) — 실패(로드/검증)해도 챕터 로드는 성공시킨다. Current=null → 마을 "런 시작" 이 준비 중 안내만 한다.
+        //# 편성 DB·카드 DB·Card_Species(any-of 표)가 모두 있어야 한다 — 표 없이 열면 후보 필터가 빠진 채 Run 이 시작되므로 비활성이 맞다.
+        private static async Task LoadRunAsync()
+        {
+            RunDatabase.Current = null;
+            if (FormationDatabase.Current == null || FormationCardSpecies.Current == null || CardDatabase.Current == null)
+            {
+                Debug.LogError("[ChapterDatabaseLoader] 편성·카드 후보 데이터가 없어 런 시작 비활성");
+                return;
+            }
+            string configJson = await LoadTextAsync(EData.RunConfig);
+            string raceJson = await LoadTextAsync(EData.Race_Run);
+            string gradeJson = await LoadTextAsync(EData.SoulGrade);
+            string slotJson = await LoadTextAsync(EData.SoulSlot);
+            string spinJson = await LoadTextAsync(EData.SoulSlot_Spin);
+            string scaleJson = await LoadTextAsync(EData.Card_GradeScale);
+            string allJson = await LoadTextAsync(EData.Card_SpeciesAll);
+            if (configJson == null || raceJson == null || gradeJson == null || slotJson == null || spinJson == null || scaleJson == null || allJson == null)
+            {
+                Debug.LogError("[ChapterDatabaseLoader] 런 JSON 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 런 시작 비활성");
+                return;
+            }
+            try
+            {
+                RunDatabase.Current = RunDatabase.Build(
+                    new RunDataSet
+                    {
+                        Config = JsonUtility.FromJson<RunConfigRow>(configJson),
+                        Races = JsonArrayUtility.FromJsonArray<Race_RunRow>(raceJson),
+                        Grades = JsonArrayUtility.FromJsonArray<SoulGradeRow>(gradeJson),
+                        Slot = JsonUtility.FromJson<SoulSlotRow>(slotJson),
+                        Spins = JsonArrayUtility.FromJsonArray<SoulSlot_SpinRow>(spinJson),
+                        Scales = JsonArrayUtility.FromJsonArray<Card_GradeScaleRow>(scaleJson),
+                        SpeciesAll = JsonArrayUtility.FromJsonArray<Card_SpeciesAllRow>(allJson),
+                    },
+                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists);
+            }
+            catch (System.Exception e)
+            {
+                //# 검증 오류뿐 아니라 JSON 파싱 등 일반 예외도 폴백 — 챕터 로드는 성공 유지.
+                Debug.LogError($"[ChapterDatabaseLoader] {e.Message} — 런 시작 비활성");
+                RunDatabase.Current = null;
             }
         }
 

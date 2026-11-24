@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Lair.Data;
 using Lair.Meta;
+using Lair.RunMode;
 
 namespace Lair.Battle
 {
@@ -25,6 +26,7 @@ namespace Lair.Battle
 
         public bool IsTower => Mode == EBattleMode.Tower;
         public bool IsDaily => Mode == EBattleMode.Daily;
+        public bool IsRun => Mode == EBattleMode.Run;
 
         //# 이번 판 스테이지 규칙 — 데일리는 프리셋 2개 [상시, 페이즈], 그 외는 (RuleChapterId, RuleStageIndex) 의 규칙. 모든 규칙 소비 지점이 이것만 읽는다.
         public IReadOnlyList<StageRuleData> ResolveRules(ChapterDatabase chapters)
@@ -55,8 +57,10 @@ namespace Lair.Battle
     {
         //# 챕터 모드는 항상 성공한다(데이터가 없으면 Hero/Stage 가 null — 소비 지점이 기존대로 처리). 탑 모드는 데이터 부재 시 null (E-1).
         //# 데일리 모드는 daily(팝업이 확정한 조합)가 없거나 데이터가 없으면 null — 탑과 같은 진입 중단 경로.
-        public static BattleSpec Resolve(EBattleMode mode, MetaProfile profile, ChapterDatabase chapters, TowerDatabase tower, DailyChallenge daily = null)
+        public static BattleSpec Resolve(EBattleMode mode, MetaProfile profile, ChapterDatabase chapters, TowerDatabase tower, DailyChallenge daily = null, IRunSession run = null)
         {
+            if (mode == EBattleMode.Run)
+                return ResolveRun(run, chapters);
             if (mode == EBattleMode.Tower)
                 return ResolveTower(profile, chapters, tower);
             if (mode == EBattleMode.Daily)
@@ -87,6 +91,35 @@ namespace Lair.Battle
                 Hero = hero,
                 Stage = stage,
                 Daily = daily,
+            };
+        }
+
+        //# 런 (run-start-formation-soul-slot §5) — 영웅·배경·규칙은 런의 현재 스테이지(시작 1-1) 정의, 난이도는 Easy 고정. 프로필 SelectedStage/SelectedDifficulty 는 읽지도 쓰지도 않는다.
+        //# 런 세션이나 챕터 데이터가 없으면 null — 탑·데일리와 같은 진입 중단 경로.
+        public static BattleSpec ResolveRun(IRunSession run, ChapterDatabase chapters)
+        {
+            if (run == null || chapters == null)
+                return null;
+            int linear = run.StageLinear;
+            HeroArchetypeRow hero = chapters.GetHeroOfLinear(linear);
+            StageRow stage = chapters.GetStageByLinear(linear);
+            if (hero == null || stage == null)
+                return null;
+            int chapterId = StageProgress.ChapterOf(linear);
+            int stageIndex = StageProgress.IndexOf(linear);
+            return new BattleSpec
+            {
+                Mode = EBattleMode.Run,
+                EffectiveDifficulty = 0,
+                LinearStage = linear,
+                BackdropChapterId = chapterId,
+                RuleChapterId = chapterId,
+                RuleStageIndex = stageIndex,
+                RelicChapterId = chapterId,
+                RelicStageIndex = stageIndex,
+                RelicDifficulty = 0,
+                Hero = hero,
+                Stage = stage,
             };
         }
 

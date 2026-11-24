@@ -4,6 +4,7 @@ using System.Text;
 using ChvjUnityInfra;
 using Lair.Data;
 using Lair.Meta;
+using Lair.RunMode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -44,6 +45,8 @@ namespace Lair.UI
         public bool TowerIsBoss;
         //# 데일리(daily-challenge §9.4) — IsDaily 하나로 분기, 아래 필드는 IsDaily 일 때만 유효. 순위는 결과창 표시 후 ShowDailyRank 로 갱신.
         public bool IsDaily;
+        //# 런(run-start-formation-soul-slot §5.5) — 승패·시간만 표시하고 다시 도전은 숨긴다(새 런은 마을 팝업에서). 보상·기록 줄은 HasMeta=false 로 이미 숨는다.
+        public bool IsRun;
         public int DailyDayIndex;
         public int DailyAttemptsLeft;
         public bool DailyFirstWinBonus;
@@ -95,6 +98,7 @@ namespace Lair.UI
         public string DifficultyLabelText; //# 난이도 줄 라벨 — 챕터 "난이도", 탑 "도달 층" (재사용 팝업이 이전 문구를 남기지 않게 매번 확정)
         public string RetryLabelText;      //# 왼쪽 버튼 라벨 — "다시 도전" / 탑 승리 "다음 층" / 데일리 "다시 도전 (남은 n)"
         public bool RetryInteractable;     //# 데일리 남은 도전 0 이면 false
+        public bool HideRetry;             //# 런 — 다시 도전 버튼 자체를 숨긴다(기본 false = 기존 동작)
     }
 
     //# 결과 표시 + 보상 요약 + 「다시 도전」(Battle 재시작) / 「마을로」(Village 복귀) 2버튼. ChvjPackage UI 래퍼 사용 (Rule 11).
@@ -254,6 +258,8 @@ namespace Lair.UI
                 RetryInteractable = true,
             }, arg);
             rows = WithCurrencyGains(rows, arg);
+            if (arg.IsRun)
+                return WithRun(rows);
             if (arg.IsDaily)
                 return WithDaily(rows, arg);
             return arg.IsTower ? WithTower(rows, arg) : rows;
@@ -288,6 +294,22 @@ namespace Lair.UI
         //# 칩 위젯 미배선 폴백 — "+N"(재화 색) + 작은 재화 이름 리치 텍스트.
         private static string Chip(string amount, string colorHex, string name)
             => $"<color={colorHex}>{amount}</color> <size=75%>{name}</size>";
+
+        //# 런 변형 (run-start-formation-soul-slot §5.5) — 부제 "런 · 첫 전투", 신기록·난이도·해금 배너·유물 줄 없음, 다시 도전 숨김.
+        public static ResultRowsData WithRun(ResultRowsData rows)
+        {
+            rows.SubText = LookupString(RunStrings.ResultSub, "런 · 첫 전투");
+            rows.ShowNewBadge = false;
+            rows.ShowDifficultyRow = false;
+            rows.ShowUnlockBanner = false;
+            rows.ShowRelicBand = false;
+            rows.ShowRelicMissRow = false;
+            rows.ShowSoulsRow = false;
+            rows.ShowXpRow = false;
+            rows.RewardChips = null;
+            rows.HideRetry = true;
+            return rows;
+        }
 
         //# 데일리 변형 (daily-challenge §9.4) — 부제 "데일리 · 10월 27일", 난이도 줄을 "오늘의 순위"(집계 전 "순위 집계 중")로, 첫 승리 배너, 신기록·해금 배너·다음 확률 줄 없음.
         public static ResultRowsData WithDaily(ResultRowsData rows, ResultPopupArg arg)
@@ -406,6 +428,7 @@ namespace Lair.UI
             if (_retryButton != null)
             {
                 _retryButton.Interactable = rows.RetryInteractable;
+                _retryButton.gameObject.SetActive(rows.HideRetry == false);
             }
             SetRow(_rowClear, _clearTimeText, rows.ShowClearRow, rows.ClearTimeText);
             SetRow(_rowSouls, _soulsText, rows.ShowSoulsRow, rows.SoulsText);

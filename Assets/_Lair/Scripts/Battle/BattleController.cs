@@ -6,6 +6,7 @@ using Lair.Character;
 using Lair.Data;
 using Lair.Meta;
 using Lair.Net;
+using Lair.RunMode;
 using Lair.UI;
 using Lair.Village;
 using UnityEngine;
@@ -85,6 +86,12 @@ namespace Lair.Battle
         private BattleSpec _spec;
         //# 이번 판 EffectiveFormation (dungeon-formation §6.3) — 시작 시 1회 계산. null 이면 편성 기능 비활성(씬 인스펙터 배치 그대로).
         private EMonster?[] _formation;
+        //# Run 모드(run-start-formation-soul-slot) — 메모리 런 세션과 출전 종족(시작 시 6둥지에서 1회 스냅샷). 메타 보너스·유물·정산·기록은 쓰지 않는다. 비-Run 이면 전부 null/false.
+        private bool _isRun;
+        private IRunSession _run;
+        private List<EMonster> _runSpecies;
+        private UIBase _runPanel;
+        private System.Threading.Tasks.TaskCompletionSource<bool> _runPickTcs;
         //# 유물(relics §6.1) — 전투 시작에 장착 유물을 1회 집계한 스냅샷. 판 도중 장착은 변하지 않는다. 유물 DB 미로드면 빈 스냅샷.
         private RelicBattleBonus _relicBonus = RelicBattleBonus.None;
         //# 유물 전투 효과(오라·개전 버프·잃은 HP 강화)는 BattleClock 시작(영웅 입장 완료) 시점에 1회만 개시한다.
@@ -191,11 +198,14 @@ namespace Lair.Battle
                 AbortToVillage();
                 return;
             }
-            _spec = BattleSpecResolver.Resolve(MetaSession.BattleMode, MetaSession.GetOrLoad(), _chapters, TowerDatabase.Current, MetaSession.DailyContext);
+            //# 런은 런 데이터(RunDatabase)와 세션이 모두 있어야 시작한다 — 없으면 탑·데일리와 같은 중단 경로.
+            _spec = MetaSession.BattleMode == EBattleMode.Run && RunDatabase.Current == null
+                ? null
+                : BattleSpecResolver.Resolve(MetaSession.BattleMode, MetaSession.GetOrLoad(), _chapters, TowerDatabase.Current, MetaSession.DailyContext, RunSession.Current);
             if (_spec == null)
             {
                 //# 탑 데이터 부재 (E-1) · 데일리 컨텍스트 없음(에디터 Battle 직행 등) — 조용한 폴백 없이 전투 진입을 중단하고 마을로.
-                Debug.LogError($"[BattleController] {MetaSession.BattleMode} 전투 사양을 만들지 못함(탑/데일리/챕터 데이터 없음) — 전투 진입 중단, 마을로 복귀");
+                Debug.LogError($"[BattleController] {MetaSession.BattleMode} 전투 사양을 만들지 못함(탑/데일리/런/챕터 데이터 없음) — 전투 진입 중단, 마을로 복귀");
                 AbortToVillage();
                 return;
             }
@@ -210,7 +220,25 @@ namespace Lair.Battle
             await ApplyChapterBackdrop();
             if (this == null)
                 return;
-            _formation = Lair.Character.MonsterLooks.ResolveFormation(MetaSession.GetOrLoad(), _spec.IsDaily);
+            _isRun = _spec.IsRun;
+            if (_isRun)
+            {
+                //# 런 편성 — 세션의 둥지 배정(풋내기·티어 0). 출전 종족은 이 시점에 고정해 카드 후보 판정이 라이브 스포너 상태에 흔들리지 않게 한다.
+                _run = RunSession.Current;
+                _formation = RunNestLayout.ToFormation(_run.NestRace, FormationDatabase.Current);
+                _runSpecies = new List<EMonster>();
+                foreach (EMonster? deployed in _formation)
+                {
+                    if (deployed.HasValue)
+                    {
+                        _runSpecies.Add(deployed.Value);
+                    }
+                }
+            }
+            else
+            {
+                _formation = Lair.Character.MonsterLooks.ResolveFormation(MetaSession.GetOrLoad(), _spec.IsDaily);
+            }
             await LoadMonsterTierSheets();
             if (this == null)
                 return;
@@ -1212,7 +1240,8 @@ namespace Lair.Battle
                 key => CHMResource.Instance.LoadAsync<Lair.Character.MonsterTierSheetSet>(key),
                 key => CHMResource.Instance.Unload(key),
                 Debug.LogWarning);
-            if (_metaConfig == null)
+            //# 런은 전부 풋내기·티어 0 — 상점 강화 티어 시트를 읽지 않는다(RS4).
+            if (_metaConfig == null || _isRun)
                 return;
 
             CacheSpeciesLevels(MetaSession.GetOrLoad());
@@ -1311,7 +1340,8 @@ namespace Lair.Battle
         //# 육성 상점 항목 무결성은 로더가 메타 로드 직후 1회 검증한다(§6.2) — 위반이면 GrowthDatabase.Current 가 null 이라 육성 축 미적용.
         private void ApplyMetaBonuses()
         {
-            if (_metaConfig == null)
+            //# 런은 메타 중립 — 상점 강화·각성·숙련·특성·승급을 적용하지 않는다(§5.4).
+            if (_metaConfig == null || _isRun)
                 return;
 
             MetaProfile profile = MetaSession.GetOrLoad();
@@ -1426,6 +1456,13 @@ namespace Lair.Battle
         //# _metaConfig 유무와 독립이다(ApplyMetaBonuses 의 조기 반환과 무관하게 적용).
         private void ApplyRelicBonuses()
         {
+            //# 런은 유물을 적용하지 않는다 — 2배속 토글도 숨긴다.
+            if (_isRun)
+            {
+                _relicBonus = RelicBattleBonus.None;
+                _vm?.ConfigureBattleSpeed(false, false);
+                return;
+            }
             _relicBonus = BuildRelicBonus();
 
             foreach (EMonsterStatKind kind in (EMonsterStatKind[])System.Enum.GetValues(typeof(EMonsterStatKind)))
@@ -1462,6 +1499,9 @@ namespace Lair.Battle
         //# 이번 판 유물 집계 — 데일리는 장착 유물 중 보상·배속만 + 오늘의 유물 2개(daily-challenge §3), 그 외는 장착 유물 전부. 적용·워밍이 같은 집계를 쓴다.
         private RelicBattleBonus BuildRelicBonus()
         {
+            //# 런은 유물 없음 — 워밍·적용 어느 호출부든 프로필을 읽거나 유물 이행(RunIfNeeded)을 일으키지 않는다.
+            if (_isRun)
+                return RelicBattleBonus.None;
             //# 에디터에서 전투 씬 직행·로딩 순서 방어 — 개편 이행이 아직이면 집계 전에 1회 수행(가드가 닫혀 있으면 즉시 반환, relic-rework §6.2-c).
             RelicRework.RunIfNeeded();
             MetaProfile profile = MetaSession.GetOrLoad();
@@ -1699,16 +1739,19 @@ namespace Lair.Battle
 
         //# 스포너 상태 UI — 카드 효과 적용의 단일 진입점 (기획서 §4.2 BLOCKER 4 결정).
         //# 3개 기존 호출지점(card.Effect.Apply(_ctx))을 이 메서드로 치환해 source 를 잠시 보관한다.
-        public void ApplyCardEffect(CardData card)
+        public void ApplyCardEffect(CardData card) => ApplyCardEffect(card, card?.Effect);
+
+        //# 효과를 지정하는 형태 — Run 영혼 등급이 수치를 바꾼 새 효과(CardData.CreateEffectWith)를 같은 source 추적·시너지 등록 경로로 적용한다.
+        public void ApplyCardEffect(CardData card, ICardEffect effect)
         {
-            if (card?.Effect == null || _ctx == null)
+            if (card == null || effect == null || _ctx == null)
                 return;
             _currentCardScope = card;
             try
             {
                 //# 빌드 시너지 카운트 등록 (임계 도달 시 시너지 Tier Apply 1회 발화). Effect.Apply 직전 호출.
                 _ctx.RegisterCardPick(card.Axis);
-                card.Effect.Apply(_ctx);
+                effect.Apply(_ctx);
             }
             finally { _currentCardScope = null; }
         }
@@ -1874,6 +1917,13 @@ namespace Lair.Battle
             _pause?.SetTargetScale(1f);
             //# 스테이지 규칙 전원 비활성 — 부수효과 원복 + FX 풀 반환(E-6). 결과 확정(_vm.EndBattle) 전 동기 실행.
             _ruleRunner?.Shutdown();
+            //# 런 카드 패널이 열려 있으면 효과 미적용으로 닫는다(조각은 이미 소비된 채 둔다 — 런이 끝난다).
+            if (_runPanel != null)
+            {
+                _runPickTcs?.TrySetResult(false);
+                _runPanel.Close(reuse: false);
+                _runPanel = null;
+            }
 
             //# Slice C — 한 판 결과 기록 (생존 몬스터 수 집계)
             int aliveMonsters = 0;
@@ -1898,7 +1948,8 @@ namespace Lair.Battle
             List<AchievementDef> newlyAchieved = new List<AchievementDef>();
             DailyEndResult dailyEnd = new DailyEndResult { Multiplier = 1m };
             List<CurrencyGain> currencyGains = new List<CurrencyGain>();
-            if (_metaConfig != null)
+            //# 런은 정산·기록·저장을 하지 않는다(MetaProfile 변경 0, §5.4).
+            if (_metaConfig != null && _isRun == false)
             {
                 MetaProfile profile = MetaSession.GetOrLoad();
                 SoulReward reward = SoulRewardCalculator.Calculate(
@@ -1982,7 +2033,8 @@ namespace Lair.Battle
             UIBase resultUI = await CHMUI.Instance.ShowUIAsync(EUI.ResultPopup, new ResultPopupArg
             {
                 Result = result,
-                HasMeta = _metaConfig != null,
+                HasMeta = _metaConfig != null && _isRun == false,
+                IsRun = _isRun,
                 SoulsGained = soulsGained,
                 XpGained = xpGained,
                 LordLevel = lordLevelUp,
@@ -2250,6 +2302,14 @@ namespace Lair.Battle
             return counter.IsCapped(id);
         }
 
+        //# Run 확장 — 3픽 캡 + 출전 종족 후보 판정(run-start-formation-soul-slot §5.3). runSpecies 가 null 이면 비-Run 이라 기존 규칙과 같다.
+        public static bool IsCardExcluded(CardPickCounter counter, ECardId id, IReadOnlyCollection<EMonster> runSpecies)
+        {
+            if (counter.IsCapped(id))
+                return true;
+            return runSpecies != null && RunCardRules.IsCandidate(id, runSpecies, FormationCardSpecies.Current, RunDatabase.Current) == false;
+        }
+
         private bool HasOccupiedNest(EMonster? species)
         {
             if (_spawners == null)
@@ -2389,7 +2449,7 @@ namespace Lair.Battle
                 //# 시뮬레이션 전용 — 팝업/일시정지를 건너뛰고 즉시 픽. tcs 무한 대기 회피.
                 if (DebugAutoPicker != null)
                 {
-                    IReadOnlyList<CardData> simChoices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id));
+                    IReadOnlyList<CardData> simChoices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id, _runSpecies));
                     CardData picked = DebugAutoPicker(simChoices, entry.SourceType);
                     if (picked != null)
                     {
@@ -2404,7 +2464,7 @@ namespace Lair.Battle
                 }
 #endif
 
-                IReadOnlyList<CardData> choices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id));
+                IReadOnlyList<CardData> choices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id, _runSpecies));
 #if UNITY_EDITOR
                 //# 디버그 — 지정 카드 강제 등장. 팝업 경로 한정 (시뮬 DebugAutoPicker 경로 비간섭) — 토글 OFF 면 내부 no-op.
                 if (_forcedCardDraw != null)
@@ -2418,6 +2478,15 @@ namespace Lair.Battle
                 _pause.Pause();
                 _vm.SetExitAvailable(false);
                 System.Threading.Tasks.TaskCompletionSource<bool> tcs = new System.Threading.Tasks.TaskCompletionSource<bool>();
+
+                //# 런 — 모달 CardSelectionPopup 대신 오른쪽 RunCardPanel(영혼 슬롯 포함). 재개까지 그 안에서 끝낸다.
+                if (_isRun)
+                {
+                    await ProcessRunSelection(entry, choices, tcs);
+                    if (this == null)
+                        return;
+                    continue;
+                }
 
                 SynergyVisualConfig synergyVisual = await LoadSynergyVisual();
                 CardSelectionArg arg = new CardSelectionArg
@@ -2461,6 +2530,58 @@ namespace Lair.Battle
             _processingQueue = false;
         }
 
+        //# 런 카드 선택 1회 — 슬롯 서비스·VM 을 만들어 RunCardPanel 을 띄우고 획득(또는 전투 종료)까지 기다린 뒤 재개한다. 패널 프리팹이 없으면(null) 그대로 재개 — 트리거만 소모된다.
+        private async Task ProcessRunSelection(TriggerQueue.Entry entry, IReadOnlyList<CardData> choices, System.Threading.Tasks.TaskCompletionSource<bool> tcs)
+        {
+            bool isPassive = entry.SourceType == TriggerQueue.Source.Passive;
+            List<ECardId> ids = new List<ECardId>();
+            foreach (CardData card in choices)
+            {
+                ids.Add(card.Id);
+            }
+            RunDatabase runDb = RunDatabase.Current;
+            SoulSlotService slot = new SoulSlotService(_run, runDb, new SystemSoulRandom(), ids, isPassive);
+            RunCardPanelViewModel panelVm = new RunCardPanelViewModel(
+                slot, choices, runDb, LookupText, CardTargetNotice, (card, grade) => OnRunCardAcquired(card, grade, isPassive, tcs));
+            _runPickTcs = tcs;
+            _runPanel = await CHMUI.Instance.ShowUIAsync(EUI.RunCardPanel, new RunCardPanelArg
+            {
+                ViewModel = panelVm,
+                IsPassive = isPassive,
+                TriggerHpPercent = PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, entry.Index),
+                ActivePeriodSeconds = ActiveTriggerService.ResolvePeriodSeconds(_balance?.ActiveThresholds),
+            });
+            if (this == null)
+                return;
+            if (_runPanel != null)
+            {
+                await tcs.Task;
+            }
+            _runPanel = null;
+            _runPickTcs = null;
+            panelVm.Detach();
+            _pause.Resume();
+            _vm.SetExitAvailable(true);
+        }
+
+        //# 런 획득 확정(SoulSlotService 가 1회만 호출) — 픽 기록 + 등급 배율을 적용한 새 효과로 적용. 중립 등급·등급 영향 없는 카드는 원본 효과 그대로.
+        private void OnRunCardAcquired(CardData card, int grade, bool isPassive, System.Threading.Tasks.TaskCompletionSource<bool> tcs)
+        {
+            _recorder.RecordPick(card.Id);
+            _runPicks.Add(card.Id);
+            _pickCounter.RecordPick(card.Id);
+            _vm.AddPick(card, isPassive);
+            ICardEffect effect = card.Effect;
+            RunDatabase runDb = RunDatabase.Current;
+            if (runDb != null && grade != runDb.Slot.neutralGrade && runDb.IsScalable(card.Id))
+            {
+                CardParams scaled = SoulGradeRules.ScaleParams(card.Id, card.BaseParams, grade, runDb);
+                effect = card.CreateEffectWith(scaled) ?? card.Effect;
+            }
+            ApplyCardEffect(card, effect);
+            tcs.TrySetResult(true);
+        }
+
         //# 시너지 아이콘 SO — 카드 선택창 첫 오픈 시 1회 로드. 실패하면 경고 1회 후 아이콘 없이 진행.
         private async Task<SynergyVisualConfig> LoadSynergyVisual()
         {
@@ -2492,6 +2613,8 @@ namespace Lair.Battle
             //# 데일리 "데일리 · 궁수" — 난이도 고정이라 접미 없음 (daily-challenge §9.3).
             if (_spec.IsDaily)
                 return string.Format(LookupFormat(DailyStrings.ModeTitle, "데일리 · {0}"), heroName);
+            if (_spec.IsRun)
+                return string.Format(LookupFormat(RunStrings.BattleTitle, "런 · {0}"), heroName);
             if (_spec.IsTower)
                 return BattleViewModel.ComposeTowerTitle(heroName, _spec.Floor.Floor, _spec.Floor.IsBoss, LookupText);
             string difficultyLabel = _effectiveDifficulty >= 1 ? DifficultyTable.LabelOf(_effectiveDifficulty) : string.Empty;
@@ -2642,8 +2765,12 @@ namespace Lair.Battle
 
             //# 지속 스폰 — 동시 캡 제거 + 동시 출력 증가(SpawnX 카드) 대비 → 편성된 6몬스터 각 10마리 비축(편성 비활성이면 기준 6종). 종족당 둥지 1곳이라 배수 없음(§0.7).
             Lair.Character.MonsterLook[] warmMonsters = Lair.Character.MonsterLooks.ComputeSlots(_formation, _speciesLevels);
+            HashSet<EMonster> warmed = new HashSet<EMonster>();
             foreach (Lair.Character.MonsterLook look in warmMonsters)
             {
+                //# 런은 같은 몬스터가 두 둥지에 놓일 수 있다 — 풀은 프리팹당 1개라 한 번만 만든다.
+                if (warmed.Add(look.Monster) == false)
+                    continue;
                 GameObject prefab = await CHMResource.Instance.LoadAsync<GameObject>(look.Monster);
                 if (prefab != null)
                 {

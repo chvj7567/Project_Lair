@@ -332,7 +332,7 @@ namespace Lair.Data
             }
         }
 
-        //# 6슬롯이 6종족을 정확히 한 번씩 (슬롯 수 = 종족 수 불변식).
+        //# 6슬롯 모두 Race 에 있는 서로 다른 종족 (슬롯 수 = 둥지 수 불변식). 종족 수가 6보다 많아도(런 시작 후보 7종 이상) 통과한다 — 기본 슬롯에 안 쓰는 종족은 허용.
         private void LoadSlots(FormationSlotRow[] rows, List<string> errors)
         {
             if (rows == null || rows.Length != SlotCount)

@@ -6,6 +6,7 @@ using Lair.Card;
 using Lair.Character;
 using Lair.Data;
 using Lair.Meta;
+using Lair.RunMode;
 using Lair.Showcase;
 using Lair.Net;
 using Lair.UI;
@@ -48,6 +49,7 @@ namespace Lair.Village
         private bool _sortieBusy;   //# 출격 팝업 로드 중 재진입 가드
         private bool _towerEntering;   //# 탑 도전 연타 가드(씬 전환은 다음 프레임 적용)
         private bool _dailyEntering;   //# 데일리 시작 연타 가드
+        private bool _runEntering;     //# 런 시작 연타 가드
         private DailyViewModel _dailyVm;
 
         private async void Start()
@@ -64,6 +66,8 @@ namespace Lair.Village
 
             //# 마을 진입 = 챕터 모드로 복귀 (infinite-tower §6.3) — 탑에서 "마을로" 돌아온 뒤 챕터 출격이 탑으로 열리는 것을 막는다.
             MetaSession.BattleMode = EBattleMode.Chapter;
+            //# 런 세션도 마을에서 끝난다(결과창 "마을로"·전투 중단·뒤로가기 모두 이 진입을 거친다) — 다음 런은 팝업에서 새로 만든다.
+            RunSession.Current = null;
             //# 데일리 컨텍스트도 마을에서 끝난다 — 다음 데일리는 팝업에서 다시 판정·확정한다(§10.1). 세션 서버 시각(DailyClock)은 유지.
             MetaSession.DailyContext = null;
             MetaProfile profile = MetaSession.GetOrLoad();
@@ -449,6 +453,10 @@ namespace Lair.Village
                     await OpenDaily(profile);
                     break;
 
+                case EUI.RunStartPopup:
+                    await OpenRunStart();
+                    break;
+
                 case EUI.RelicPopup:
                     //# 유물 도감 — 팝업을 연 동안 보유는 변하지 않는다(전투 불가 상태). 닫고 다시 열면 재계산(relics E-11).
                     await CHMUI.Instance.ShowUIAsync(EUI.RelicPopup, new RelicPopupArg { Profile = profile });
@@ -501,6 +509,43 @@ namespace Lair.Village
             _towerEntering = true;
             MetaSession.BattleMode = EBattleMode.Tower;
             EnterBattle();
+        }
+
+        //# 런 시작 종족 편성 (run-start-formation-soul-slot §3) — 런 데이터가 없으면 준비 중 안내만, 있으면 팝업. 선택은 메모리뿐이라 닫으면 버려진다.
+        private async Task OpenRunStart()
+        {
+            RunDatabase run = RunDatabase.Current;
+            FormationDatabase formation = FormationDatabase.Current;
+            if (run == null || formation == null)
+            {
+                ToastView.Show(LookupString(TowerStrings.NotReady), EToastKind.Warning);
+                return;
+            }
+            RunStartViewModel vm = new RunStartViewModel(run, formation, LookupString);
+            UIBase popup = await CHMUI.Instance.ShowUIAsync(EUI.RunStartPopup, new RunStartPopupArg
+            {
+                ViewModel = vm,
+                OnStart = () => StartRun(vm),
+            });
+            if (popup == null)
+            {
+                Debug.LogError("[VillageController] RunStartPopup 표시 실패(프리팹 로드/캔버스 확보 불가)");
+            }
+        }
+
+        //# 런 시작 — 정확히 pickCount 종일 때만 세션을 만들고 런 모드로 전투에 들어간다. 반환 false = 시작 못 함(팝업이 버튼을 다시 연다).
+        private bool StartRun(RunStartViewModel vm)
+        {
+            if (_runEntering)
+                return true;
+            RunSession session = vm.TryBuildSession();
+            if (session == null)
+                return false;
+            _runEntering = true;
+            RunSession.Current = session;
+            MetaSession.BattleMode = EBattleMode.Run;
+            EnterBattle();
+            return true;
         }
 
         //# 데일리 (daily-challenge §9) — 데이터 없음 = 타일 숨김(여기 도달 시 "준비 중"), 잠김 = 해금 스테이지 토스트, 열림 = 팝업 + 서버 시각·순위 비동기 로드.
