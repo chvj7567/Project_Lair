@@ -65,6 +65,52 @@ namespace Lair.UI
                 Bind(ba);
         }
 
+        private bool _insetApplied;
+        private Vector2 _baseOffsetMax;
+        private float _baseWidth;
+        private bool _hidBuild;
+        private bool _hidSynergy;
+
+        //# Run 카드 패널이 오른쪽을 덮는 동안 HUD 를 왼쪽 영역으로 좁히고, 겹치는 오른쪽 열(빌드·시너지)은 숨긴다. 0 이면 복구.
+        public void SetRightInset(float fraction)
+        {
+            RectTransform rect = transform as RectTransform;
+            if (rect == null)
+                return;
+            bool on = fraction > 0f;
+            if (on && _insetApplied == false)
+            {
+                _baseOffsetMax = rect.offsetMax;
+                _baseWidth = rect.rect.width;
+            }
+            else if (on == false && _insetApplied == false)
+                return;
+
+            _insetApplied = on;
+            rect.offsetMax = on ? _baseOffsetMax + new Vector2(-_baseWidth * fraction, 0f) : _baseOffsetMax;
+            _hidBuild = SetHidden(_buildPanel != null ? _buildPanel.gameObject : null, on, _hidBuild);
+            _hidSynergy = SetHidden(_synergyPanel != null ? _synergyPanel.gameObject : null, on, _hidSynergy);
+        }
+
+        //# hide 면 켜져 있던 오브젝트만 끄고 기억, 복구 시 우리가 끈 것만 다시 켠다.
+        private static bool SetHidden(GameObject target, bool hide, bool wasHidden)
+        {
+            if (target == null)
+                return false;
+            if (hide)
+            {
+                if (target.activeSelf == false)
+                    return wasHidden;
+                target.SetActive(false);
+                return true;
+            }
+            if (wasHidden)
+            {
+                target.SetActive(true);
+            }
+            return false;
+        }
+
         private void Bind(BattleHudArg ba)
         {
             BattleViewModel vm = ba.ViewModel;

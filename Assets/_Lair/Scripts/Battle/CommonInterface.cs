@@ -138,4 +138,10 @@ namespace Lair.Battle
         //# duration 초 동안 magnitude(월드 유닛) 세기로 카메라를 흔든다. unscaled 진행.
         void Shake(float duration, float magnitude);
     }
+
+    //# 전장 뷰 오른쪽 가림 추상(Run 패널) — fraction(0~1) 만큼 오른쪽이 가려지면 전장을 왼쪽에 맞춘다. 0 이면 복구.
+    public interface IBattleViewInset
+    {
+        void SetRightInset(float fraction);
+    }
 }

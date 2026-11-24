@@ -91,6 +91,7 @@ namespace Lair.Battle
         private IRunSession _run;
         private List<EMonster> _runSpecies;
         private UIBase _runPanel;
+        private BattleHud _battleHud;
         private System.Threading.Tasks.TaskCompletionSource<bool> _runPickTcs;
         //# 유물(relics §6.1) — 전투 시작에 장착 유물을 1회 집계한 스냅샷. 판 도중 장착은 변하지 않는다. 유물 DB 미로드면 빈 스냅샷.
         private RelicBattleBonus _relicBonus = RelicBattleBonus.None;
@@ -307,6 +308,7 @@ namespace Lair.Battle
             {
                 CHMUI.Instance.SetRoot(_popupRoot);
             }
+            _battleHud = hudUI as BattleHud;
             if (hudUI == null)
             {
                 Debug.LogError("[BattleController] BattleHud UI 표시 실패(프리팹 로드/캔버스 확보 불가) — HUD 없이 부팅 계속");
@@ -2550,6 +2552,7 @@ namespace Lair.Battle
                 IsPassive = isPassive,
                 TriggerHpPercent = PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, entry.Index),
                 ActivePeriodSeconds = ActiveTriggerService.ResolvePeriodSeconds(_balance?.ActiveThresholds),
+                OnDock = ApplyRunViewInset,
             });
             if (this == null)
                 return;
@@ -2579,6 +2582,17 @@ namespace Lair.Battle
                 return;
             _pause.Resume();
             _vm.SetExitAvailable(true);
+        }
+
+        //# Run 패널이 오른쪽을 덮는 동안 전장 카메라·HUD 를 왼쪽 영역에 맞춘다(fraction 0 = 복구). Run 전용 호출 경로.
+        private void ApplyRunViewInset(float fraction)
+        {
+            IBattleViewInset cameraInset = Camera.main != null ? Camera.main.GetComponent<IBattleViewInset>() : null;
+            cameraInset?.SetRightInset(fraction);
+            if (_battleHud != null)
+            {
+                _battleHud.SetRightInset(fraction);
+            }
         }
 
         //# 런 획득 확정(SoulSlotService 가 1회만 호출) — 픽 기록 + 등급 배율을 적용한 새 효과로 적용. 중립 등급·등급 영향 없는 카드는 원본 효과 그대로.

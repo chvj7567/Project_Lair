@@ -5,7 +5,7 @@ namespace Lair.Battle
     //# Main Camera 에 부착. 마우스 휠로 카메라를 forward 축 방향으로 이동시켜 줌 효과를 낸다.
     //# Perspective + 하향 틸트 카메라에서 FOV 변경 대신 position translate 를 사용하는 이유:
     [RequireComponent(typeof(Camera))]
-    public class BattleCamera : MonoBehaviour, ICameraShake
+    public class BattleCamera : MonoBehaviour, ICameraShake, IBattleViewInset
     {
         //# 최소 줌 거리 (카메라가 앵커 기준 forward 로 이동하는 최솟값).
         //# 기본값 = 현재 씬 설정과 동일한 거리 → Inspector 에서 맵 크기에 맞게 조정.
@@ -36,6 +36,58 @@ namespace Lair.Battle
         private float _shakeDuration;
         private float _shakeMagnitude;
 
+        //# 오른쪽 가림 비율(0 = 없음). 직교 카메라만 지원 — 전장을 왼쪽 (1 - 비율) 영역에 맞춘다(Run 패널).
+        [SerializeField] private Camera _camera;
+        private float _insetFraction;
+        private float _baseOrthoSize;
+
+        //# 오른쪽 fraction 이 가려질 때 원래 보이던 영역이 왼쪽 나머지에 들어오는 직교 크기와 카메라 오른쪽 이동량.
+        public static void ComputeInsetView(float baseSize, float aspect, float fraction, out float size, out float rightShift)
+        {
+            float f = Mathf.Clamp(fraction, 0f, 0.9f);
+            size = baseSize / (1f - f);
+            rightShift = f * size * aspect;
+        }
+
+        //# IBattleViewInset — UI 캔버스는 이 카메라에 붙어 크기·이동을 그대로 따라가므로 UI 는 영향받지 않는다.
+        public void SetRightInset(float fraction)
+        {
+            if (_camera == null || _camera.orthographic == false)
+                return;
+            if (fraction > 0f && _insetFraction <= 0f)
+            {
+                _baseOrthoSize = _camera.orthographicSize;
+            }
+            _insetFraction = Mathf.Max(0f, fraction);
+            if (_insetFraction > 0f)
+            {
+                ComputeInsetView(_baseOrthoSize, _camera.aspect, _insetFraction, out float size, out float _);
+                _camera.orthographicSize = size;
+            }
+            else
+            {
+                _camera.orthographicSize = _baseOrthoSize;
+            }
+            transform.position = BasePosition();
+        }
+
+        private Vector3 BasePosition()
+        {
+            Vector3 pos = _worldAnchor + (-_forward) * _currentDist;
+            if (_insetFraction <= 0f)
+                return pos;
+            ComputeInsetView(_baseOrthoSize, _camera.aspect, _insetFraction, out float _, out float shift);
+            return pos + transform.right * shift;
+        }
+
+        private void Awake()
+        {
+            if (_camera == null)
+            {
+                _camera = GetComponent<Camera>();
+            }
+        }
+
         private void Start()
         {
             _forward = transform.forward;
@@ -62,6 +114,10 @@ namespace Lair.Battle
         {
             HandleScrollInput();
             ApplyZoom();
+            if (_insetFraction > 0f && _shakeRemain <= 0f)
+            {
+                transform.position = BasePosition();   //# 해상도·종횡비 변화 추종
+            }
             ApplyShake();   //# 줌 여부와 무관하게 매 프레임 — early-return 함정 회피
         }
 
@@ -89,7 +145,7 @@ namespace Lair.Battle
             if (_shakeRemain <= 0f)
                 return;
 
-            Vector3 basePos = _worldAnchor + (-_forward) * _currentDist;
+            Vector3 basePos = BasePosition();
             _shakeRemain -= Time.unscaledDeltaTime;
             float k = _shakeDuration > 0f ? Mathf.Clamp01(_shakeRemain / _shakeDuration) : 0f;
             float amp = _shakeMagnitude * k;   //# 선형 감쇠
@@ -125,7 +181,7 @@ namespace Lair.Battle
             _currentDist = Mathf.Lerp(_currentDist, _targetDist, Time.unscaledDeltaTime * _smoothSpeed);
 
             //# 앵커에서 -forward 방향(카메라 뒤쪽)으로 distance 만큼 이동.
-            transform.position = _worldAnchor + (-_forward) * _currentDist;
+            transform.position = BasePosition();
         }
     }
 }

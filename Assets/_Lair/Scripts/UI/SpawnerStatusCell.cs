@@ -202,7 +202,8 @@ namespace Lair.UI
             //# 강화 4채널 — 도감과 동일 표현(EnhanceLevelVisual 공유 SoT). 매 바인드마다 전부 재설정(잔상 방지 §9).
             //# 아이콘 스프라이트 미해결이면 강화 표현도 off(§9·§10 가드) — lv0 취급해 발광/배지만 뜨는 상태 방지.
             int lv = 0;
-            if (iconSprite != null)
+            //# 런은 메타 중립 — 상점 강화 레벨을 읽지 않고 항상 기본 티어(Lv0)로 표시한다(run-start-formation-soul-slot §5.4).
+            if (iconSprite != null && MetaSession.BattleMode != EBattleMode.Run)
             {
                 lv = Mathf.Clamp(MetaSession.GetOrLoad().GetShopLevel("Enhance_" + MonsterGrades.BaseOf(snapshot.CurrentType)), 0, EnhanceLevelVisual.MaxLevel);
             }
