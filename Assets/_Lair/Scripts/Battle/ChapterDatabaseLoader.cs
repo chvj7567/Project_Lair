@@ -118,7 +118,15 @@ namespace Lair.Battle
                     return null;
                 }
                 //# 유물 개편 이행(relic-rework §6.2-a) — 유물·육성 DB 가 모두 확정된 직후 1회. 데이터가 없으면 다음 부팅에 재시도된다.
-                RelicRework.RunIfNeeded();
+                //# 예외는 필수 묶음 롤백으로 번지지 않게 격리 — BuildRelicBonus 에서 재시도된다.
+                try
+                {
+                    RelicRework.RunIfNeeded();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError($"[ChapterDatabaseLoader] 유물 개편 이행 실패 — 전투 시작 때 재시도: {e}");
+                }
                 return db;
             }
             catch (ChapterDataException e)

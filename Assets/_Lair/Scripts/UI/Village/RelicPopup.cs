@@ -36,6 +36,8 @@ namespace Lair.UI
         [SerializeField] private RelicEquipSlotView[] _equipSlots = new RelicEquipSlotView[0];
         [SerializeField] private CHText _equipLabelText;   //# "장착 k / 4"
         [SerializeField] private CHText _shardChipText;    //# "유물 조각 N"
+        private const int StrCancel = 1917;   //# 취소
+
         private RelicViewModel _vm;
         private MetaProfile _profile;
         private readonly Dictionary<string, Sprite> _icons = new Dictionary<string, Sprite>();
@@ -90,25 +92,37 @@ namespace Lair.UI
         }
 
         //# 주 버튼 — 제작은 확인 팝업을 거친 뒤 Craft(), 장착/해제는 즉시. 비활성 상태는 VM 이 무동작 처리한다.
-        private async void HandlePrimaryClick()
+        private void HandlePrimaryClick()
         {
-            RelicViewModel vm = _vm;
-            RelicDetailData detail = vm?.BuildDetail();
-            if (detail == null)
-                return;
-            if (detail.PrimaryAction != ERelicPrimaryAction.Craft)
+            _ = HandlePrimaryClickAsync();
+        }
+
+        private async Task HandlePrimaryClickAsync()
+        {
+            try
             {
-                Apply(vm.PrimaryAction());
-                return;
+                RelicViewModel vm = _vm;
+                RelicDetailData detail = vm?.BuildDetail();
+                if (detail == null)
+                    return;
+                if (detail.PrimaryAction != ERelicPrimaryAction.Craft)
+                {
+                    Apply(vm.PrimaryAction());
+                    return;
+                }
+                await CHMUI.Instance.ShowUIAsync(EUI.ConfirmPopup, new ConfirmPopupArg
+                {
+                    Title = detail.ConfirmTitleText,
+                    Message = detail.ConfirmBodyText,
+                    ConfirmLabel = detail.PrimaryLabelText,
+                    CancelLabel = LookupText(StrCancel),
+                    OnConfirm = () => Apply(_vm?.Craft() ?? default),
+                });
             }
-            await CHMUI.Instance.ShowUIAsync(EUI.ConfirmPopup, new ConfirmPopupArg
+            catch (System.Exception e)
             {
-                Title = detail.ConfirmTitleText,
-                Message = detail.ConfirmBodyText,
-                ConfirmLabel = detail.PrimaryLabelText,
-                CancelLabel = "취소",
-                OnConfirm = () => Apply(_vm?.Craft() ?? default),
-            });
+                Debug.LogError($"[RelicPopup] 주 버튼 처리 실패: {e}");
+            }
         }
 
         //# 명령 결과 처리 — 변경이 있으면 저장, 토스트 문구가 있으면 표시.

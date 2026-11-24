@@ -126,6 +126,8 @@ namespace Lair.Village
             }
         }
 
+        private const int ConfirmLabelId = 1690;   //# 확인
+
         //# 유물 개편 이행 안내 (relic-rework §6.2) — 1회, 기존 ConfirmPopup 1버튼. 확인·닫힘 모두 플래그를 내리고 저장한다.
         private async Task ShowRelicReworkNotice(MetaProfile profile)
         {
@@ -139,8 +141,8 @@ namespace Lair.Village
             await CHMUI.Instance.ShowUIAsync(EUI.ConfirmPopup, new ConfirmPopupArg
             {
                 Title = LookupString(RelicRework.NoticeTitleId),
-                Message = RelicRework.BuildNoticeMessage(LookupString, profile.EquippedRelics.Count, RelicRework.LastShardsGranted),
-                ConfirmLabel = "확인",
+                Message = RelicRework.BuildNoticeMessage(LookupString, profile.EquippedRelics.Count, RelicRework.LastShardsGranted, RelicEquipment.SlotCount(RelicDatabase.Current)),
+                ConfirmLabel = LookupString(ConfirmLabelId),
                 CancelLabel = null,
                 OnConfirm = dismiss,
                 OnCancel = dismiss,

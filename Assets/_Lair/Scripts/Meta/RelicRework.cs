@@ -76,10 +76,10 @@ namespace Lair.Meta
         }
 
         //# 이행 안내 문구 — 조각 지급이 0(재시작 뒤 세션 값 소실 포함)이면 조각 문장이 없는 1916 을 쓴다.
-        public static string BuildNoticeMessage(System.Func<int, string> text, int equippedCount, int shardsGranted)
+        public static string BuildNoticeMessage(System.Func<int, string> text, int equippedCount, int shardsGranted, int slotCount)
         {
             string format = text(shardsGranted > 0 ? NoticeBodyId : NoticeBodyNoShardId);
-            return string.Format(format, equippedCount, shardsGranted);
+            return string.Format(format, equippedCount, shardsGranted, slotCount);
         }
 
         public const int NoticeTitleId = 1913;

@@ -21,7 +21,7 @@ namespace Lair.Meta
             if (profile == null || db == null || slot < 0 || slot >= SlotCount(db))
                 return null;
             string relicId = profile.GetEquippedRelicAt(slot);
-            return relicId != null && db.Get(relicId) != null ? relicId : null;
+            return relicId != null && db.Get(relicId) != null && profile.HasRelic(relicId) ? relicId : null;
         }
 
         public static bool IsEquipped(MetaProfile profile, RelicDatabase db, string relicId)

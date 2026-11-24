@@ -410,7 +410,7 @@ namespace Lair.Tests.EditMode
         //# --- Strings_Ko (실제 문구 번호는 기획서 +3 이동: 1338~1392) ---
 
         [Test]
-        public void Strings_Ko_유물_문구_1338에서_1392와_1900에서_1915가_존재하고_삭제_id는_없다()
+        public void Strings_Ko_유물_문구_1338에서_1392와_1900에서_1917이_존재하고_삭제_id는_없다()
         {
             int[] removed = { 1347, 1348, 1351, 1355, 1356 };
             for (int id = 1338; id <= 1392; ++id)
@@ -423,7 +423,7 @@ namespace Lair.Tests.EditMode
                 Assert.IsTrue(WorldMapTestSupport.Strings().ContainsKey(id), $"id {id} 없음");
                 Assert.IsNotEmpty(WorldMapTestSupport.Text(id), $"id {id} 비어 있음");
             }
-            for (int id = 1900; id <= 1915; ++id)
+            for (int id = 1900; id <= 1917; ++id)
             {
                 Assert.IsTrue(WorldMapTestSupport.Strings().ContainsKey(id), $"id {id} 없음");
                 Assert.IsNotEmpty(WorldMapTestSupport.Text(id), $"id {id} 비어 있음");

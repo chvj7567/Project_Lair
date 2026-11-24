@@ -906,7 +906,8 @@ namespace Lair.Tests.EditMode
                             Assert.IsNotNull(element.objectReferenceValue, $"{componentType.Name}.{field.Name}[{i}] 미연결");
                         }
                     }
-                    if (prop.arrayElementType.StartsWith("PPtr"))
+                    //# _relicStackTexts 는 유물 개편으로 프리팹에서 비웠다 — 코드가 길이·null 가드하므로 빈 배열이 정상이다.
+                    if (prop.arrayElementType.StartsWith("PPtr") && field.Name != "_relicStackTexts")
                     {
                         Assert.Greater(prop.arraySize, 0, $"{componentType.Name}.{field.Name} 배열이 비어 있음");
                     }
