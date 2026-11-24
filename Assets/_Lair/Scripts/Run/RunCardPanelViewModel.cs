@@ -13,7 +13,7 @@ namespace Lair.RunMode
         public string DescriptionText;   //# 카드 설명 + 대상 없음 안내(있으면 줄바꿈 뒤)
         public string GradeText;         //# 영혼 슬롯이 켜진 선택에서만(패시브) — 이 카드를 획득하면 적용될 등급 이름
         public string GradeColorHex;
-        public string ValueText;         //# "등급 상급 · 효과 +75%" — 등급 영향이 있는 카드에서만. 카드 설명 속 고정 수치(중급)와 별도 줄
+        public string ValueText;         //# "HP +75%" 식 현재 등급 적용 수치 — 등급 영향이 있는 카드에서만(등급 이름은 GradeText). 설명 속 수치는 중급 기준
         public string TargetHintText;    //# 대상 불가 안내("등급 영향 없음") — 슬롯이 켜져 있고 대상이 못 되는 카드에서만
         public bool IsTarget;            //# 현재 룰렛 대상
         public bool CanTarget;           //# 대상 버튼 활성(Idle/Targeted 이고 등급 영향이 있는 카드)
@@ -89,6 +89,10 @@ namespace Lair.RunMode
             get
             {
                 int cost = _slot.NextSpinCost;
+                if (cost < 0 && IsRespin)
+                    return _text(RunStrings.SpinDone);
+                if (cost >= 0 && IsSpinnableState() && _slot.Shards < cost)
+                    return _text(RunStrings.ShardsShort);
                 int shown = cost >= 0 ? cost : _db.SpinCost(_db.MaxSpins);
                 return string.Format(_text(IsRespin ? RunStrings.RespinButton : RunStrings.SpinButton), shown);
             }
@@ -104,7 +108,9 @@ namespace Lair.RunMode
                 if (_slot.IsEnabled == false)
                     return string.Empty;
                 int cost = _slot.NextSpinCost;
-                bool spinnableState = _slot.State == ESoulSlotState.Targeted || _slot.State == ESoulSlotState.Revealed1 || _slot.State == ESoulSlotState.Revealed2;
+                bool spinnableState = IsSpinnableState();
+                if (cost < 0 && IsRespin && spinnableState)
+                    return _text(RunStrings.SpinExhausted);
                 if (cost >= 0 && spinnableState && _slot.Shards < cost)
                     return string.Format(_text(RunStrings.ShardsNeeded), cost, _slot.Shards);
                 if (cost >= 0 && _slot.SpinCount >= 1 && spinnableState)
@@ -112,6 +118,9 @@ namespace Lair.RunMode
                 return string.Empty;
             }
         }
+
+        private bool IsSpinnableState()
+            => _slot.State == ESoulSlotState.Targeted || _slot.State == ESoulSlotState.Revealed1 || _slot.State == ESoulSlotState.Revealed2;
 
         //# 최근 확정 결과(릴이 멈출 자리) — 아직 없으면 null.
         public RunReelEntry RevealedEntry
@@ -149,7 +158,7 @@ namespace Lair.RunMode
                 TargetHintText = enabled && targetable == false ? _text(RunStrings.NotTargetable) : string.Empty,
                 IsTarget = _slot.Target.HasValue && _slot.Target.Value == card.Id,
                 CanTarget = targetable && pickable,
-                ShowTargetButton = enabled,
+                ShowTargetButton = enabled && (_slot.Target.HasValue == false || _slot.Target.Value != card.Id),   //# 이미 대상이면 TargetMarker 가 대신 표시
                 CanAcquire = _slot.State != ESoulSlotState.Spinning && _slot.State != ESoulSlotState.Committed,
             };
         }
@@ -196,7 +205,7 @@ namespace Lair.RunMode
             return id.ToString();
         }
 
-        //# 대표 수치 한 개(첫 Card_GradeScale 행)를 등급 배율로 환산해 보여 준다. Delta 는 변화율("+75%"), Linear 는 값 자체.
+        //# 대표 수치 한 개(첫 Card_GradeScale 행)를 등급 배율로 환산해 사람이 읽는 줄로 만든다. Delta 는 변화율("HP +75%", "쿨다운 -30%"), Linear 는 "지속시간 +0.5초".
         private string BuildValueText(CardData card, SoulGradeRow gradeRow)
         {
             CardParams baseParams = card.BaseParams;
@@ -207,12 +216,35 @@ namespace Lair.RunMode
                 if (baseParams.Values.TryGetValue(scale.Key, out float value) == false)
                     continue;
                 float scaled = SoulGradeRules.ScaleParam(scale.Value, value, gradeRow.effectMul);
-                string valueText = scale.Value == ECardGradeScaleMode.Delta
-                    ? string.Format("{0:+0;-0;0}%", (scaled - 1f) * 100f)
-                    : string.Format("{0:0.##}", scaled);
-                return string.Format(_text(RunStrings.GradeEffect), _text(gradeRow.nameKey), valueText);
+                return FormatEffect(scale.Key, scale.Value, scaled);
             }
             return string.Empty;
+        }
+
+        //# paramKey → 라벨 문구 id. 매핑 없는 키는 일반 "효과 {0}".
+        public static int LabelStringOf(string paramKey, ECardGradeScaleMode mode)
+        {
+            if (mode == ECardGradeScaleMode.Linear)
+                return RunStrings.EffectDuration;
+            switch (paramKey)
+            {
+                case "hpMul": return RunStrings.EffectHp;
+                case "cdMul": return RunStrings.EffectCooldown;
+                case "periodMul": return RunStrings.EffectPeriod;
+                case "rangeMul": return RunStrings.EffectRange;
+                case "toxinMul": return RunStrings.EffectToxin;
+                case "speedMul": return RunStrings.EffectMoveSpeed;
+                case "powerMul": return RunStrings.EffectPower;
+                default: return RunStrings.GradeEffect;
+            }
+        }
+
+        private string FormatEffect(string paramKey, ECardGradeScaleMode mode, float scaled)
+        {
+            string number = mode == ECardGradeScaleMode.Delta
+                ? string.Format("{0:+0;-0;0}%", (scaled - 1f) * 100f)
+                : string.Format("{0:+0.##;-0.##;0}", scaled);
+            return string.Format(_text(LabelStringOf(paramKey, mode)), number);
         }
     }
 }

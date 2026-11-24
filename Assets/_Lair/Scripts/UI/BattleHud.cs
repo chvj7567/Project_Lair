@@ -70,6 +70,7 @@ namespace Lair.UI
         private float _baseWidth;
         private bool _hidBuild;
         private bool _hidSynergy;
+        private readonly HudInsetFitter _insetFitter = new HudInsetFitter();
 
         //# Run 카드 패널이 오른쪽을 덮는 동안 HUD 를 왼쪽 영역으로 좁히고, 겹치는 오른쪽 열(빌드·시너지)은 숨긴다. 0 이면 복구.
         public void SetRightInset(float fraction)
@@ -88,6 +89,14 @@ namespace Lair.UI
 
             _insetApplied = on;
             rect.offsetMax = on ? _baseOffsetMax + new Vector2(-_baseWidth * fraction, 0f) : _baseOffsetMax;
+            if (on)
+            {
+                _insetFitter.Apply(rect, _baseWidth * (1f - fraction));
+            }
+            else
+            {
+                _insetFitter.Restore();
+            }
             _hidBuild = SetHidden(_buildPanel != null ? _buildPanel.gameObject : null, on, _hidBuild);
             _hidSynergy = SetHidden(_synergyPanel != null ? _synergyPanel.gameObject : null, on, _hidSynergy);
         }

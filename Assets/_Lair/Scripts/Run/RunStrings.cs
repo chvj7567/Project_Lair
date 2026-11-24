@@ -24,6 +24,17 @@ namespace Lair.RunMode
         public const int ResultSub = 1943;        //# 런 · 첫 전투
         public const int BattleTitle = 1944;      //# 런 · {0}
         public const int ActiveNoSlot = 1945;     //# 액티브 선택에는 영혼 슬롯을 쓸 수 없어요
-        public const int GradeEffect = 1946;      //# 등급 {0} · 효과 {1}
+        public const int GradeEffect = 1946;      //# 효과 {0} (키 매핑 없는 수치 대비)
+        public const int EffectHp = 1947;         //# HP {0}
+        public const int EffectCooldown = 1948;   //# 쿨다운 {0}
+        public const int EffectPeriod = 1949;     //# 소환 주기 {0}
+        public const int EffectRange = 1950;      //# 사거리 {0}
+        public const int EffectToxin = 1951;      //# 독 효과 {0}
+        public const int EffectMoveSpeed = 1952;  //# 이동속도 {0}
+        public const int EffectPower = 1953;      //# 교체 위력 {0}
+        public const int EffectDuration = 1954;   //# 지속시간 {0}초
+        public const int SpinDone = 1955;         //# 회전 완료
+        public const int ShardsShort = 1956;      //# 조각 부족
+        public const int SpinExhausted = 1957;    //# 회전 횟수를 모두 썼어요
     }
 }

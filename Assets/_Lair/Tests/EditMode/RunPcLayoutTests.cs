@@ -37,5 +37,24 @@ namespace Lair.Tests.EditMode
             Assert.LessOrEqual(small.y, 768 - 120);
             Assert.AreEqual(small.y * 16, small.x * 9, 16);
         }
+
+        [Test]
+        public void HUD_상단_그룹은_폭_안으로_축소_이동하고_하단_위젯은_중앙_축소된다()
+        {
+            //# 폭 847 인셋: 상단 -539~443(982) → 폭 안, 하단 1198 → 폭 안.
+            HudInsetFitter.ComputeTopFit(-539f, 443f, 847f, out float scale, out float shift);
+            Assert.Less(scale, 1f);
+            Assert.GreaterOrEqual(-539f * scale + shift, -847f * 0.5f);
+            Assert.LessOrEqual(443f * scale + shift, 847f * 0.5f);
+            Assert.AreEqual(1f, HudInsetFitter.ComputeCenterScale(500f, 847f), 1e-5f);
+            Assert.LessOrEqual(1198f * HudInsetFitter.ComputeCenterScale(1198f, 847f), 847f);
+        }
+
+        [Test]
+        public void 효과_라벨은_파라미터_키별로_사람이_읽는_문구로_매핑된다()
+        {
+            Assert.AreEqual(Lair.RunMode.RunStrings.EffectCooldown, Lair.RunMode.RunCardPanelViewModel.LabelStringOf("cdMul", Lair.Data.ECardGradeScaleMode.Delta));
+            Assert.AreEqual(Lair.RunMode.RunStrings.EffectDuration, Lair.RunMode.RunCardPanelViewModel.LabelStringOf("durationBonusPerPick", Lair.Data.ECardGradeScaleMode.Linear));
+        }
     }
 }
