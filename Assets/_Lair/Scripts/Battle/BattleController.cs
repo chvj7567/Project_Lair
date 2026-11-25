@@ -92,6 +92,9 @@ namespace Lair.Battle
         private List<EMonster> _runSpecies;
         private UIBase _runPanel;
         private BattleHud _battleHud;
+        private RunCardPanel _runPanelView;
+        private int _runPickCount;
+        private string _runLastPickText = string.Empty;
         private System.Threading.Tasks.TaskCompletionSource<bool> _runPickTcs;
         //# 유물(relics §6.1) — 전투 시작에 장착 유물을 1회 집계한 스냅샷. 판 도중 장착은 변하지 않는다. 유물 DB 미로드면 빈 스냅샷.
         private RelicBattleBonus _relicBonus = RelicBattleBonus.None;
@@ -312,6 +315,19 @@ namespace Lair.Battle
             if (hudUI == null)
             {
                 Debug.LogError("[BattleController] BattleHud UI 표시 실패(프리팹 로드/캔버스 확보 불가) — HUD 없이 부팅 계속");
+            }
+
+            //# 런 — 전투 시작 직후부터 오른쪽 열(영혼 슬롯·카드 영역)을 상시 연다. 전장·HUD 는 왼쪽에 맞춰진다.
+            if (_isRun)
+            {
+                _runPanel = await CHMUI.Instance.ShowUIAsync(EUI.RunCardPanel, new RunCardPanelArg
+                {
+                    OnDock = ApplyRunViewInset,
+                    IdleProvider = BuildRunIdleInfo,
+                });
+                if (this == null)
+                    return;
+                _runPanelView = _runPanel as RunCardPanel;
             }
 
             //# B1 — 일시정지 / 트리거 / 카드 풀
@@ -1919,12 +1935,13 @@ namespace Lair.Battle
             _pause?.SetTargetScale(1f);
             //# 스테이지 규칙 전원 비활성 — 부수효과 원복 + FX 풀 반환(E-6). 결과 확정(_vm.EndBattle) 전 동기 실행.
             _ruleRunner?.Shutdown();
-            //# 런 카드 패널이 열려 있으면 효과 미적용으로 닫는다(조각은 이미 소비된 채 둔다 — 런이 끝난다).
+            //# 런 카드 패널은 전투 종료까지 상주 — 닫고(카메라·HUD 인셋 복구) 선택 중이면 효과 미적용으로 푼다(조각은 소비된 채 둔다 — 런이 끝난다).
             if (_runPanel != null)
             {
                 _runPickTcs?.TrySetResult(false);
                 _runPanel.Close(reuse: false);
                 _runPanel = null;
+                _runPanelView = null;
             }
 
             //# Slice C — 한 판 결과 기록 (생존 몬스터 수 집계)
@@ -2546,35 +2563,19 @@ namespace Lair.Battle
             RunCardPanelViewModel panelVm = new RunCardPanelViewModel(
                 slot, choices, runDb, LookupText, CardTargetNotice, (card, grade) => OnRunCardAcquired(card, grade, isPassive, tcs));
             _runPickTcs = tcs;
-            _runPanel = await CHMUI.Instance.ShowUIAsync(EUI.RunCardPanel, new RunCardPanelArg
+            if (_runPanelView != null)
             {
-                ViewModel = panelVm,
-                IsPassive = isPassive,
-                TriggerHpPercent = PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, entry.Index),
-                ActivePeriodSeconds = ActiveTriggerService.ResolvePeriodSeconds(_balance?.ActiveThresholds),
-                OnDock = ApplyRunViewInset,
-            });
-            if (this == null)
-                return;
-            //# 패널을 여는 await 중 전투가 끝났으면 EndBattle 이 닫을 패널이 아직 없었다 — 여기서 직접 닫고 건너뛴다(tcs 영구 대기 방지).
-            if (_model.Result != BattleResult.None)
-            {
-                if (_runPanel != null)
+                _runPanelView.BeginChoice(new RunCardPanelArg
                 {
-                    _runPanel.Close(reuse: false);
-                }
-                _runPanel = null;
-                _runPickTcs = null;
-                panelVm.Detach();
-                return;
-            }
-            if (_runPanel != null)
-            {
+                    ViewModel = panelVm,
+                    IsPassive = isPassive,
+                    TriggerHpPercent = PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, entry.Index),
+                    ActivePeriodSeconds = ActiveTriggerService.ResolvePeriodSeconds(_balance?.ActiveThresholds),
+                });
                 await tcs.Task;
                 if (this == null)
                     return;
             }
-            _runPanel = null;
             _runPickTcs = null;
             panelVm.Detach();
             //# 전투가 끝난 뒤(EndBattle 이 패널을 닫아 tcs 가 풀린 경우)에는 재개·종료 버튼 복구를 하지 않는다.
@@ -2582,6 +2583,21 @@ namespace Lair.Battle
                 return;
             _pause.Resume();
             _vm.SetExitAvailable(true);
+        }
+
+        //# 대기 상태 패널 표시값 — 영혼 조각·다음 트리거·직전 획득. 0.25초마다 폴링된다.
+        private RunIdleInfo BuildRunIdleInfo()
+        {
+            int passiveIndex = RunIdleTexts.NextPassiveIndex(_vm.PassiveTriggerTotal, _vm.IsPassiveTickAcquired);
+            int percent = passiveIndex >= 0 ? PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, passiveIndex) : -1;
+            ActiveCountdown countdown = BattleViewModel.ComputeActiveCountdown(_vm.ActiveThresholds, _vm.ElapsedSeconds);
+            return new RunIdleInfo
+            {
+                SubtitleText = LookupText(RunStrings.IdleSubtitle),
+                TargetText = LookupText(RunStrings.IdleTarget),
+                ShardText = string.Format(LookupText(RunStrings.ShardLabel), _run != null ? _run.SoulShards : 0),
+                WaitText = RunIdleTexts.BuildWait(LookupText, percent, countdown.HasNext ? countdown.RemainingSeconds : -1f, _runPickCount, _runLastPickText),
+            };
         }
 
         //# Run 패널이 오른쪽을 덮는 동안 전장 카메라·HUD 를 왼쪽 영역에 맞춘다(fraction 0 = 복구). Run 전용 호출 경로.
@@ -2602,6 +2618,11 @@ namespace Lair.Battle
             _runPicks.Add(card.Id);
             _pickCounter.RecordPick(card.Id);
             _vm.AddPick(card, isPassive);
+            ++_runPickCount;
+            SoulGradeRow gradeRow = isPassive && RunDatabase.Current != null ? RunDatabase.Current.GradeRow(grade) : null;
+            _runLastPickText = gradeRow != null
+                ? string.Format(LookupText(RunStrings.LastPickGrade), card.DisplayName, LookupText(gradeRow.nameKey))
+                : string.Format(LookupText(RunStrings.LastPick), card.DisplayName);
             ICardEffect effect = card.Effect;
             RunDatabase runDb = RunDatabase.Current;
             if (runDb != null && grade != runDb.Slot.neutralGrade && runDb.IsScalable(card.Id))

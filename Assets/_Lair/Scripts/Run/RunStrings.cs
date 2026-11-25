@@ -36,6 +36,15 @@ namespace Lair.RunMode
         public const int SpinDone = 1955;         //# 회전 완료
         public const int ShardsShort = 1956;      //# 조각 부족
         public const int SpinExhausted = 1957;    //# 회전 횟수를 모두 썼어요
+        public const int NextPassive = 1971;      //# 다음 패시브: 영웅 HP {0}%
+        public const int NextActive = 1972;       //# 다음 액티브: {0}초 후
+        public const int NoMorePassive = 1973;    //# 남은 패시브 없음
+        public const int NoMoreActive = 1974;     //# 남은 액티브 없음
+        public const int LastPickGrade = 1975;    //# 직전 획득: {0} · {1}
+        public const int LastPick = 1976;         //# 직전 획득: {0}
+        public const int PickCount = 1977;        //# 획득 카드 {0}장
+        public const int IdleTarget = 1978;       //# 다음 선택에서 영혼 슬롯을 쓸 수 있어요
+        public const int IdleSubtitle = 1979;     //# 카드 선택 대기 중
         public const int StrongLabel = 1958;      //# 강한 조합
         public const int WeakLabel = 1959;        //# 약한 조합
         public const int SkillCondition = 1960;   //# 영웅 체력 {0}% 이하

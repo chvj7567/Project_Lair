@@ -107,7 +107,7 @@ namespace Lair.Battle
             //# 기본 줌 = 최대 줌인으로 강제 시작 — 스포너가 화면 밖인 상태.
             _currentDist = _minZoomDistance;
             _targetDist = _minZoomDistance;
-            transform.position = _worldAnchor + (-_forward) * _minZoomDistance;
+            transform.position = BasePosition();
         }
 
         private void Update()

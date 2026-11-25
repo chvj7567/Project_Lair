@@ -51,6 +51,17 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
+        public void 대기_안내는_다음_패시브_액티브_직전_획득_획득_수를_줄로_조립한다()
+        {
+            bool[] acquired = { true, true, false };
+            Assert.AreEqual(2, Lair.RunMode.RunIdleTexts.NextPassiveIndex(3, i => acquired[i]));
+            Assert.AreEqual(-1, Lair.RunMode.RunIdleTexts.NextPassiveIndex(2, i => true));
+            string text = Lair.RunMode.RunIdleTexts.BuildWait(id => "{0}", 70, 12.2f, 3, "last");
+            Assert.AreEqual("70\n13\nlast\n3", text);
+            Assert.AreEqual(3, Lair.RunMode.RunIdleTexts.BuildWait(id => id.ToString(), -1, -1f, 0, string.Empty).Split('\n').Length);
+        }
+
+        [Test]
         public void 효과_라벨은_파라미터_키별로_사람이_읽는_문구로_매핑된다()
         {
             Assert.AreEqual(Lair.RunMode.RunStrings.EffectCooldown, Lair.RunMode.RunCardPanelViewModel.LabelStringOf("cdMul", Lair.Data.ECardGradeScaleMode.Delta));
