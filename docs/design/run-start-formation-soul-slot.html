@@ -30,8 +30,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid 
  <div class="card"><b>왼쪽 - 종족 고르기</b><br>종족 카드를 눌러 고르고, 다시 누르면 해제돼요. 지금은 6종이고, 새 종족이 생기면 같은 화면에 자동으로 나타나요.<br>위쪽에 <b>선택 2 / 3</b> 처럼 몇 종 골랐는지 보여요. 3종을 다 골랐다면 하나를 해제해야 다른 종을 고를 수 있어요.</div>
  <div class="card"><b>오른쪽 - 둥지 미리보기</b>
   <div class="nests">
-   <div class="n" style="left:8%;top:6%;border-color:#f3c08b"><b>3</b>사신</div><div class="n" style="left:62%;top:6%;border-color:#f3c08b"><b>2</b>사신</div>
-   <div class="n" style="left:8%;top:42%;border-color:#d4b2f3"><b>4</b>역병귀</div><div class="n" style="left:62%;top:42%;border-color:#d4b2f3"><b>1</b>역병귀</div>
+   <div class="n" style="left:8%;top:6%;border-color:#f3c08b"><b>1</b>사신</div><div class="n" style="left:62%;top:6%;border-color:#f3c08b"><b>2</b>사신</div>
+   <div class="n" style="left:8%;top:42%;border-color:#d4b2f3"><b>3</b>역병귀</div><div class="n" style="left:62%;top:42%;border-color:#d4b2f3"><b>4</b>역병귀</div>
    <div class="n" style="left:8%;top:78%;border-color:#8fd0c8"><b>5</b>도깨비불</div><div class="n" style="left:62%;top:78%;border-color:#8fd0c8"><b>6</b>도깨비불</div>
    <div class="hero">영웅</div>
   </div>
@@ -39,7 +39,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid 
 </div>
 <div class="card">
  <b>자동 배치 규칙</b>
- <ul><li><b>고른 순서대로</b> 놓여요. 첫 번째 종족은 <b>위쪽 두 둥지</b>(3·2번), 두 번째는 <b>가운데 두 둥지</b>(4·1번), 세 번째는 <b>아래 두 둥지</b>(5·6번)예요.</li>
+ <ul><li><b>고른 순서대로</b> 놓여요. 첫 번째 종족은 <b>위쪽 두 둥지</b>(1·2번), 두 번째는 <b>가운데 두 둥지</b>(3·4번), 세 번째는 <b>아래 두 둥지</b>(5·6번)예요. 둥지 번호는 왼쪽 위부터 읽는 순서(왼→오, 위→아래)예요.</li>
+ <li>전투 화면 아래의 둥지 칸도 같은 순서로 놓여요: 첫 종족 2칸 → 둘째 종족 2칸 → 셋째 종족 2칸.</li>
  <li>종족 카드에는 <b>1·2·3 번호 배지</b>가 붙고, 오른쪽 미리보기도 같은 색·번호로 보여요.</li>
  <li>고른 종족을 다시 누르면 해제되고, <b>뒤에 고른 종족이 한 칸씩 앞으로</b> 당겨져요. 해제했다 다시 고르면 <b>맨 뒤</b>로 들어가요. 순서를 바꾸려면 해제 후 원하는 순서로 다시 고르세요.</li>
  <li>모든 둥지는 <b>풋내기, 기본 단계</b>로 시작해요.</li></ul>
@@ -57,6 +58,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid 
   <div class="card" style="margin:0"><b style="color:#ed9e9e">약한 조합</b> 얇은 종족만 모으면 노바에 한꺼번에 쓸려요</div>
  </div>
  <span class="tiny">A안은 영웅 정보가 화면 위에 항상 보이고, B안은 한 줄 힌트만 보이다가 [스킬 보기]로 펼쳐요. 위 문구는 예시이며 실제 승률을 확인한 뒤 다듬어요.</span></div>
+<div class="card"><b>전투 화면 아래 둥지 칸의 번호 (새 시안)</b><br>런 전투에서만 각 둥지 칸 왼쪽 위에 <b>작은 둥지 번호(1~6)</b>가 붙어요. 번호 색은 종족을 고른 순서 색(금·보라·청록)과 같아서, 선택 화면의 미리보기와 한눈에 이어져요. 기존 챕터·탑·데일리 전투에는 번호가 없어요. (시안: <code>.mockups/run-start-spawner-number-badge.html</code>)
+ <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+  <div style="position:relative;width:96px;height:52px;border:2px solid #f3c08b;background:#2e2438;font-size:12px;padding:4px 4px 4px 28px">도깨비불<span style="position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#f3c08b;color:#14101b;font-weight:bold;text-align:center;line-height:20px">1</span></div>
+  <div style="position:relative;width:96px;height:52px;border:2px solid #f3c08b;background:#2e2438;font-size:12px;padding:4px 4px 4px 28px">도깨비불<span style="position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#f3c08b;color:#14101b;font-weight:bold;text-align:center;line-height:20px">2</span></div>
+  <div style="position:relative;width:96px;height:52px;border:2px solid #d4b2f3;background:#2e2438;font-size:12px;padding:4px 4px 4px 28px">사신<span style="position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#d4b2f3;color:#14101b;font-weight:bold;text-align:center;line-height:20px">3</span></div>
+ </div></div>
 <div class="card"><b>마을 "런 시작" 버튼</b><br>아이콘과 글자가 버튼 틀 밖으로 나오던 문제를 고쳐요. 아이콘은 작게, 글자는 한 줄로 틀 안쪽 여백 안에 가운데 정렬해서 어떤 화면에서도 잘리지 않아요.</div>
 
 <h2>3. 카드가 달라져요</h2>
@@ -107,6 +114,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid 
  <li>이 기능은 기존 규칙(슬롯 수·새 화면 금지 등)과 부딪혀서 <b>규칙 문서에 예외를 추가</b>해야 해요. 승인할까요? <span class="rec">추천: 승인(런 모드 한정 예외)</span></li>
  <li>종족 선택 화면은 <b>A안(영웅 정보 항상 표시 + 번호 배지)</b>과 <b>B안(영웅 정보 접기 + 순서 트레이)</b> 중 어느 쪽으로 할까요? <span class="rec">추천: A안(영웅을 보면서 조합을 짜는 목적에 딱 맞고 만들기 간단)</span></li>
  <li>"강한/약한 조합" 힌트와 스킬 설명을 담을 <b>새 문구 데이터 2종</b>(영웅별 힌트, 스킬 설명)을 만들어도 될까요? 기존 편성 화면의 힌트와는 따로 둬요. <span class="rec">추천: 승인(기사 1명, 힌트 1건, 스킬 설명 3건만 먼저). 힌트는 실제 승률을 보고 다듬기</span></li>
+ <li>전투 화면 아래 둥지 칸에 <b>둥지 번호 배지(1~6)</b>를 달까요? 달면 선택 화면 미리보기의 번호와 바로 맞춰 볼 수 있어요(런 전투에서만 보임). <span class="rec">추천: 단다</span></li>
  <li>순서를 바꾸고 싶을 때는 <b>해제 후 다시 고르기</b>로 충분할까요, 끌어서 순서 바꾸기도 넣을까요? <span class="rec">추천: 해제 후 다시 고르기(이번엔 간단하게)</span></li>
  <li>마을 "런 시작" 버튼의 새 모양(작은 아이콘 + 한 줄 글자, 안쪽 여백 안에 가운데 정렬)을 <b>승인</b>할까요? <span class="rec">추천: 승인</span></li>
 </ol></div>
