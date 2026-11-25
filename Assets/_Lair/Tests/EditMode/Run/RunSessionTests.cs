@@ -30,14 +30,14 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void Start는_정렬된_출전_종족_둥지_배정_시작값으로_세션을_만든다()
+        public void Start는_고른_순서_그대로의_종족_둥지_배정_시작값으로_세션을_만든다()
         {
             RunSession session = RunSession.Start(new[] { ERace.Miar, ERace.Ignis, ERace.Nox }, _db);
 
             Assert.IsNotNull(session);
-            CollectionAssert.AreEqual(new[] { ERace.Ignis, ERace.Nox, ERace.Miar }, session.SelectedRaces);
+            CollectionAssert.AreEqual(new[] { ERace.Miar, ERace.Ignis, ERace.Nox }, session.SelectedRaces, "정렬하지 않는다");
             CollectionAssert.AreEqual(
-                new[] { ERace.Ignis, ERace.Nox, ERace.Miar, ERace.Ignis, ERace.Nox, ERace.Miar }, session.NestRace);
+                new[] { ERace.Ignis, ERace.Miar, ERace.Miar, ERace.Ignis, ERace.Nox, ERace.Nox }, session.NestRace, "첫째 역병귀 3·2, 둘째 도깨비불 4·1, 셋째 사신 5·6");
             CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0, 0 }, session.NestTiers, "RS4 둥지 티어 전부 0");
             Assert.AreEqual(3, session.SoulShards);
             Assert.AreEqual(1, session.StageLinear);
@@ -45,17 +45,17 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void Start는_선택_순서와_무관하게_같은_세션을_만든다()
+        public void RS2_Start는_120_순서열_모두에서_선택_순서와_기획_배치를_그대로_담는다()
         {
-            foreach (List<ERace> combo in RunTestKit.Combinations(RunTestKit.Order, 3))
+            foreach (List<ERace> picks in RunTestKit.KPermutations(RunTestKit.Order, 3))
             {
-                RunSession baseline = RunSession.Start(combo, _db);
-                foreach (List<ERace> perm in RunTestKit.Permutations(combo))
-                {
-                    RunSession session = RunSession.Start(perm, _db);
+                RunSession session = RunSession.Start(picks, _db);
 
-                    CollectionAssert.AreEqual(baseline.SelectedRaces, session.SelectedRaces);
-                    CollectionAssert.AreEqual(baseline.NestRace, session.NestRace);
+                CollectionAssert.AreEqual(picks, session.SelectedRaces);
+                ERace?[] expected = RunTestKit.ExpectedNests(picks);
+                for (int i = 0; i < 6; ++i)
+                {
+                    Assert.AreEqual(expected[i].Value, session.NestRace[i], string.Join(",", picks) + " 둥지 " + (i + 1));
                 }
             }
         }
@@ -134,11 +134,12 @@ namespace Lair.Tests.EditMode
         [Test]
         public void RS15_AdvanceStage는_스테이지만_올리고_조각_패시브_둥지_티어를_보존한다()
         {
-            RunSession session = RunSession.Start(new[] { ERace.Lemur, ERace.Hexia, ERace.Phantas }, _db);
+            RunSession session = RunSession.Start(new[] { ERace.Phantas, ERace.Lemur, ERace.Hexia }, _db);
             session.TrySpendShards(2);
             session.RecordPick(ECardId.HexRangeBoost, 5);
             ERace[] nestsBefore = new List<ERace>(session.NestRace).ToArray();
             ERace[] selectedBefore = new List<ERace>(session.SelectedRaces).ToArray();
+            CollectionAssert.AreEqual(new[] { ERace.Phantas, ERace.Lemur, ERace.Hexia }, selectedBefore, "정렬되지 않은 원본 순서");
 
             session.AdvanceStage();
 

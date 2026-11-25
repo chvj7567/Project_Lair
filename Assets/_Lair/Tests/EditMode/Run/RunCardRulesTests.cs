@@ -49,7 +49,7 @@ namespace Lair.Tests.EditMode
 
         private List<EMonster> Deployed(IReadOnlyList<ERace> combo)
         {
-            EMonster?[] formation = RunNestLayout.ToFormation(RunNestLayout.Assign(combo, _db.Races, 3, 2), _formation);
+            EMonster?[] formation = RunNestLayout.ToFormation(RunNestLayout.Assign(combo, _db.Races, 3, _db.NestMap), _formation);
             return formation.Select(m => m.Value).ToList();
         }
 

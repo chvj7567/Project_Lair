@@ -11,6 +11,9 @@ namespace Lair.Tests.EditMode
     public class RunTestData
     {
         public RunConfigRow Config;
+        public List<RunConfig_NestRow> Nests;
+        public List<HeroArchetype_RunHintRow> Hints;
+        public List<HeroSkill_DescRow> SkillDescs;
         public List<Race_RunRow> Races;
         public List<SoulGradeRow> Grades;
         public SoulSlotRow Slot;
@@ -30,6 +33,9 @@ namespace Lair.Tests.EditMode
             return new RunTestData
             {
                 Config = JsonUtility.FromJson<RunConfigRow>(File.ReadAllText(Dir + "RunConfig.json")),
+                Nests = Load<RunConfig_NestRow>("RunConfig_Nest"),
+                Hints = Load<HeroArchetype_RunHintRow>("HeroArchetype_RunHint"),
+                SkillDescs = Load<HeroSkill_DescRow>("HeroSkill_Desc"),
                 Races = Load<Race_RunRow>("Race_Run"),
                 Grades = Load<SoulGradeRow>("SoulGrade"),
                 Slot = JsonUtility.FromJson<SoulSlotRow>(File.ReadAllText(Dir + "SoulSlot.json")),
@@ -44,6 +50,9 @@ namespace Lair.Tests.EditMode
             return new RunDataSet
             {
                 Config = Config,
+                Nests = Nests.ToArray(),
+                Hints = Hints.ToArray(),
+                SkillDescs = SkillDescs.ToArray(),
                 Races = Races.ToArray(),
                 Grades = Grades.ToArray(),
                 Slot = Slot,
@@ -56,7 +65,8 @@ namespace Lair.Tests.EditMode
         //# Strings_Ko 존재 검사까지 포함한 출하 조건 조립.
         public RunDatabase Build()
         {
-            return RunDatabase.Build(ToSet(), FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards(), id => WorldMapTestSupport.Text(id).Length > 0);
+            return RunDatabase.Build(ToSet(), FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards(), id => WorldMapTestSupport.Text(id).Length > 0,
+                WorldMapTestSupport.FullDb(), WorldMapTestSupport.ShippedHeroSkills());
         }
     }
 
@@ -90,11 +100,26 @@ namespace Lair.Tests.EditMode
             return RunTestData.Shipped().Build();
         }
 
-        //# 시작 조각만 지정한 세션 — 종족은 이그니스·눅스·미아르.
+        //# 기획서 §4 배치(첫째 3·2, 둘째 4·1, 셋째 5·6)를 JSON 과 무관하게 손으로 적은 기대값 — 인덱스 = 둥지 번호 - 1.
+        public static ERace?[] ExpectedNests(IReadOnlyList<ERace> picks)
+        {
+            ERace?[] nests = new ERace?[6];
+            if (picks.Count > 0) { nests[2] = picks[0]; nests[1] = picks[0]; }
+            if (picks.Count > 1) { nests[3] = picks[1]; nests[0] = picks[1]; }
+            if (picks.Count > 2) { nests[4] = picks[2]; nests[5] = picks[2]; }
+            return nests;
+        }
+
+        public static IReadOnlyList<RunConfig_NestRow> ShippedNests()
+        {
+            return RunTestData.Shipped().Nests;
+        }
+
+        //# 시작 조각만 지정한 세션 — 고른 순서 이그니스·눅스·미아르.
         public static RunSession SessionWith(int shards)
         {
             ERace[] selected = { ERace.Ignis, ERace.Nox, ERace.Miar };
-            ERace[] nests = { ERace.Ignis, ERace.Nox, ERace.Miar, ERace.Ignis, ERace.Nox, ERace.Miar };
+            ERace[] nests = { ERace.Nox, ERace.Ignis, ERace.Ignis, ERace.Nox, ERace.Miar, ERace.Miar };
             return new RunSession(selected, nests, shards, 1);
         }
 
@@ -125,6 +150,17 @@ namespace Lair.Tests.EditMode
         {
             List<List<T>> result = new List<List<T>>();
             Permute(new List<T>(source), 0, result);
+            return result;
+        }
+
+        //# n 개 중 k 개를 순서 있게 뽑은 모든 열(nPk) — 6P3 = 120.
+        public static List<List<T>> KPermutations<T>(IReadOnlyList<T> source, int k)
+        {
+            List<List<T>> result = new List<List<T>>();
+            foreach (List<T> combo in Combinations(source, k))
+            {
+                result.AddRange(Permutations(combo));
+            }
             return result;
         }
 

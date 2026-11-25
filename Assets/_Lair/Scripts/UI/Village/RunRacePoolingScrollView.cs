@@ -11,11 +11,13 @@ namespace Lair.UI
     public class RunRacePoolingScrollView : CHPoolingScrollView<RunRaceCard, RunRaceCardData>
     {
         private Func<EMonster, Sprite> _iconOf;
+        private Func<int, Color> _colorOf;
         private Action<ERace> _onToggle;
 
-        public void Configure(Func<EMonster, Sprite> iconOf, Action<ERace> onToggle)
+        public void Configure(Func<EMonster, Sprite> iconOf, Func<int, Color> colorOf, Action<ERace> onToggle)
         {
             _iconOf = iconOf;
+            _colorOf = colorOf;
             _onToggle = onToggle;
         }
 
@@ -44,7 +46,7 @@ namespace Lair.UI
         {
             if (item == null || data == null)
                 return;
-            item.Bind(data, _iconOf?.Invoke(data.Monster), () => _onToggle?.Invoke(data.Race));
+            item.Bind(data, _iconOf?.Invoke(data.Monster), _colorOf != null ? _colorOf(data.PickIndex) : Color.white, () => _onToggle?.Invoke(data.Race));
         }
 
         public override void InitPoolingObject(RunRaceCard item)

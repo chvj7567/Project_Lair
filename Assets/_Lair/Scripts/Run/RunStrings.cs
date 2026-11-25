@@ -7,8 +7,8 @@ namespace Lair.RunMode
         public const int Counter = 1919;          //# 선택 {0} / {1}
         public const int Selected = 1920;         //# 선택됨
         public const int CapToast = 1921;         //# {0}종을 모두 골랐어요. 하나를 해제하세요
-        public const int Guide = 1922;            //# 선택한 종족은 둥지 {0}개씩에 자동 배치돼요
-        public const int NeedMore = 1923;         //# {0}종 더 골라주세요
+        public const int Guide = 1922;            //# 선택한 순서대로 위쪽 · 가운데 · 아래쪽 둥지에 자리 잡아요
+        public const int NeedMore = 1923;         //# {0}종 더 골라주세요 · 먼저 고른 종족이 위쪽 둥지예요
         public const int EmptyNest = 1924;        //# 빈 둥지
         public const int StartButton = 1925;      //# 런 시작
         public const int SpinButton = 1926;       //# 돌리기 · 조각 {0}개
@@ -36,5 +36,12 @@ namespace Lair.RunMode
         public const int SpinDone = 1955;         //# 회전 완료
         public const int ShardsShort = 1956;      //# 조각 부족
         public const int SpinExhausted = 1957;    //# 회전 횟수를 모두 썼어요
+        public const int StrongLabel = 1958;      //# 강한 조합
+        public const int WeakLabel = 1959;        //# 약한 조합
+        public const int SkillCondition = 1960;   //# 영웅 체력 {0}% 이하
+        public const int PosTop = 1961;           //# 위쪽 (PosTop+1 가운데, PosTop+2 = PosBottom 아래쪽 — 연속 id)
+        public const int PosBottom = 1963;        //# 아래쪽
+        public const int OrderNth = 1964;         //# {0}번째 선택
+        public const int BandLabel = 1965;        //# {0}번째 · {1} 둥지
     }
 }

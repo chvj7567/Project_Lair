@@ -15,7 +15,7 @@ namespace Lair.RunMode
     //# 한 판의 런 상태(메모리 전용). 전투·결과 소비자는 이 인터페이스만 본다. MetaProfile 과 무관 — 저장·클라우드 없음.
     public interface IRunSession
     {
-        //# order 오름차순으로 정렬된 출전 종족.
+        //# 출전 종족 — 고른 순서 그대로(정렬 안 함).
         IReadOnlyList<ERace> SelectedRaces { get; }
 
         //# 둥지 1~6(인덱스 0~5)의 종족 — RunNestLayout.Assign 결과.

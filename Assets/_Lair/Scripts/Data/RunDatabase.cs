@@ -21,6 +21,9 @@ namespace Lair.Data
         private readonly SortedDictionary<int, int> _spinCost = new SortedDictionary<int, int>();
         private readonly Dictionary<ECardId, Dictionary<string, ECardGradeScaleMode>> _scales = new Dictionary<ECardId, Dictionary<string, ECardGradeScaleMode>>();
         private readonly Dictionary<ECardId, List<EMonster>> _speciesAll = new Dictionary<ECardId, List<EMonster>>();
+        private readonly List<RunConfig_NestRow> _nestMap = new List<RunConfig_NestRow>();
+        private readonly Dictionary<string, HeroArchetype_RunHintRow> _hints = new Dictionary<string, HeroArchetype_RunHintRow>();
+        private readonly Dictionary<string, int> _skillDescKeys = new Dictionary<string, int>();
 
         private RunDatabase(RunConfigRow config, SoulSlotRow slot)
         {
@@ -30,6 +33,22 @@ namespace Lair.Data
 
         public RunConfigRow Config { get; }
         public SoulSlotRow Slot { get; }
+
+        //# 고른 순서 -> 둥지 번호 표(RunConfig_Nest). 둥지 수 = 행 수.
+        public IReadOnlyList<RunConfig_NestRow> NestMap => _nestMap;
+
+        //# 영웅의 런 시작 힌트 — 행이 없으면 null(힌트 영역만 숨김).
+        public HeroArchetype_RunHintRow HintOf(string heroId)
+        {
+            return heroId != null && _hints.TryGetValue(heroId, out HeroArchetype_RunHintRow row) ? row : null;
+        }
+
+        //# 스킬 설명 문구 id — 행이 없으면 false(설명줄만 숨김).
+        public bool TryGetSkillDescKey(string skillId, out int descKey)
+        {
+            descKey = 0;
+            return skillId != null && _skillDescKeys.TryGetValue(skillId, out descKey);
+        }
 
         //# 후보 종족 — order 오름차순.
         public IReadOnlyList<ERace> Races => _races;
@@ -72,7 +91,7 @@ namespace Lair.Data
         }
 
         //# formation·cards 는 FK 검증 대상(필수). stringExists 가 null 이면 Strings_Ko 존재 검사를 생략한다.
-        public static RunDatabase Build(RunDataSet data, FormationDatabase formation, CardDatabase cards, Func<int, bool> stringExists = null)
+        public static RunDatabase Build(RunDataSet data, FormationDatabase formation, CardDatabase cards, Func<int, bool> stringExists = null, ChapterDatabase chapters = null, HeroSkillDatabase heroSkills = null)
         {
             if (data == null || data.Config == null || data.Slot == null)
                 throw new ChapterDataException("런 데이터(RunConfig/SoulSlot)가 비어 있음");
@@ -82,12 +101,15 @@ namespace Lair.Data
             List<string> errors = new List<string>();
             RunDatabase db = new RunDatabase(data.Config, data.Slot);
             db.LoadConfig(errors);
+            db.LoadNests(data.Nests, errors);
             db.LoadRaces(data.Races, formation, errors);
             db.LoadGrades(data.Grades, stringExists, errors);
             db.LoadSlot(errors);
             db.LoadSpins(data.Spins, errors);
             db.LoadScales(data.Scales, cards, errors);
             db.LoadSpeciesAll(data.SpeciesAll, formation, cards, errors);
+            db.LoadHints(data.Hints, stringExists, chapters, errors);
+            db.LoadSkillDescs(data.SkillDescs, stringExists, heroSkills, errors);
             if (errors.Count > 0)
                 throw new ChapterDataException("런 데이터 검증 실패:\n - " + string.Join("\n - ", errors));
             return db;
@@ -95,17 +117,107 @@ namespace Lair.Data
 
         private void LoadConfig(List<string> errors)
         {
-            if (Config.pickCount < 1 || Config.nestsPerRace < 1)
+            if (Config.pickCount < 1)
             {
-                errors.Add("RunConfig pickCount·nestsPerRace 는 1 이상이어야 함");
-            }
-            else if (Config.pickCount * Config.nestsPerRace != FormationDatabase.SlotCount)
-            {
-                errors.Add($"RunConfig pickCount x nestsPerRace({Config.pickCount * Config.nestsPerRace}) 가 둥지 수 {FormationDatabase.SlotCount} 와 다름");
+                errors.Add("RunConfig pickCount 는 1 이상이어야 함");
             }
             if (Config.startStageLinear < 1)
             {
                 errors.Add("RunConfig startStageLinear 는 1 이상이어야 함");
+            }
+        }
+
+        //# 둥지 표 — 총 SlotCount 행, slot 1..SlotCount 각 1회, pickIndex 는 0..pickCount-1 을 모두 포함하고 pickIndex 별 행 수가 같다.
+        private void LoadNests(RunConfig_NestRow[] rows, List<string> errors)
+        {
+            HashSet<int> slots = new HashSet<int>();
+            Dictionary<int, int> perPick = new Dictionary<int, int>();
+            foreach (RunConfig_NestRow row in rows ?? Array.Empty<RunConfig_NestRow>())
+            {
+                if (row == null)
+                    continue;
+                if (row.slot < 1 || row.slot > FormationDatabase.SlotCount)
+                {
+                    errors.Add($"RunConfig_Nest.json slot {row.slot} 는 1~{FormationDatabase.SlotCount} 여야 함");
+                    continue;
+                }
+                if (row.pickIndex < 0 || row.pickIndex >= Config.pickCount)
+                {
+                    errors.Add($"RunConfig_Nest.json pickIndex {row.pickIndex} 는 0~{Config.pickCount - 1} 여야 함");
+                    continue;
+                }
+                if (slots.Add(row.slot) == false)
+                {
+                    errors.Add($"RunConfig_Nest.json slot {row.slot} 중복");
+                    continue;
+                }
+                perPick[row.pickIndex] = perPick.TryGetValue(row.pickIndex, out int count) ? count + 1 : 1;
+                _nestMap.Add(row);
+            }
+            if (slots.Count != FormationDatabase.SlotCount)
+            {
+                errors.Add($"RunConfig_Nest.json 행 수 {slots.Count} 가 둥지 수 {FormationDatabase.SlotCount} 와 다름");
+            }
+            int expected = -1;
+            for (int k = 0; k < Config.pickCount; ++k)
+            {
+                int count = perPick.TryGetValue(k, out int found) ? found : 0;
+                if (count == 0 || (expected >= 0 && count != expected))
+                {
+                    errors.Add($"RunConfig_Nest.json pickIndex {k} 의 행 수 {count} 가 비었거나 다른 순서와 다름");
+                    break;
+                }
+                expected = count;
+            }
+        }
+
+        //# heroId FK(chapters 가 있을 때) + strongKey·weakKey 는 Strings_Ko 에 존재. 행이 없는 영웅은 오류가 아니라 힌트 영역 숨김.
+        private void LoadHints(HeroArchetype_RunHintRow[] rows, Func<int, bool> stringExists, ChapterDatabase chapters, List<string> errors)
+        {
+            foreach (HeroArchetype_RunHintRow row in rows ?? Array.Empty<HeroArchetype_RunHintRow>())
+            {
+                if (row == null || string.IsNullOrEmpty(row.heroId) || (chapters != null && chapters.GetHero(row.heroId) == null))
+                {
+                    errors.Add($"HeroArchetype_RunHint.json heroId '{row?.heroId}' 가 HeroArchetype 에 없음");
+                    continue;
+                }
+                if (_hints.ContainsKey(row.heroId))
+                {
+                    errors.Add($"HeroArchetype_RunHint.json heroId {row.heroId} 중복");
+                    continue;
+                }
+                if (stringExists != null && (row.strongKey < 1 || stringExists(row.strongKey) == false || row.weakKey < 1 || stringExists(row.weakKey) == false))
+                {
+                    errors.Add($"HeroArchetype_RunHint.json {row.heroId} strongKey {row.strongKey}·weakKey {row.weakKey} 가 Strings_Ko 에 없음");
+                    continue;
+                }
+                _hints[row.heroId] = row;
+            }
+        }
+
+        //# skillId FK(heroSkills 가 있을 때) + descKey 는 Strings_Ko 에 존재.
+        private void LoadSkillDescs(HeroSkill_DescRow[] rows, Func<int, bool> stringExists, HeroSkillDatabase heroSkills, List<string> errors)
+        {
+            foreach (HeroSkill_DescRow row in rows ?? Array.Empty<HeroSkill_DescRow>())
+            {
+                if (row == null
+                    || FormationDatabase.TryParseEnum(row.skillId, out EHeroSkill skill) == false
+                    || (heroSkills != null && heroSkills.GetSkill(skill) == null))
+                {
+                    errors.Add($"HeroSkill_Desc.json skillId '{row?.skillId}' 가 HeroSkill 에 없음");
+                    continue;
+                }
+                if (_skillDescKeys.ContainsKey(row.skillId))
+                {
+                    errors.Add($"HeroSkill_Desc.json skillId {row.skillId} 중복");
+                    continue;
+                }
+                if (stringExists != null && (row.descKey < 1 || stringExists(row.descKey) == false))
+                {
+                    errors.Add($"HeroSkill_Desc.json {row.skillId} descKey {row.descKey} 가 Strings_Ko 에 없음");
+                    continue;
+                }
+                _skillDescKeys[row.skillId] = row.descKey;
             }
         }
 

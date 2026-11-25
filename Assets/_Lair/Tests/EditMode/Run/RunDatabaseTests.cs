@@ -11,7 +11,7 @@ namespace Lair.Tests.EditMode
     public class RunDatabaseTests
     {
         private const string GroupDir = "Assets/AddressableAssetsData/AssetGroups";
-        private static readonly string[] JsonNames = { "RunConfig", "Race_Run", "SoulGrade", "SoulSlot", "SoulSlot_Spin", "Card_GradeScale", "Card_SpeciesAll" };
+        private static readonly string[] JsonNames = { "RunConfig", "Race_Run", "SoulGrade", "SoulSlot", "SoulSlot_Spin", "Card_GradeScale", "Card_SpeciesAll", "RunConfig_Nest", "HeroArchetype_RunHint", "HeroSkill_Desc" };
 
         private static void AssertBuildFails(RunTestData data, params string[] expectedFragments)
         {
@@ -30,7 +30,10 @@ namespace Lair.Tests.EditMode
             RunDatabase db = data.Build();
 
             Assert.AreEqual(3, db.Config.pickCount);
-            Assert.AreEqual(2, db.Config.nestsPerRace);
+            Assert.AreEqual(6, db.NestMap.Count, "둥지 수 = RunConfig_Nest 행 수");
+            Assert.AreEqual(6, data.Nests.Count);
+            Assert.AreEqual(1, data.Hints.Count);
+            Assert.AreEqual(3, data.SkillDescs.Count);
             Assert.AreEqual(1, db.Config.startStageLinear);
             Assert.AreEqual(6, data.Races.Count);
             Assert.AreEqual(7, data.Grades.Count);
@@ -113,12 +116,193 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 위반_pickCount_x_nestsPerRace가_6이_아니면_실패한다()
+        public void 출하_둥지_표는_첫째_3_2_둘째_4_1_셋째_5_6이다()
+        {
+            RunDatabase db = RunTestKit.ShippedDb();
+
+            for (int pick = 0; pick < 3; ++pick)
+            {
+                int[] expected = pick == 0 ? new[] { 2, 3 } : pick == 1 ? new[] { 1, 4 } : new[] { 5, 6 };
+                CollectionAssert.AreEquivalent(expected, db.NestMap.Where(r => r.pickIndex == pick).Select(r => r.slot).ToArray(), "pickIndex " + pick);
+            }
+        }
+
+        [Test]
+        public void 위반_RunConfig_Nest_slot_중복이면_실패한다()
         {
             RunTestData data = RunTestData.Shipped();
-            data.Config.nestsPerRace = 3;
+            data.Nests[1].slot = data.Nests[0].slot;
 
-            AssertBuildFails(data, "둥지 수");
+            AssertBuildFails(data, "slot 3 중복", "행 수");
+        }
+
+        [Test]
+        public void 위반_RunConfig_Nest_slot이_1에서_6_밖이면_실패한다()
+        {
+            RunTestData zero = RunTestData.Shipped();
+            zero.Nests[0].slot = 0;
+            AssertBuildFails(zero, "slot 0 는 1~6");
+
+            RunTestData seven = RunTestData.Shipped();
+            seven.Nests[5].slot = 7;
+            AssertBuildFails(seven, "slot 7 는 1~6");
+        }
+
+        [Test]
+        public void 위반_RunConfig_Nest_행_수가_6이_아니면_실패한다()
+        {
+            RunTestData fewer = RunTestData.Shipped();
+            fewer.Nests.RemoveAt(5);
+            AssertBuildFails(fewer, "행 수 5 가 둥지 수 6");
+
+            RunTestData empty = RunTestData.Shipped();
+            empty.Nests.Clear();
+            AssertBuildFails(empty, "행 수 0 가 둥지 수 6");
+        }
+
+        [Test]
+        public void 위반_RunConfig_Nest_pickIndex가_범위_밖이면_실패한다()
+        {
+            RunTestData over = RunTestData.Shipped();
+            over.Nests[0].pickIndex = 3;
+            AssertBuildFails(over, "pickIndex 3 는 0~2");
+
+            RunTestData negative = RunTestData.Shipped();
+            negative.Nests[0].pickIndex = -1;
+            AssertBuildFails(negative, "pickIndex -1 는 0~2");
+        }
+
+        [Test]
+        public void 위반_RunConfig_Nest_pickIndex별_행_수가_다르거나_빠진_순서가_있으면_실패한다()
+        {
+            RunTestData uneven = RunTestData.Shipped();
+            uneven.Nests[2].pickIndex = 0;
+            AssertBuildFails(uneven, "비었거나 다른 순서와 다름");
+
+            RunTestData missing = RunTestData.Shipped();
+            foreach (RunConfig_NestRow row in missing.Nests)
+            {
+                row.pickIndex = row.pickIndex == 2 ? 1 : row.pickIndex;
+            }
+            AssertBuildFails(missing, "비었거나 다른 순서와 다름");
+        }
+
+        [Test]
+        public void 위반_pickCount가_1_미만이면_실패한다()
+        {
+            RunTestData data = RunTestData.Shipped();
+            data.Config.pickCount = 0;
+
+            AssertBuildFails(data, "pickCount 는 1 이상");
+        }
+
+        [Test]
+        public void 종족당_둥지_수는_표에서_파생되어_2종_x_3둥지_표도_통과한다()
+        {
+            RunTestData data = RunTestData.Shipped();
+            data.Config.pickCount = 2;
+            data.Nests.Clear();
+            for (int slot = 1; slot <= 6; ++slot)
+            {
+                data.Nests.Add(new RunConfig_NestRow { pickIndex = slot <= 3 ? 0 : 1, slot = slot });
+            }
+
+            RunDatabase db = data.Build();
+
+            Assert.AreEqual(6, db.NestMap.Count);
+        }
+
+        [Test]
+        public void HeroArchetype_RunHint는_Knight_행만_있고_다른_영웅은_null이다()
+        {
+            RunDatabase db = RunTestKit.ShippedDb();
+
+            HeroArchetype_RunHintRow knight = db.HintOf("Knight");
+            Assert.IsNotNull(knight);
+            Assert.AreEqual(1966, knight.strongKey);
+            Assert.AreEqual(1967, knight.weakKey);
+            Assert.IsNull(db.HintOf("Archer"), "행 없으면 힌트 영역만 숨김");
+            Assert.IsNull(db.HintOf("NoSuchHero"));
+            Assert.IsNull(db.HintOf(null));
+        }
+
+        [Test]
+        public void HeroSkill_Desc는_기사_스킬_3개만_있고_행이_없으면_false다()
+        {
+            RunDatabase db = RunTestKit.ShippedDb();
+
+            Assert.IsTrue(db.TryGetSkillDescKey("DashStrike", out int dash));
+            Assert.AreEqual(1968, dash);
+            Assert.IsTrue(db.TryGetSkillDescKey("AoeNova", out int nova));
+            Assert.AreEqual(1969, nova);
+            Assert.IsTrue(db.TryGetSkillDescKey("OrbitingBlade", out int blade));
+            Assert.AreEqual(1970, blade);
+            Assert.IsFalse(db.TryGetSkillDescKey("PiercingShot", out int none));
+            Assert.AreEqual(0, none);
+            Assert.IsFalse(db.TryGetSkillDescKey(null, out int _));
+        }
+
+        [Test]
+        public void 힌트와_스킬_설명_표가_비거나_null이어도_빌드는_통과한다_선택_데이터다()
+        {
+            RunTestData data = RunTestData.Shipped();
+            data.Hints.Clear();
+            data.SkillDescs.Clear();
+
+            RunDatabase db = data.Build();
+
+            Assert.IsNull(db.HintOf("Knight"));
+            Assert.IsFalse(db.TryGetSkillDescKey("DashStrike", out int _));
+
+            RunDataSet set = RunTestData.Shipped().ToSet();
+            set.Hints = null;
+            set.SkillDescs = null;
+            Assert.DoesNotThrow(() => RunDatabase.Build(set, FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards()), "로더가 선택 JSON 로드 실패 시 null 을 넘긴다");
+        }
+
+        [Test]
+        public void 위반_HeroArchetype_RunHint의_영웅_FK_문구_id_중복이_틀리면_실패한다()
+        {
+            RunTestData fk = RunTestData.Shipped();
+            fk.Hints.Add(new HeroArchetype_RunHintRow { heroId = "Bogus", strongKey = 1966, weakKey = 1967 });
+            AssertBuildFails(fk, "heroId 'Bogus' 가 HeroArchetype 에 없음");
+
+            RunTestData key = RunTestData.Shipped();
+            key.Hints[0].strongKey = 987654;
+            AssertBuildFails(key, "Strings_Ko");
+
+            RunTestData weak = RunTestData.Shipped();
+            weak.Hints[0].weakKey = 0;
+            AssertBuildFails(weak, "Strings_Ko");
+
+            RunTestData dup = RunTestData.Shipped();
+            dup.Hints.Add(new HeroArchetype_RunHintRow { heroId = "Knight", strongKey = 1966, weakKey = 1967 });
+            AssertBuildFails(dup, "heroId Knight 중복");
+        }
+
+        [Test]
+        public void 위반_HeroSkill_Desc의_스킬_FK_문구_id_중복이_틀리면_실패한다()
+        {
+            RunTestData fk = RunTestData.Shipped();
+            fk.SkillDescs.Add(new HeroSkill_DescRow { skillId = "Bogus", descKey = 1968 });
+            AssertBuildFails(fk, "skillId 'Bogus' 가 HeroSkill 에 없음");
+
+            RunTestData key = RunTestData.Shipped();
+            key.SkillDescs[0].descKey = 987654;
+            AssertBuildFails(key, "descKey 987654");
+
+            RunTestData dup = RunTestData.Shipped();
+            dup.SkillDescs.Add(new HeroSkill_DescRow { skillId = "DashStrike", descKey = 1968 });
+            AssertBuildFails(dup, "skillId DashStrike 중복");
+        }
+
+        [Test]
+        public void 영웅_FK는_챕터_스킬_DB를_넘겼을_때만_대조한다()
+        {
+            RunTestData data = RunTestData.Shipped();
+            data.Hints.Add(new HeroArchetype_RunHintRow { heroId = "Bogus", strongKey = 1966, weakKey = 1967 });
+
+            Assert.DoesNotThrow(() => RunDatabase.Build(data.ToSet(), FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards()), "chapters 없으면 FK 검사 생략");
         }
 
         [Test]

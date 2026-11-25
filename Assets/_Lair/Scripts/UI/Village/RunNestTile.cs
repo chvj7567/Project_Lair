@@ -12,8 +12,10 @@ namespace Lair.UI
         [SerializeField] private CHText _numberText;   //# "3"
         [SerializeField] private Image _icon;
         [SerializeField] private CHText _nameText;
+        [SerializeField] private Image _orderBorder;   //# 순서 색 테두리 — 배정된 둥지만 표시
+        [SerializeField] private CHText _orderText;    //# "N번째 선택"
 
-        public void Show(RunNestData data, Sprite icon)
+        public void Show(RunNestData data, Sprite icon, Color orderColor)
         {
             if (data == null)
                 return;
@@ -30,6 +32,17 @@ namespace Lair.UI
             {
                 _nameText.SetText(data.NameText);
                 _nameText.SetColor(data.IsEmpty ? new Color(0.6f, 0.6f, 0.6f, 1f) : SpeciesVisual.SpeciesGlowColor(data.Monster));
+            }
+            if (_orderBorder != null)
+            {
+                _orderBorder.enabled = data.IsEmpty == false;
+                _orderBorder.color = orderColor;
+            }
+            if (_orderText != null)
+            {
+                _orderText.gameObject.SetActive(data.IsEmpty == false);
+                _orderText.SetText(data.OrderText);
+                _orderText.SetColor(orderColor);
             }
         }
     }

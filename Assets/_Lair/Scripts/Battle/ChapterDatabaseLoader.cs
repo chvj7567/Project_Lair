@@ -531,7 +531,7 @@ namespace Lair.Battle
             }
         }
 
-        //# 런 시작 종족 편성 + 영혼 슬롯 JSON 7종 (run-start-formation-soul-slot §8) — 실패(로드/검증)해도 챕터 로드는 성공시킨다. Current=null → 마을 "런 시작" 이 준비 중 안내만 한다.
+        //# 런 시작 종족 편성 + 영혼 슬롯 JSON 8종(+ 선택 2종) (run-start-formation-soul-slot §8) — 실패(로드/검증)해도 챕터 로드는 성공시킨다. Current=null → 마을 "런 시작" 이 준비 중 안내만 한다.
         //# 편성 DB·카드 DB·Card_Species(any-of 표)가 모두 있어야 한다 — 표 없이 열면 후보 필터가 빠진 채 Run 이 시작되므로 비활성이 맞다.
         private static async Task LoadRunAsync()
         {
@@ -548,7 +548,11 @@ namespace Lair.Battle
             string spinJson = await LoadTextAsync(EData.SoulSlot_Spin);
             string scaleJson = await LoadTextAsync(EData.Card_GradeScale);
             string allJson = await LoadTextAsync(EData.Card_SpeciesAll);
-            if (configJson == null || raceJson == null || gradeJson == null || slotJson == null || spinJson == null || scaleJson == null || allJson == null)
+            string nestJson = await LoadTextAsync(EData.RunConfig_Nest);
+            //# 영웅 힌트·스킬 설명은 선택 데이터 — 로드 실패해도 해당 영역만 숨기고 런 시작은 유지한다.
+            string hintJson = await LoadTextAsync(EData.HeroArchetype_RunHint);
+            string descJson = await LoadTextAsync(EData.HeroSkill_Desc);
+            if (configJson == null || raceJson == null || gradeJson == null || slotJson == null || spinJson == null || scaleJson == null || allJson == null || nestJson == null)
             {
                 Debug.LogError("[ChapterDatabaseLoader] 런 JSON 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 런 시작 비활성");
                 return;
@@ -559,6 +563,9 @@ namespace Lair.Battle
                     new RunDataSet
                     {
                         Config = JsonUtility.FromJson<RunConfigRow>(configJson),
+                        Nests = JsonArrayUtility.FromJsonArray<RunConfig_NestRow>(nestJson),
+                        Hints = hintJson != null ? JsonArrayUtility.FromJsonArray<HeroArchetype_RunHintRow>(hintJson) : null,
+                        SkillDescs = descJson != null ? JsonArrayUtility.FromJsonArray<HeroSkill_DescRow>(descJson) : null,
                         Races = JsonArrayUtility.FromJsonArray<Race_RunRow>(raceJson),
                         Grades = JsonArrayUtility.FromJsonArray<SoulGradeRow>(gradeJson),
                         Slot = JsonUtility.FromJson<SoulSlotRow>(slotJson),
@@ -566,7 +573,7 @@ namespace Lair.Battle
                         Scales = JsonArrayUtility.FromJsonArray<Card_GradeScaleRow>(scaleJson),
                         SpeciesAll = JsonArrayUtility.FromJsonArray<Card_SpeciesAllRow>(allJson),
                     },
-                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists);
+                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists, ChapterDatabase.Current, HeroSkillDatabase.Current);
             }
             catch (System.Exception e)
             {

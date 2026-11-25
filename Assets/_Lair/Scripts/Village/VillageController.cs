@@ -521,11 +521,12 @@ namespace Lair.Village
                 ToastView.Show(LookupString(TowerStrings.NotReady), EToastKind.Warning);
                 return;
             }
-            RunStartViewModel vm = new RunStartViewModel(run, formation, LookupString);
+            RunStartViewModel vm = new RunStartViewModel(run, formation, LookupString, ChapterDatabase.Current, HeroSkillDatabase.Current);
             UIBase popup = await CHMUI.Instance.ShowUIAsync(EUI.RunStartPopup, new RunStartPopupArg
             {
                 ViewModel = vm,
                 OnStart = () => StartRun(vm),
+                PortraitOf = linear => _stageVariantConfig != null ? _stageVariantConfig.GetStage(linear).Portrait : null,
             });
             if (popup == null)
             {

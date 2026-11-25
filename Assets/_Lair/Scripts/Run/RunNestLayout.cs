@@ -3,42 +3,39 @@ using Lair.Data;
 
 namespace Lair.RunMode
 {
-    //# 런 둥지 배정 순수 함수 (run-start-formation-soul-slot §4). 미리보기와 전투 스포너가 같은 슬롯 공식을 쓴다. Unity 비의존.
+    //# 런 둥지 배정 순수 함수 (run-start-formation-soul-slot §4). 미리보기와 전투 스포너가 같은 함수를 쓴다. Unity 비의존.
     public static class RunNestLayout
     {
-        //# 정렬 순번 k 의 j 번째 둥지(0 기반) — slot(k, j) = k + 1 + j x pickCount 의 0 기반 형태.
-        public static int SlotIndex(int k, int j, int pickCount) => k + j * pickCount;
-
-        //# 확정 배정 — selected 가 서로 다르고 모두 candidates(order 순 목록)에 있으며 개수가 정확히 pickCount 일 때만 성공, 아니면 null.
-        //# 선택 순서는 결과에 영향이 없다(candidates 순서로 정규화).
-        public static ERace?[] Assign(IReadOnlyList<ERace> selected, IReadOnlyList<ERace> candidates, int pickCount, int nestsPerRace)
+        //# 확정 배정 — picksInOrder(고른 순서 그대로, 정렬 금지)가 서로 다르고 모두 candidates 에 있으며 개수가 정확히 pickCount 일 때만 성공, 아니면 null.
+        //# k 번째로 고른 종족은 nestMap 에서 pickIndex == k 인 모든 행의 둥지에 놓인다. 결과 인덱스 = 둥지 번호 - 1.
+        public static ERace?[] Assign(IReadOnlyList<ERace> picksInOrder, IReadOnlyList<ERace> candidates, int pickCount, IReadOnlyList<RunConfig_NestRow> nestMap)
         {
-            if (selected == null || candidates == null || pickCount < 1 || nestsPerRace < 1 || selected.Count != pickCount)
+            if (picksInOrder == null || candidates == null || nestMap == null || nestMap.Count == 0 || pickCount < 1 || picksInOrder.Count != pickCount)
                 return null;
             HashSet<ERace> distinct = new HashSet<ERace>();
-            foreach (ERace race in selected)
+            foreach (ERace race in picksInOrder)
             {
                 if (candidates.Contains(race) == false || distinct.Add(race) == false)
                     return null;
             }
-            return Place(Sorted(distinct, candidates), pickCount, nestsPerRace);
+            return Place(picksInOrder, nestMap);
         }
 
-        //# 미리보기 — 3종 미만이어도 지금까지 고른 종을 같은 공식으로 놓고 나머지는 빈 둥지(null). 후보 밖·중복·초과는 무시한다.
-        public static ERace?[] Preview(IReadOnlyList<ERace> selected, IReadOnlyList<ERace> candidates, int pickCount, int nestsPerRace)
+        //# 미리보기 — 3종 미만도 허용: 고른 만큼만 같은 규칙으로 놓고 나머지는 빈 둥지(null). 후보 밖·중복·초과는 무시하므로 더 골라도 앞선 종의 둥지는 움직이지 않는다.
+        public static ERace?[] Preview(IReadOnlyList<ERace> picksInOrder, IReadOnlyList<ERace> candidates, int pickCount, IReadOnlyList<RunConfig_NestRow> nestMap)
         {
-            HashSet<ERace> distinct = new HashSet<ERace>();
-            if (selected != null && candidates != null)
+            List<ERace> valid = new List<ERace>();
+            if (picksInOrder != null && candidates != null)
             {
-                foreach (ERace race in selected)
+                foreach (ERace race in picksInOrder)
                 {
-                    if (distinct.Count < pickCount && candidates.Contains(race))
+                    if (valid.Count < pickCount && candidates.Contains(race) && valid.Contains(race) == false)
                     {
-                        distinct.Add(race);
+                        valid.Add(race);
                     }
                 }
             }
-            return Place(Sorted(distinct, candidates), pickCount, nestsPerRace);
+            return Place(valid, nestMap);
         }
 
         //# 배정 결과(종족) → 둥지별 1등급(풋내기) 몬스터. 빈 둥지는 null.
@@ -66,29 +63,15 @@ namespace Lair.RunMode
             return ToFormation(wrapped, formation);
         }
 
-        private static List<ERace> Sorted(HashSet<ERace> chosen, IReadOnlyList<ERace> candidates)
+        private static ERace?[] Place(IReadOnlyList<ERace> picks, IReadOnlyList<RunConfig_NestRow> nestMap)
         {
-            List<ERace> sorted = new List<ERace>();
-            if (candidates == null)
-                return sorted;
-            foreach (ERace race in candidates)
+            ERace?[] nests = new ERace?[nestMap != null ? nestMap.Count : 0];
+            for (int i = 0; i < nests.Length; ++i)
             {
-                if (chosen.Contains(race))
+                RunConfig_NestRow row = nestMap[i];
+                if (row != null && row.pickIndex >= 0 && row.pickIndex < picks.Count && row.slot >= 1 && row.slot <= nests.Length)
                 {
-                    sorted.Add(race);
-                }
-            }
-            return sorted;
-        }
-
-        private static ERace?[] Place(List<ERace> sorted, int pickCount, int nestsPerRace)
-        {
-            ERace?[] nests = new ERace?[pickCount * nestsPerRace];
-            for (int k = 0; k < sorted.Count; ++k)
-            {
-                for (int j = 0; j < nestsPerRace; ++j)
-                {
-                    nests[SlotIndex(k, j, pickCount)] = sorted[k];
+                    nests[row.slot - 1] = picks[row.pickIndex];
                 }
             }
             return nests;

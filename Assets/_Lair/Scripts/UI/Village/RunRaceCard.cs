@@ -16,7 +16,9 @@ namespace Lair.UI
         [SerializeField] private CHText _raceNameText;      //# "이그니스"(작은 글씨)
         [SerializeField] private CHText _descText;
         [SerializeField] private CHText _selectedText;      //# "선택됨"
-        [SerializeField] private Image _selectedBorder;     //# 금 테두리 — 선택일 때만 표시
+        [SerializeField] private Image _selectedBorder;     //# 순서 색 테두리 — 선택일 때만 표시
+        [SerializeField] private Image _orderBadge;         //# 순서 번호 배지 배경(순서 색) — 선택일 때만 표시
+        [SerializeField] private CHText _orderBadgeText;    //# "1"·"2"·"3"
 
         private Action _onClick;
 
@@ -26,7 +28,7 @@ namespace Lair.UI
             _button?.OnClick(() => _onClick?.Invoke());
         }
 
-        public void Bind(RunRaceCardData data, Sprite icon, Action onClick)
+        public void Bind(RunRaceCardData data, Sprite icon, Color orderColor, Action onClick)
         {
             if (data == null)
                 return;
@@ -53,10 +55,21 @@ namespace Lair.UI
             {
                 _selectedText.gameObject.SetActive(data.Selected);
                 _selectedText.SetText(data.SelectedText);
+                _selectedText.SetColor(orderColor);
             }
             if (_selectedBorder != null)
             {
                 _selectedBorder.enabled = data.Selected;
+                _selectedBorder.color = orderColor;
+            }
+            if (_orderBadge != null)
+            {
+                _orderBadge.gameObject.SetActive(data.Selected);
+                _orderBadge.color = orderColor;
+            }
+            if (_orderBadgeText != null)
+            {
+                _orderBadgeText.SetText(data.OrderBadgeText);
             }
         }
     }

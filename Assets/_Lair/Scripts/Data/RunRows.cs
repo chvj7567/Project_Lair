@@ -9,8 +9,32 @@ namespace Lair.Data
     public class RunConfigRow
     {
         public int pickCount;          //# 고를 종족 수(3)
-        public int nestsPerRace;       //# 종족당 둥지 수(2) — pickCount x nestsPerRace == 스포너 수
         public int startStageLinear;   //# 런 첫 전투의 선형 스테이지 번호(1 = 1-1)
+    }
+
+    //# RunConfig_Nest.json — RunConfig 의 관계: 고른 순서(pickIndex) -> 둥지 번호(slot). 복합키 pickIndex+slot. 종족당 둥지 수는 pickIndex 별 행 수로 파생.
+    [Serializable]
+    public class RunConfig_NestRow
+    {
+        public int pickIndex;   //# 0..pickCount-1 (고른 순서)
+        public int slot;        //# 둥지 번호 1~6
+    }
+
+    //# HeroArchetype_RunHint.json — HeroArchetype 의 선택적 관계: 런 시작 화면의 강한/약한 조합 힌트. 힌트를 쓴 영웅만 행 존재. PK heroId.
+    [Serializable]
+    public class HeroArchetype_RunHintRow
+    {
+        public string heroId;
+        public int strongKey;   //# Strings_Ko — 강한 조합
+        public int weakKey;     //# Strings_Ko — 약한 조합
+    }
+
+    //# HeroSkill_Desc.json — HeroSkill 의 선택적 관계: 스킬 한두 줄 설명. 설명을 쓴 스킬만 행 존재. PK skillId.
+    [Serializable]
+    public class HeroSkill_DescRow
+    {
+        public string skillId;   //# EHeroSkill 값명
+        public int descKey;      //# Strings_Ko
     }
 
     //# Race_Run.json — Race 의 선택적 관계: 이 종족은 "런 시작 후보". 후보인 종족만 행 존재. PK race.
@@ -70,6 +94,9 @@ namespace Lair.Data
     public class RunDataSet
     {
         public RunConfigRow Config;
+        public RunConfig_NestRow[] Nests;
+        public HeroArchetype_RunHintRow[] Hints;
+        public HeroSkill_DescRow[] SkillDescs;
         public Race_RunRow[] Races;
         public SoulGradeRow[] Grades;
         public SoulSlotRow Slot;

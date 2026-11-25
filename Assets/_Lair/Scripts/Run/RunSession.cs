@@ -15,9 +15,9 @@ namespace Lair.RunMode
         private readonly int[] _nestTiers;
         private readonly List<(ECardId card, int grade)> _picks = new List<(ECardId card, int grade)>();
 
-        public RunSession(IReadOnlyList<ERace> selectedSorted, IReadOnlyList<ERace> nestRace, int startShards, int startStageLinear)
+        public RunSession(IReadOnlyList<ERace> selectedInOrder, IReadOnlyList<ERace> nestRace, int startShards, int startStageLinear)
         {
-            _selected = new List<ERace>(selectedSorted);
+            _selected = new List<ERace>(selectedInOrder);
             _nestRace = new ERace[nestRace.Count];
             for (int i = 0; i < nestRace.Count; ++i)
             {
@@ -35,28 +35,20 @@ namespace Lair.RunMode
         public IReadOnlyList<(ECardId card, int grade)> PassivePicks => _picks;
         public int StageLinear { get; private set; }
 
-        //# 선택한 종족으로 새 런을 만든다. 배정 실패(3종이 아님·후보 밖·중복)면 null.
+        //# 고른 순서 그대로의 종족으로 새 런을 만든다. 배정 실패(3종이 아님·후보 밖·중복)면 null.
         public static RunSession Start(IReadOnlyList<ERace> selected, RunDatabase db)
         {
             if (db == null)
                 return null;
-            ERace?[] nests = RunNestLayout.Assign(selected, db.Races, db.Config.pickCount, db.Config.nestsPerRace);
+            ERace?[] nests = RunNestLayout.Assign(selected, db.Races, db.Config.pickCount, db.NestMap);
             if (nests == null)
                 return null;
-            List<ERace> sorted = new List<ERace>();
-            foreach (ERace race in db.Races)
-            {
-                if (System.Array.IndexOf(nests, (ERace?)race) >= 0)
-                {
-                    sorted.Add(race);
-                }
-            }
             List<ERace> nestRace = new List<ERace>();
             foreach (ERace? nest in nests)
             {
                 nestRace.Add(nest.Value);
             }
-            return new RunSession(sorted, nestRace, db.Slot.startShards, db.Config.startStageLinear);
+            return new RunSession(selected, nestRace, db.Slot.startShards, db.Config.startStageLinear);
         }
 
         public bool TrySpendShards(int amount)

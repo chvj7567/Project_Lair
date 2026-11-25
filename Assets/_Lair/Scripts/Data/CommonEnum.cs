@@ -253,6 +253,10 @@
         SoulSlot_Spin,
         Card_GradeScale,
         Card_SpeciesAll,
+        //# 런 시작 순서 배치·영웅 정보 (run-start-formation-soul-slot §8) — append-only.
+        RunConfig_Nest,
+        HeroArchetype_RunHint,
+        HeroSkill_Desc,
     }
 
     //# 재화 (monster-growth-currencies §1) — 값명 = Currency.currencyId = 아이콘 파일명. Soul=0 이라 기존 ShopItemDef 직렬화 기본값과 호환. append-only.
