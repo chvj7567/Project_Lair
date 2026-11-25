@@ -303,7 +303,11 @@ namespace Lair.Battle
                 CHMUI.Instance.SetRoot(_hudRoot);
             }
             UIBase hudUI = await CHMUI.Instance.ShowUIAsync(EUI.BattleHud,
-                new BattleHudArg { ViewModel = _vm, HudLayout = _hudLayout, Spawners = _spawners, CardIcons = _cardIconById });
+                new BattleHudArg
+                {
+                    ViewModel = _vm, HudLayout = _hudLayout, Spawners = _spawners, CardIcons = _cardIconById,
+                    SpawnerDisplayOrder = _isRun && RunDatabase.Current != null ? RunNestLayout.DisplayOrder(RunDatabase.Current.NestMap) : null,
+                });
             if (this == null)
                 return;
             //# HUD 이후 모든 팝업/배너/토스트는 PopupRoot — await 이후라 다른 UI 가 먼저 뜨지 않는다.

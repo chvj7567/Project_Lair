@@ -19,6 +19,8 @@ namespace Lair.UI
         public IReadOnlyList<Spawner> Spawners;
         //# 상태 아이콘 — ECardId→Sprite 해석 dict. BattleController 가 카드 풀 1회 스캔으로 채워 주입.
         public IReadOnlyDictionary<ECardId, Sprite> CardIcons;
+        //# 스포너 칸 표시 순서(표시 위치 -> 스포너 인덱스). null 이면 기본(인덱스) 순서.
+        public IReadOnlyList<int> SpawnerDisplayOrder;
     }
 
     //# CHMUI 로 띄워지는 HUD. UIArg 통해 ViewModel 주입받아 구독.
@@ -169,7 +171,7 @@ namespace Lair.UI
             //# 스포너 상태 패널 바인딩 (Close 시 자동 해제)
             if (_spawnerStatusPanel != null)
             {
-                _spawnerStatusPanel.Bind(vm, ba.Spawners);
+                _spawnerStatusPanel.Bind(vm, ba.Spawners, ba.SpawnerDisplayOrder);
                 closeDisposable.Add(() => _spawnerStatusPanel.Unbind());
             }
 

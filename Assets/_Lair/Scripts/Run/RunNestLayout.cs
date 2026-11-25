@@ -63,6 +63,41 @@ namespace Lair.RunMode
             return ToFormation(wrapped, formation);
         }
 
+        //# 전투 HUD 스포너 칸 표시 순서 — 표시 위치 -> 스포너 인덱스(둥지 번호 - 1). 고른 순서(pickIndex)별 묶음, 같은 pickIndex 는 nestMap 행 순서. 행이 비었거나 둥지 번호가 범위 밖·중복이면 null(기본 순서).
+        public static int[] DisplayOrder(IReadOnlyList<RunConfig_NestRow> nestMap)
+        {
+            if (nestMap == null || nestMap.Count == 0)
+                return null;
+            List<int> rows = new List<int>();
+            bool[] seen = new bool[nestMap.Count];
+            for (int i = 0; i < nestMap.Count; ++i)
+            {
+                RunConfig_NestRow row = nestMap[i];
+                if (row == null || row.slot < 1 || row.slot > nestMap.Count || seen[row.slot - 1])
+                    return null;
+                seen[row.slot - 1] = true;
+                rows.Add(i);
+            }
+            //# 삽입 정렬(안정) — pickIndex 오름차순, 같으면 원래 행 순서.
+            for (int i = 1; i < rows.Count; ++i)
+            {
+                int key = rows[i];
+                int j = i - 1;
+                while (j >= 0 && nestMap[rows[j]].pickIndex > nestMap[key].pickIndex)
+                {
+                    rows[j + 1] = rows[j];
+                    --j;
+                }
+                rows[j + 1] = key;
+            }
+            int[] order = new int[rows.Count];
+            for (int i = 0; i < order.Length; ++i)
+            {
+                order[i] = nestMap[rows[i]].slot - 1;
+            }
+            return order;
+        }
+
         private static ERace?[] Place(IReadOnlyList<ERace> picks, IReadOnlyList<RunConfig_NestRow> nestMap)
         {
             ERace?[] nests = new ERace?[nestMap != null ? nestMap.Count : 0];

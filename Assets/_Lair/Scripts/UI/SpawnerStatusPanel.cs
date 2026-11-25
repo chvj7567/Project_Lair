@@ -17,13 +17,14 @@ namespace Lair.UI
 
         private readonly List<SpawnerStatusCell> _cells = new();
 
-        public void Bind(BattleViewModel vm, IReadOnlyList<Spawner> spawners)
+        public void Bind(BattleViewModel vm, IReadOnlyList<Spawner> spawners, IReadOnlyList<int> displayOrder = null)
         {
             _vm = vm;
             _spawners = spawners;
             if (vm == null) return;
 
             RebuildAll();
+            ApplyDisplayOrder(displayOrder);
             vm.OnSpawnerSnapshotChanged += HandleSnapshotChanged;
         }
 
@@ -64,6 +65,27 @@ namespace Lair.UI
                 //# 셀 클릭은 봉인 중인 셀만 눌린다(셀 버튼 interactable = IsLocked) — VM 으로 올려 컨트롤러가 팝업 처리.
                 cell.Bind(snap, progress, _vm.RequestSealInfo);
                 _cells.Add(cell);
+            }
+        }
+
+        //# 표시 전용 — _cells 는 스포너 인덱스 기준 그대로 두고 형제 순서만 재배치한다. 순열이 아니면 무시.
+        private void ApplyDisplayOrder(IReadOnlyList<int> displayOrder)
+        {
+            if (displayOrder == null || displayOrder.Count != _cells.Count)
+                return;
+            bool[] seen = new bool[_cells.Count];
+            foreach (int index in displayOrder)
+            {
+                if (index < 0 || index >= seen.Length || seen[index])
+                    return;
+                seen[index] = true;
+            }
+            foreach (int index in displayOrder)
+            {
+                if (_cells[index] != null)
+                {
+                    _cells[index].transform.SetAsLastSibling();
+                }
             }
         }
 

@@ -61,6 +61,28 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(3, Lair.RunMode.RunIdleTexts.BuildWait(id => id.ToString(), -1, -1f, 0, string.Empty).Split('\n').Length);
         }
 
+        private static Lair.Data.RunConfig_NestRow Nest(int pick, int slot) => new Lair.Data.RunConfig_NestRow { pickIndex = pick, slot = slot };
+
+        [Test]
+        public void 스포너_표시_순서는_고른_순서_묶음이고_묶음_안은_행_순서다()
+        {
+            //# 실제 배치: 첫=3·2, 둘째=4·1, 셋째=5·6 → 표시 위치→스포너 인덱스.
+            Lair.Data.RunConfig_NestRow[] map = { Nest(1, 1), Nest(0, 3), Nest(2, 5), Nest(0, 2), Nest(1, 4), Nest(2, 6) };
+            CollectionAssert.AreEqual(new[] { 2, 1, 0, 3, 4, 5 }, Lair.RunMode.RunNestLayout.DisplayOrder(map));
+            //# 같은 pickIndex 안에서는 행 순서(여기선 4 다음 1).
+            Lair.Data.RunConfig_NestRow[] sorted = { Nest(0, 3), Nest(0, 2), Nest(1, 4), Nest(1, 1), Nest(2, 5), Nest(2, 6) };
+            CollectionAssert.AreEqual(new[] { 2, 1, 3, 0, 4, 5 }, Lair.RunMode.RunNestLayout.DisplayOrder(sorted));
+        }
+
+        [Test]
+        public void 스포너_표시_순서는_잘못된_데이터면_null이다()
+        {
+            Assert.IsNull(Lair.RunMode.RunNestLayout.DisplayOrder(null));
+            Assert.IsNull(Lair.RunMode.RunNestLayout.DisplayOrder(new Lair.Data.RunConfig_NestRow[0]));
+            Assert.IsNull(Lair.RunMode.RunNestLayout.DisplayOrder(new[] { Nest(0, 1), Nest(0, 1) }), "둥지 중복");
+            Assert.IsNull(Lair.RunMode.RunNestLayout.DisplayOrder(new[] { Nest(0, 1), Nest(0, 3) }), "범위 밖");
+        }
+
         [Test]
         public void 효과_라벨은_파라미터_키별로_사람이_읽는_문구로_매핑된다()
         {
