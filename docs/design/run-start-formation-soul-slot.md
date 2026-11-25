@@ -7,7 +7,8 @@
 - **목표**: 새 런을 시작할 때 서로 다른 3종을 골라 종족당 둥지 2개(총 6)에 자동 배정하고, 첫 전투의 패시브 카드 선택에서 영혼 조각으로 카드 한 장의 등급을 돌려(1회, 재회전 1회) 효과 강도를 바꿔 획득한다.
 - **검증 가설**: (H1) "3종 선택"이 판마다 다른 빌드(카드 후보 구성)를 만든다. (H2) 영혼 슬롯의 "한 장 지정 → 돌리기 → 재회전/획득" 결정이 카드 선택을 더 재미있게 하되 전투 흐름을 끊지 않는다.
 - **현재 단계 범위 적합성**: **범위 밖(승격 필요)**. CLAUDE.md §8 의 "던전 자유 편성"(슬롯 수 변경 금지·신규 UI 화면 금지·카드 추첨 독립 규칙·동일 몬스터 한 곳)과 "공통 UI 아트"(전투 HUD 구조 변경 금지)와 충돌한다. §9 의 승격 문구 초안이 승인되기 전에는 구현에 착수하지 않는다. 별도 메인 메뉴/세팅 화면 금지는 건드리지 않는다(런 시작은 마을 팝업).
-- **핵심 메커니즘**: 마을 → 런 시작 팝업에서 풋내기 종족 3종 선택(정확히 3) → 종족 목록 순서로 정렬해 1·4 / 2·5 / 3·6번 둥지에 자동 배정 → 출전 종족 + 공용 카드가 그 런의 카드 후보. 패시브 선택은 PC 전투 오른쪽 패널에서 진행하고 영혼 슬롯(조각 3개 시작)은 7등급 룰렛으로 지정한 한 장의 효과 배율을 바꾼다.
+- **개정 (2026-11-25)**: 배치 규칙을 "목록 순서 정렬 1·4/2·5/3·6" 에서 **"선택한 순서대로 첫 종족=위쪽 두 둥지(3·2), 두 번째=가운데(4·1), 세 번째=아래(5·6)"** 로 변경. UI 시안 2안(A/B)·마을 "런 시작" 버튼 재설계는 §3.4~3.6, 시안 `.mockups/run-start-formation-order-ui.html`.
+- **핵심 메커니즘**: 마을 → 런 시작 팝업에서 풋내기 종족 3종 선택(정확히 3) → **고른 순서대로 위·가운데·아래 둥지 쌍**에 자동 배정 → 출전 종족 + 공용 카드가 그 런의 카드 후보. 패시브 선택은 PC 전투 오른쪽 패널에서 진행하고 영혼 슬롯(조각 3개 시작)은 7등급 룰렛으로 지정한 한 장의 효과 배율을 바꾼다.
 
 ## 1. 범위와 후속 작업
 
@@ -45,36 +46,72 @@
 
 ### 3.2 종족 선택(왼쪽)
 
-- 후보는 `Race_Run.json` 행(§7) 을 `order` 오름차순으로 표시. 종족당 카드: 풋내기 몬스터 아이콘(기존 `MonsterIcons/{Name}.png`), 몬스터 이름(풋내기 = `Race_Monster` grade 1 의 표시 이름, 예 "도깨비불"), 종족 이름 작은 글씨(예 "이그니스"), 한 줄 설명(`Race.descKey`).
+- 후보는 `Race_Run.json` 행(§8) 을 `order` 오름차순으로 표시(**`order` 는 이제 목록 표시 순서에만 쓰이며 배치에는 영향 없음**). 종족당 카드: 풋내기 몬스터 아이콘(기존 `MonsterIcons/{Name}.png`), 몬스터 이름(풋내기 = `Race_Monster` grade 1 의 표시 이름, 예 "도깨비불"), 종족 이름 작은 글씨(예 "이그니스"), 한 줄 설명(`Race.descKey`).
 - 2열 목록, 영역 초과 시 세로 스크롤(기존 `CHPoolingScrollView` 패턴, Rule 03 §3). 6종에서는 3행이라 스크롤 없음, 7종은 4행.
-- 카드 누름 = 토글. 선택됨: 금 테두리 + "선택됨" 텍스트. **이미 3종이면 미선택 카드는 눌려도 선택되지 않고**(상한 `RunConfig.pickCount`) 토스트 "3종을 모두 골랐어요. 하나를 해제하세요" 를 1회 표시. 선택 해제는 항상 가능.
+- 카드 누름 = 토글. 선택됨: **선택 순서 색 테두리 + 순서 번호 배지(1·2·3) + "선택됨 · 위쪽/가운데/아래쪽" 텍스트**(색: 1번째 `#f3c08b` · 2번째 `#d4b2f3` · 3번째 `#8fd0c8`, 색만으로 구분하지 않고 번호를 항상 함께 표시).
+- **순서 규칙**: 선택 순서는 `RunStartViewModel.Picks`(고른 순서 리스트)에 보관한다. ① 새로 고르면 리스트 맨 뒤에 붙는다. ② 선택한 카드를 다시 누르면 리스트에서 빠지고 **뒤 순서가 한 칸씩 앞으로 당겨진다**(예: 1·2·3 중 1 해제 → 2→1번째, 3→2번째). ③ 해제했다가 다시 고르면 **맨 뒤**로 들어간다(앞자리 복귀 없음). ④ 순서만 바꾸는 별도 조작(드래그·화살표)은 이번 범위에 없다 — 순서를 바꾸려면 해제 후 원하는 순서로 다시 고른다. **이미 3종이면 미선택 카드는 눌려도 선택되지 않고**(상한 `RunConfig.pickCount`) 토스트 "3종을 모두 골랐어요. 하나를 해제하세요" 를 1회 표시. 선택 해제는 항상 가능.
 - 상단 카운터 `선택 N / 3`(3 = `pickCount`, 문구에 하드코딩 금지).
 
 ### 3.3 둥지 미리보기(오른쪽)
 
 - 실제 전장 상대 위치: 위 줄 `3 · 2`, 가운데 `4 · 영웅 · 1`, 아래 줄 `5 · 6`(= dungeon-formation-free 와 동일 배치). 둥지 타일은 번호 + 배정 몬스터 아이콘/이름, 미배정은 "빈 둥지".
-- 선택이 바뀔 때마다 §4 의 배정 함수 결과로 즉시 갱신. 3종 미만일 때는 지금까지 고른 종을 목록 순서로 정렬해 k=0,1 순서로 §4 규칙대로 놓은 임시 배치를 보여 주고, 나머지 둥지는 "빈 둥지"로 둔다(3종 확정 시의 최종 배치도 같은 함수 — 종을 더 고르면 앞 종의 둥지 번호가 바뀔 수 있다).
-- 하단: "선택한 종족은 둥지 2개씩에 자동 배치돼요" + 3종 미만이면 "N종 더 골라주세요" + [런 시작].
+- 선택이 바뀔 때마다 §4 의 `Preview` 결과로 즉시 갱신. 둥지 타일은 **선택 순서 색 테두리 + "N번째 선택" 문구**를 달고, 세 줄(위/가운데/아래) 뒤에 같은 색의 얕은 띠와 "N번째 · 위쪽 둥지" 라벨을 깐다. 3종 미만이면 고른 만큼만 채우고 나머지는 "빈 둥지". **종을 더 골라도 앞서 고른 종의 둥지는 움직이지 않는다**(해제 시 당겨짐만 예외).
+- 하단: 3종 미만 "N종 더 골라주세요 · 먼저 고른 종족이 위쪽 둥지예요", 3종 "선택한 순서대로 위쪽 · 가운데 · 아래쪽 둥지에 자리 잡아요" + [런 시작].
+
+### 3.4 새 레이아웃 (1136x640 큰 규격, 시안 A/B — 사용자 선택 필요, 추천 A)
+
+공통: 팝업 안쪽 여백 24, 머리줄 56, 하단줄 72, 본문 높이 `640 − 24 − 56 − 12 − 12 − 72 − 24 = 440`. 본문 박스 안쪽 여백 12 → 사용 높이 416. 글자 최소 12(설명·보조), 본문 14~18, 제목 24. 모든 글자·아이콘은 소속 틀의 안쪽 여백(12) 안에 있고, 한 줄 문구는 줄바꿈 없음+말줄임, 설명은 2줄 말줄임으로 틀 밖 출력을 막는다. [런 시작]·[뒤로] 버튼 높이 48(하단줄 72 안, 위아래 여유 12).
+
+| 항목 | A안 · 순서 배지 목록 | B안 · 순서 트레이 |
+|---|---|---|
+| 왼쪽 폭 / 오른쪽 폭 | 600 / 472 (600+16+472 = 1088 = 1136−48) | 640 / 432 (640+16+432 = 1088) |
+| 종족 카드 | 2열×3행, 282×128 (2×282+12 = 576 ≤ 600−24 ; 3×128+2×12 = 408 ≤ 416). 안쪽: 아이콘 72 + 글자열(이름 18·보조 12·설명 12 2줄) = 높이 22+16+32 = 70 ≤ 104 | 3열×2행 세로형, 196×146 (3×196+2×10 = 608 ≤ 640−24 ; 2×146+10 = 302). 아이콘 64+이름 18+보조 12 = 12+64+6+22+6+16 = 126 ≤ 146 |
+| 순서 표시 | 카드 우상단 32 원형 번호 배지 + 선택 색 테두리 | 카드 좌상단 번호 배지 + 하단 **순서 트레이**(3칸, 198×100: "N번째 · 위쪽 둥지" 라벨 12 + 종족 칩 아이콘 40·이름 16). 트레이 칸을 눌러도 해제 |
+| 설명 문구 | 카드에 한 줄 설명 표시(Race.descKey) | 생략(카드 높이 확보) |
+| 장점 | 한 눈에 설명까지 읽고 고름, 구현 단순(기존 카드 + 배지) | 선택 결과(위→아래)가 트레이로 직관적, 카드 큼 |
+| 단점 | 순서 의미를 배지·미리보기로만 전달 | 트레이 추가로 구현 위젯 3개 늘어남, 설명 못 봄 |
+| 권장 | **A(구현 비용·정보량 균형)** | 순서 의미 전달이 더 중요하면 B |
+
+오른쪽 미리보기(두 안 공통, 필드 안쪽 폭 A 448 = 472−24 / B 408 = 432−24, 오른쪽 열 x = 폭−24−150): 필드 높이 400 안에 띠 3개(높이 108, 세로 간격 136 → 2×136+108 = 380 ≤ 400), 둥지 타일 150×76을 띠 안 위에서 20 아래에 배치(20+76 = 96 ≤ 108). 좌우 위치: 위 줄 3(왼)·2(오), 가운데 4(왼)·영웅·1(오), 아래 5(왼)·6(오).
+
+### 3.5 마을 HUD "런 시작" 버튼 새 모양 (1안)
+
+문제: 현행 아이콘·글자가 100×72 틀 밖으로 삐져나옴. 새 규칙: **안전 영역 = 틀 100×72 에서 상하좌우 8 안쪽 = 84×56**, 모든 요소는 안전 영역 안에 배치한다.
+
+| 요소 | 값 | 검산 |
+|---|---|---|
+| 아이콘 | 28×28, 비율 유지(`preserveAspect`) | - |
+| 간격 | 4 | - |
+| 글자 | "런 시작" 14 굵게, 높이 18, 줄바꿈 없음·말줄임, 폭 ≤ 84 | 세로 묶음 28+4+18 = 50 ≤ 56(위아래 여유 각 3). 글자 폭 ≈ 14×3글자+공백 = 46 ≤ 84 |
+| 정렬 | 묶음을 안전 영역 가운데 정렬(세로·가로) | - |
+| 터치 영역 | 100×72 전체(≥ 44) | - |
+| 틀 | 기존 공통 버튼 프레임 재사용(신규 아트 없음, 교체는 스프라이트 참조·RectTransform 값만) | - |
+
+### 3.6 UI 구현 가이드 (ui-layout-engineer 용 요약)
+- 위젯 이름·구조는 기존 `RunStartPopup`/`RunRaceCard`/`RunNestTile` 에 순서 배지 Image+CHText 1쌍, 타일 순서 색 Image 1개, 미리보기 줄 띠 3개를 추가하는 수준(B안은 트레이 3칸 추가). 순서 색은 JSON 이 아닌 팝업의 `[SerializeField] Color[3]` — 3개 고정이라 데이터화 불필요.
+- 모든 CHText 는 `overflowMode = Ellipsis`·`enableWordWrapping = false`(설명만 2줄), 위 표의 크기 이내.
 
 ## 4. 배정 규칙 (핵심 · 단일 순수 함수)
 
-`RunNestLayout.Assign(selectedRaces, candidates, pickCount, nestsPerRace) -> ERace?[6]` — 미리보기와 전투 스포너가 **같은 함수**를 호출한다(Unity 비의존 정적 클래스).
+`RunNestLayout.Assign(picksInOrder, pickCount, nestMap) -> ERace?[6]` 와 `RunNestLayout.Preview(picksInOrder, pickCount, nestMap) -> ERace?[6]` — 미리보기와 전투 스포너가 **같은 로직**을 호출한다(Unity 비의존 정적 클래스). `picksInOrder` 는 **고른 순서 그대로의 리스트**, `nestMap` 은 `RunConfig_Nest` 행(§8). 결과 배열 인덱스 = 둥지 번호−1.
 
-1. 입력 검증: `selectedRaces` 는 서로 다르고 모두 `Race_Run` 에 있으며 개수가 정확히 `pickCount`(3). 위반하면 배정하지 않고 실패(`null`) — 런 시작 버튼이 비활성이므로 정상 흐름에서 발생하지 않으며 방어 가드다.
-2. `selectedRaces` 를 `Race_Run.order` 오름차순 정렬 → `sorted[0..2]`.
-3. 슬롯(1~6) 배정: `slot(k, j) = k + 1 + j × pickCount` (k = 정렬 순번 0~2, j = 0..nestsPerRace−1). 따라서 `sorted[0]`→1·4, `sorted[1]`→2·5, `sorted[2]`→3·6.
+1. `Assign` 입력 검증: `picksInOrder` 는 서로 다르고 모두 `Race_Run` 에 있으며 개수가 정확히 `pickCount`(3). 위반하면 `null` 반환(방어 가드, 정상 흐름에선 버튼이 비활성).
+2. **정렬하지 않는다.** k번째로 고른 종족(k = 0~2)은 `RunConfig_Nest` 에서 `pickIndex == k` 인 모든 행의 둥지에 놓인다.
+3. 초기 데이터: 첫 번째(pickIndex 0) → 둥지 3·2(위 줄), 두 번째(1) → 4·1(가운데 줄), 세 번째(2) → 5·6(아래 줄). 둥지 번호는 미리보기·전장 HUD 번호와 같다(위 줄 3·2, 가운데 4·영웅·1, 아래 5·6).
 4. 각 둥지 몬스터 = 그 종족 `Race_Monster` grade 1(풋내기), 티어 0.
-5. 선택 순서는 입력에 영향을 주지 않는다(정렬이 정규화).
+5. `Preview` 는 `Assign` 과 같지만 개수 < `pickCount` 를 허용한다: 고른 k 개만 위 규칙대로 놓고 나머지 둥지는 `null`(빈 둥지). 길이가 `pickCount` 면 `Assign` 과 결과가 같다(게이트 RS3).
+6. **선택 해제**는 호출부(`RunStartViewModel`)가 리스트에서 항목을 제거하는 것으로 끝난다. 뒤 항목은 리스트 인덱스가 하나씩 줄어 자동으로 앞 순서의 둥지로 이동한다(함수는 순서만 해석).
 
-예시(order: Ignis 1, Lemur 2, Nox 3, Hexia 4, Miar 5, Phantas 6):
+예시(Ignis 도깨비불, Lemur 망령, Nox 사신, Hexia 저주술사, Miar 역병귀, Phantas 환령):
 
-| 고른 순서 | 정렬 결과 | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|---|
-| 사신 → 역병귀 → 도깨비불 | 도깨비불(1) · 사신(3) · 역병귀(5) | 도깨비불 | 사신 | 역병귀 | 도깨비불 | 사신 | 역병귀 |
-| 역병귀 → 도깨비불 → 사신 | 동일 | 동일 | 동일 | 동일 | 동일 | 동일 | 동일 |
-| 환령 · 망령 · 저주술사 | 망령(2) · 저주술사(4) · 환령(6) | 망령 | 저주술사 | 환령 | 망령 | 저주술사 | 환령 |
+| 고른 순서(1→2→3) | 위(3·2) | 가운데(4·1) | 아래(5·6) | 둥지 1~6 |
+|---|---|---|---|---|
+| 사신 → 역병귀 → 도깨비불 | 사신 | 역병귀 | 도깨비불 | 1 역병귀 · 2 사신 · 3 사신 · 4 역병귀 · 5 도깨비불 · 6 도깨비불 |
+| 역병귀 → 도깨비불 → 사신 | 역병귀 | 도깨비불 | 사신 | 1 도깨비불 · 2 역병귀 · 3 역병귀 · 4 도깨비불 · 5 사신 · 6 사신 |
+| 사신 → 역병귀 → 도깨비불 에서 사신 해제 | 역병귀 | 도깨비불 | (빈) | 1 도깨비불 · 2 역병귀 · 3 역병귀 · 4 도깨비불 · 5·6 빈 둥지 |
+| 위에서 사신 다시 선택 | 역병귀 | 도깨비불 | 사신 | 사신이 맨 뒤(3번째) |
 
-**N 일반화**: `Race_Run` 행이 7개여도 `pickCount` 는 3 이고 슬롯 수(6)는 `pickCount × nestsPerRace` 로 고정이므로 "정확히 3종" 이 유지된다. 로드 검증: `pickCount × nestsPerRace == 씬 스포너 수(6)`, `Race_Run` 행 수 ≥ `pickCount`. 새 종족 추가 작업(콘텐츠 측): `ERace` 값 append(정수 직렬화) + `Race`·`Race_Monster`(grade 1~5)·`Race_Run` 행 + 몬스터 프리팹/아이콘. 그 외 코드 변경 없이 목록에 나타나야 한다(게이트 RS1).
+**N 일반화**: `Race_Run` 행이 7개여도 `pickCount` 는 3 이고 둥지 수는 `RunConfig_Nest` 행 수(6)로 고정이라 "정확히 3종" 이 유지된다. 로드 검증: `RunConfig_Nest` 의 `pickIndex` 는 0..pickCount−1 을 모두 포함하고 pickIndex 별 행 수가 같으며(= 종족당 둥지 수 2), `slot` 은 1~6 을 정확히 한 번씩 덮고 총 6행 == 씬 스포너 수(6), `Race_Run` 행 수 ≥ `pickCount`. 새 종족 추가 작업(콘텐츠 측): `ERace` 값 append(정수 직렬화) + `Race`·`Race_Monster`(grade 1~5)·`Race_Run` 행 + 몬스터 프리팹/아이콘. 그 외 코드 변경 없이 목록에 나타나야 한다(게이트 RS1).
 
 주의: 기존 `FormationDatabase.LoadRaces` 는 모든 `ERace` 값에 `Race` 행을, `LoadSlots` 는 6슬롯=6종 1:1 을 요구한다. 7종을 추가하면 `FormationSlot` 불변식(6슬롯이 6종 정확히 1회)과 충돌하므로 **`FormationSlot` 검증을 "모든 슬롯 종이 Race 에 있고 중복 없음"으로 완화**해야 한다(챕터 모드 기본 편성은 6종만 사용, 7번째 종은 기본 슬롯에 없음). → 구현 요청사항 §10.
 
@@ -84,7 +121,7 @@
 
 | 필드 | 형식 | 의미 |
 |---|---|---|
-| `SelectedRaces` | `ERace[3]` | 정렬된 출전 종족 |
+| `SelectedRaces` | `ERace[3]` | 출전 종족, **고른 순서 그대로**(정렬 안 함) |
 | `NestRace` | `ERace[6]` | `Assign` 결과(슬롯 1~6) |
 | `NestTiers` | `int[6]` | 둥지별 강화 티어. 이번 범위는 전부 0 |
 | `SoulShards` | int | 남은 영혼 조각(시작 `SoulSlot.startShards` = 3) |
@@ -200,9 +237,10 @@ Run 모드에서는 모달 `CardSelectionPopup` 대신 `RunCardPanel` 을 쓴다
 ```
 Race (기존, 핵심 엔티티: 종족)
  ├─ Race_Monster  (기존 관계: race+grade → monster, 복합키)
- └─ Race_Run      (신규 선택적 관계: 이 종족은 "런 시작 후보" — 후보인 종족만 행 존재)
+ └─ Race_Run      (신규 선택적 관계: 이 종족은 "런 시작 후보" — 후보인 종족만 행 존재, order = 목록 표시 순서 전용)
 
 RunConfig (신규 단일 객체, 핵심 엔티티: 런 시작 전역 규칙)
+ └─ RunConfig_Nest    (신규 관계: 고른 순서(pickIndex) → 둥지 번호(slot), 복합키 pickIndex+slot)
 
 Card (기존, 핵심 엔티티: 카드)
  ├─ Card_Param        (기존 관계: cardId+paramKey → value)
@@ -222,8 +260,9 @@ SoulSlot (신규 단일 객체, 핵심 엔티티: 영혼 슬롯 전역 규칙)
 
 | JSON (= `EData` 값명) | Row 클래스 | 키 | 필드 |
 |---|---|---|---|
-| `RunConfig.json` (단일 객체) | `RunConfigRow` | - | `pickCount`(3), `nestsPerRace`(2), `startStageLinear`(1, 필수 1:1 → Stage) |
-| `Race_Run.json` | `Race_RunRow` | `race` | `race`(ERace 값명, FK Race), `order`(int, 유일, 오름차순 정렬 기준) |
+| `RunConfig.json` (단일 객체) | `RunConfigRow` | - | `pickCount`(3), `startStageLinear`(1, 필수 1:1 → Stage). **`nestsPerRace` 는 삭제**(종족당 둥지 수는 `RunConfig_Nest` 의 pickIndex 별 행 수로 파생) |
+| `RunConfig_Nest.json` | `RunConfig_NestRow` | `pickIndex`+`slot` | `pickIndex`(0..pickCount−1, 고른 순서), `slot`(둥지 번호 1~6) |
+| `Race_Run.json` | `Race_RunRow` | `race` | `race`(ERace 값명, FK Race), `order`(int, 유일, **종족 목록 표시 순서에만 사용 — 배치 무관**) |
 | `SoulGrade.json` | `SoulGradeRow` | `grade` | `grade`(1~7), `nameKey`(Strings_Ko), `weight`(int), `effectMul`(float), `colorHex`(string `#rrggbb`) |
 | `SoulSlot.json` (단일 객체) | `SoulSlotRow` | - | `startShards`(3), `neutralGrade`(4, FK SoulGrade), `reelSeconds`(float, 릴 연출 길이 기본 1.2) |
 | `SoulSlot_Spin.json` | `SoulSlot_SpinRow` | `spinIndex` | `spinIndex`(1,2), `cost`(1,2) |
@@ -232,7 +271,8 @@ SoulSlot (신규 단일 객체, 핵심 엔티티: 영혼 슬롯 전역 규칙)
 
 초기 행:
 
-- `RunConfig`: `{"pickCount":3,"nestsPerRace":2,"startStageLinear":1}`
+- `RunConfig`: `{"pickCount":3,"startStageLinear":1}`
+- `RunConfig_Nest`: `{0,3}` `{0,2}` `{1,4}` `{1,1}` `{2,5}` `{2,6}` (순서 = 첫째 위 줄 3·2, 둘째 가운데 4·1, 셋째 아래 5·6)
 - `Race_Run`: Ignis 1, Lemur 2, Nox 3, Hexia 4, Miar 5, Phantas 6 (= 현 `Race.json` 순서)
 - `SoulSlot`: `{"startShards":3,"neutralGrade":4,"reelSeconds":1.2}`
 - `SoulSlot_Spin`: `{1,1}`, `{2,2}`
@@ -240,7 +280,7 @@ SoulSlot (신규 단일 객체, 핵심 엔티티: 영혼 슬롯 전역 규칙)
 - `Card_SpeciesAll`: ReplaceWispsToWraith×Wisp·Wraith, ReplaceReapersToHex×Reaper·Hex (4행, `Card_Species` 에서 이동)
 - `Card_GradeScale`: §7.2 의 11행
 
-검증(로더, 위반 시 한꺼번에 예외, 기존 `ChapterDataException` 패턴): 가중치 합 100, grade 1~7 모두 존재, `neutralGrade` 의 effectMul = 1.0, `SoulSlot_Spin.spinIndex` 가 1..n 연속, `Race_Run.race` ∈ Race 및 `order` 중복 없음 및 행 수 ≥ `pickCount`, `pickCount × nestsPerRace == 6`, `Card_GradeScale` FK(Card, Card_Param), `Card_SpeciesAll` FK(Card, Race_Monster).
+검증(로더, 위반 시 한꺼번에 예외, 기존 `ChapterDataException` 패턴): 가중치 합 100, grade 1~7 모두 존재, `neutralGrade` 의 effectMul = 1.0, `SoulSlot_Spin.spinIndex` 가 1..n 연속, `Race_Run.race` ∈ Race 및 `order` 중복 없음 및 행 수 ≥ `pickCount`, `RunConfig_Nest` 규칙(§4 N 일반화: 6행, slot 1~6 각 1회, pickIndex 0..pickCount−1 별 동수), `Card_GradeScale` FK(Card, Card_Param), `Card_SpeciesAll` FK(Card, Race_Monster).
 
 Strings_Ko 신규 id(기존 최대 id 다음부터 부여): 등급 7개 이름, 화면 문구(§13).
 
@@ -277,16 +317,16 @@ Strings_Ko 신규 id(기존 최대 id 다음부터 부여): 등급 7개 이름, 
 
 ### 9.3 CLAUDE.md §8 승격 문구 초안 (CLAUDE.md 는 수정하지 않음 — 승인 후 메인이 반영)
 
-> - **런 시작 종족 편성·영혼 슬롯 허용 (2026-11-24 v0.3 승격, 사용자 승인 후) - 단 새 "런" 모드의 첫 전투(1판)에 한정** - 마을 HUD 의 "런 시작" 버튼이 여는 `RunStartPopup`(마을 팝업)에서 풋내기 종족 후보 N종(종족 데이터에서 읽음, 현재 6종) 중 서로 다른 정확히 3종을 고르면, 종족 목록 순서로 정렬해 1·4 / 2·5 / 3·6번 둥지에 자동 배정한다(선택 순서 무관, 같은 종은 2둥지, 슬롯 수 6 불변, 모두 풋내기·기본 티어). 이 모드(`EBattleMode.Run`)에서만 **같은 몬스터가 두 둥지에 놓일 수 있고, 카드 후보가 출전 종족+공용 카드로 제한되며**(기존 "편성은 카드 추첨에 영향 없음" 규칙의 Run 한정 예외), 메타 성장(상점 강화·각성·숙련·특성·승급·유물)은 적용하지 않고 결과(소울·XP·재화·유물·최단 기록·랭킹·도전과제·도감·저장)는 쓰지 않는다. Run 전투의 전투 HUD 는 PC 가로 레이아웃(왼쪽 전장, 오른쪽 위 영혼 슬롯, 오른쪽 아래 카드 선택 영역 `RunCardPanel`)을 쓰고 패시브 카드 선택에 영혼 슬롯(조각 3개 시작, 7등급 단일 카드 룰렛, 재회전 1회)을 제공한다. 허용 범위는 ① JSON(`RunConfig`·`Race_Run`·`SoulGrade`·`SoulSlot`·`SoulSlot_Spin`·`Card_GradeScale`·`Card_SpeciesAll`) ② 메모리 전용 `RunSession`(**`MetaProfile` 변경·클라우드 동기 없음**) ③ `RunStartPopup`·`RunCardPanel` 신규 UI 와 마을 HUD 버튼 1개, Run 결과창 변형 ④ `FormationSlot` 검증 완화. **스테이지 연속 진행·랜덤 상점·둥지별 티어 구매·영혼 조각 수급·유물·보상/기록 반영·기존 챕터/탑/데일리 흐름 대체, 신규 몬스터, 신규 스테이지 규칙, ★ 목표는 계속 금지.** 별도 메인 메뉴/세팅 화면 금지는 유지. 세부는 `docs/design/run-start-formation-soul-slot.md`.
+> - **런 시작 종족 편성·영혼 슬롯 허용 (2026-11-24 v0.3 승격, 사용자 승인 후) - 단 새 "런" 모드의 첫 전투(1판)에 한정** - 마을 HUD 의 "런 시작" 버튼이 여는 `RunStartPopup`(마을 팝업)에서 풋내기 종족 후보 N종(종족 데이터에서 읽음, 현재 6종) 중 서로 다른 정확히 3종을 고르면, **고른 순서대로** 첫 번째는 위쪽 두 둥지(3·2), 두 번째는 가운데 두 둥지(4·1), 세 번째는 아래 두 둥지(5·6)에 자동 배정한다(선택 해제 시 뒤 순서가 앞으로 당겨짐, 같은 종은 2둥지, 슬롯 수 6 불변, 모두 풋내기·기본 티어). 이 모드(`EBattleMode.Run`)에서만 **같은 몬스터가 두 둥지에 놓일 수 있고, 카드 후보가 출전 종족+공용 카드로 제한되며**(기존 "편성은 카드 추첨에 영향 없음" 규칙의 Run 한정 예외), 메타 성장(상점 강화·각성·숙련·특성·승급·유물)은 적용하지 않고 결과(소울·XP·재화·유물·최단 기록·랭킹·도전과제·도감·저장)는 쓰지 않는다. Run 전투의 전투 HUD 는 PC 가로 레이아웃(왼쪽 전장, 오른쪽 위 영혼 슬롯, 오른쪽 아래 카드 선택 영역 `RunCardPanel`)을 쓰고 패시브 카드 선택에 영혼 슬롯(조각 3개 시작, 7등급 단일 카드 룰렛, 재회전 1회)을 제공한다. 허용 범위는 ① JSON(`RunConfig`·`RunConfig_Nest`·`Race_Run`·`SoulGrade`·`SoulSlot`·`SoulSlot_Spin`·`Card_GradeScale`·`Card_SpeciesAll`) ② 메모리 전용 `RunSession`(**`MetaProfile` 변경·클라우드 동기 없음**) ③ `RunStartPopup`·`RunCardPanel` 신규 UI 와 마을 HUD 버튼 1개, Run 결과창 변형 ④ `FormationSlot` 검증 완화. **스테이지 연속 진행·랜덤 상점·둥지별 티어 구매·영혼 조각 수급·유물·보상/기록 반영·기존 챕터/탑/데일리 흐름 대체, 신규 몬스터, 신규 스테이지 규칙, ★ 목표는 계속 금지.** 별도 메인 메뉴/세팅 화면 금지는 유지. 세부는 `docs/design/run-start-formation-soul-slot.md`.
 
 ## 10. 구현 요청사항 (gameplay-programmer)
 
 - **Enum**
-  - `CommonEnum.cs`: `EBattleMode.Run` append(맨 끝), `EUI` 에 `RunStartPopup`·`RunCardPanel` append, `EData` 에 `RunConfig`·`Race_Run`·`SoulGrade`·`SoulSlot`·`SoulSlot_Spin`·`Card_GradeScale`·`Card_SpeciesAll` append(값명 = JSON 파일명), `ECardGradeScaleMode { Delta, Linear }` 신규. `ERace` 는 7종 추가 시에만 append.
+  - `CommonEnum.cs`: `EBattleMode.Run` append(맨 끝), `EUI` 에 `RunStartPopup`·`RunCardPanel` append, `EData` 에 `RunConfig`·`RunConfig_Nest`·`Race_Run`·`SoulGrade`·`SoulSlot`·`SoulSlot_Spin`·`Card_GradeScale`·`Card_SpeciesAll` append(값명 = JSON 파일명), `ECardGradeScaleMode { Delta, Linear }` 신규. `ERace` 는 7종 추가 시에만 append.
 - **Interface** (`CommonInterface.cs`): `IRunSession`(읽기: SelectedRaces·NestRace·NestTiers·SoulShards·PassivePicks·StageLinear, 쓰기: `TrySpendShards(int)`·`RecordPick(ECardId, int)`·`AdvanceStage()`), `ISoulRandom`(`int NextPercent()` 0~99), `ISoulSlotService`(Targeted/Spin/Commit 상태·입력 가드 노출, View 는 이것만 바라봄).
-- **순수 로직(Unity 비의존, EditMode 테스트 대상)**: `RunNestLayout.Assign`, `RunCardRules.IsCandidate`, `SoulGradeRules`(가중 추첨·`ScaleParam(mode, v, effectMul)`), `SoulSlotService`(상태 머신).
+- **순수 로직(Unity 비의존, EditMode 테스트 대상)**: `RunNestLayout.Assign`·`RunNestLayout.Preview`(§4, 입력 = 고른 순서 리스트, 정렬 금지), `RunStartViewModel.Picks`(추가=뒤에 붙임, 해제=제거 후 당김, 재선택=맨 뒤), `RunCardRules.IsCandidate`, `SoulGradeRules`(가중 추첨·`ScaleParam(mode, v, effectMul)`), `SoulSlotService`(상태 머신).
 - **기존 코드 연결점**: `BattleController` — Run 일 때 ① `_formation` 을 `RunSession` 으로 대체(`ApplyFormation` 재사용) ② `ApplyMetaBonuses`/`ApplyRelicBonuses` 스킵 ③ `CardDeck.Draw` 제외 조건에 `RunCardRules` 추가(`IsCardExcluded` 확장) ④ `CardSelectionPopup` 대신 `RunCardPanel` ⑤ 획득 카드의 등급 스케일을 적용한 `CardParams` 로 효과 생성(`CardData.CreateEffect` 에 스케일된 파라미터 전달 경로) ⑥ 도감 픽 기록·결과 정산·기록 쓰기 스킵. `BattleSpec.Resolve`·`ResultPopup` 에 Run 분기. `FormationDatabase.LoadSlots` 검증 완화.
-- **에셋 키**: 프리팹 `RunStartPopup.prefab`, `RunCardPanel.prefab`(+ 셀 프리팹 `RunRaceCard.prefab`, `RunNestTile.prefab`)을 `Assets/_Lair/Art/UI/` 에 Addressable 로. 이름 = Enum 값명(`RunStartPopup`, `RunCardPanel`). 둥지·종족 아이콘은 기존 `Art/Sprites/MonsterIcons/` 재사용(신규 아트 없음). 목업 승인 후 ui-layout-engineer 가 배선.
+- **에셋 키**: 프리팹 `RunStartPopup.prefab`, `RunCardPanel.prefab`(+ 셀 프리팹 `RunRaceCard.prefab`, `RunNestTile.prefab`; 순서 배지·순서 색·마을 버튼 치수는 §3.4~3.6, 신규 아트 없음)을 `Assets/_Lair/Art/UI/` 에 Addressable 로. 이름 = Enum 값명(`RunStartPopup`, `RunCardPanel`). 둥지·종족 아이콘은 기존 `Art/Sprites/MonsterIcons/` 재사용(신규 아트 없음). 목업 승인 후 ui-layout-engineer 가 배선.
 - **SO 스키마**: 신규 SO 없음(수치 전부 JSON).
 - **Strings_Ko 신규**: 아래 §13 문구 표.
 
@@ -300,6 +340,9 @@ Strings_Ko 신규 id(기존 최대 id 다음부터 부여): 등급 7개 이름, 
 6. 등급 영향 없는 카드(`SpawnX` 등)를 룰렛 대상에서 막기(권장) vs 허용하고 "효과 없음" 표기.
 7. 두 종 조합 카드(`Replace*`)는 all-of(권장, 요구사항) — `Berserk` 등 일반 종 카드는 any-of 유지.
 8. 화면 라벨 "종족"(요구사항, 권장) vs 기존 문서의 "몬스터" 표기.
+9. 종족 선택 화면: A안 순서 배지 목록(권장) vs B안 순서 트레이(§3.4).
+10. 순서 변경 방식: 해제 후 재선택(권장, 이번 범위) vs 드래그·화살표 재정렬(후속).
+11. 마을 "런 시작" 버튼 새 모양(§3.5) 승인 여부.
 
 ## 12. 위험·검증 필요
 
@@ -316,8 +359,9 @@ Strings_Ko 신규 id(기존 최대 id 다음부터 부여): 등급 7개 이름, 
 | 카운터 | 선택 {0} / {1} |
 | 선택 표시 | 선택됨 |
 | 상한 토스트 | 3종을 모두 골랐어요. 하나를 해제하세요 |
-| 안내 | 선택한 종족은 둥지 2개씩에 자동 배치돼요 |
-| 부족 안내 | {0}종 더 골라주세요 |
+| 안내 | 선택한 순서대로 위쪽 · 가운데 · 아래쪽 둥지에 자리 잡아요 |
+| 부족 안내 | {0}종 더 골라주세요 · 먼저 고른 종족이 위쪽 둥지예요 |
+| 순서 라벨 | {0}번째 · 위쪽 둥지 / 가운데 둥지 / 아래쪽 둥지 · 선택됨 · 위쪽/가운데/아래쪽 · {0}번째 선택 |
 | 빈 둥지 | 빈 둥지 |
 | 버튼 | 런 시작 / 돌리기 · 조각 {0}개 / 한 번 더 · 조각 {0}개 / 룰렛 대상 / 획득 |
 | 조각 부족 | 조각 {0}개 필요 · 보유 {1} |
@@ -329,8 +373,9 @@ Strings_Ko 신규 id(기존 최대 id 다음부터 부여): 등급 7개 이름, 
 | ID | 항목 | 통과 기준 |
 |---|---|---|
 | RS1 | 후보 7종에서도 정확히 3종 | `Race_Run` 7행 데이터로 선택 로직: 3종 선택 후 4번째는 거부, 해제 후 교체 가능, 런 시작은 정확히 3일 때만 활성. 목록에 7번째 종 표시(코드 변경 0) |
-| RS2 | 선택 순서 무관 동일 배치 | 6C3=20조합 × 6순열(3!)에서 `Assign` 결과가 모두 동일 |
-| RS3 | 미리보기 = 실제 스포너 | 20조합에 대해 미리보기 모델 6칸 == 전투 `Spawner[i].CurrentType`(기준 몬스터 일치) |
+| RS2 | 선택 순서 반영 배치 | 6P3 = 120 순서열 전부에서 `Assign` 결과 규칙 일치(k번째 → `RunConfig_Nest` pickIndex k 의 둥지), 같은 3종 6순열은 서로 다른 6가지 배치(둥지 3·2 의 종이 첫 선택 종), 같은 순서열 재호출은 항상 동일 |
+| RS3 | 미리보기 = 실제 스포너 | 120 순서열에 대해 `Preview`(길이 3) == `Assign` == 전투 `Spawner[i].CurrentType`(기준 몬스터 일치). 길이 1·2 의 `Preview` 는 고른 종만 해당 둥지에 놓고 나머지 빈 둥지 |
+| RS3b | 해제·재선택 순서 | [A,B,C] 에서 A 해제 → [B,C](B 가 위 둥지 3·2 로 이동), 다시 A 선택 → [B,C,A](A 가 아래 5·6). 4번째 선택 거부 후 리스트 불변. 번호 배지 값 == 리스트 인덱스+1 |
 | RS4 | 풋내기·기본 티어 | 6둥지 모두 grade 1, `NestTiers` 전부 0, 메타 승급·강화 보유 프로필에서도 동일 |
 | RS5 | 카드 후보 충분성 | 20조합 × 패시브 9·액티브 5 제시에서 3장 미만 제시 비율 기록(통과 기준: 0%, 위반 시 기획 보강 보고). `Replace*` 는 쌍 보유 조합에서만 등장 |
 | RS6 | 룰렛 대상 가능 카드 | 조합별 패시브 후보 중 등급 영향 있는 카드 비율 ≥ 40%(미달 시 보고) |
@@ -342,10 +387,17 @@ Strings_Ko 신규 id(기존 최대 id 다음부터 부여): 등급 7개 이름, 
 | RS12 | 등급별 효과 단조 | 11개 `Card_GradeScale` 행 × 7등급에서 표시 수치가 등급 순서와 어긋나지 않음, 결과 > 0 |
 | RS13 | 확률 분포 | 시드 고정 100,000회 추첨의 등급별 빈도가 §7.1 ±1.5%p |
 | RS14 | 종족 효과 두 둥지 적용 | 사신 효과 카드 획득 후 사신 두 둥지 몬스터 모두 변화, 다른 종 불변 |
-| RS15 | 인계 계약 | `RunSession.AdvanceStage()` 후 조각·패시브·둥지 배정·티어 보존 |
+| RS15 | 인계 계약 | `RunSession.AdvanceStage()` 후 조각·패시브·둥지 배정·티어와 **`SelectedRaces` 의 선택 순서(정렬되지 않은 원본 순서)** 보존 |
 | RS16 | 비오염 | Run 전투 종료 후 `MetaProfile`(ClearedStage·기록·재화·편성·픽 기록) 변경 0, 클라우드 쓰기 0 |
 | RS17 | 기존 모드 회귀 | 챕터/탑/데일리 카드 추첨 후보가 종 필터 없이 기존과 동일, 편성 팝업 동작 불변 |
 | RS18 | PC 레이아웃 시각 | 1280×720·1920×1080 캡처에서 전장 영웅·스포너 6칸이 왼쪽 영역 안에 전부 보이고 오른쪽 패널과 겹치지 않음(ui-visual-reviewer) |
+
+## 14b. 신규 검증 게이트 (UI)
+
+| ID | 항목 | 통과 기준 |
+|---|---|---|
+| RS19 | 런 시작 팝업 레이아웃 | 1136×640 캡처에서 종족 카드·순서 배지·미리보기 타일·버튼의 글자·아이콘이 소속 틀 밖으로 나오지 않음, 최소 글자 12 (ui-visual-reviewer) |
+| RS20 | 마을 "런 시작" 버튼 | 100×72 에서 아이콘 28·글자 14 가 안전 영역 84×56 안에 들어가고 잘림·삐져나옴 0 (ui-visual-reviewer, 1280×720·1920×1080) |
 
 ## 15. Self-Review
 
