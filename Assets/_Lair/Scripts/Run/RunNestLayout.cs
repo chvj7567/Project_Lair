@@ -98,6 +98,20 @@ namespace Lair.RunMode
             return order;
         }
 
+        //# 사용자에게 보이는 둥지 번호(1~6, 읽기 순서) — 스포너 인덱스가 displayOrder 에서 놓인 위치 + 1. displayOrder 가 없거나 못 찾으면 인덱스 + 1.
+        public static int DisplayNumber(int spawnerIndex, IReadOnlyList<int> displayOrder)
+        {
+            if (displayOrder != null)
+            {
+                for (int i = 0; i < displayOrder.Count; ++i)
+                {
+                    if (displayOrder[i] == spawnerIndex)
+                        return i + 1;
+                }
+            }
+            return spawnerIndex + 1;
+        }
+
         private static ERace?[] Place(IReadOnlyList<ERace> picks, IReadOnlyList<RunConfig_NestRow> nestMap)
         {
             ERace?[] nests = new ERace?[nestMap != null ? nestMap.Count : 0];

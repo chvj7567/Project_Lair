@@ -75,6 +75,19 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
+        public void 표시_번호는_표시_순서에서_놓인_위치_더하기_1이다()
+        {
+            int[] order = { 2, 1, 3, 0, 4, 5 };
+            int[] expected = { 4, 2, 1, 3, 5, 6 };
+            for (int i = 0; i < 6; ++i)
+            {
+                Assert.AreEqual(expected[i], Lair.RunMode.RunNestLayout.DisplayNumber(i, order));
+            }
+            Assert.AreEqual(3, Lair.RunMode.RunNestLayout.DisplayNumber(2, null), "순서 없으면 인덱스+1");
+            Assert.AreEqual(10, Lair.RunMode.RunNestLayout.DisplayNumber(9, order), "못 찾으면 인덱스+1");
+        }
+
+        [Test]
         public void 스포너_표시_순서는_잘못된_데이터면_null이다()
         {
             Assert.IsNull(Lair.RunMode.RunNestLayout.DisplayOrder(null));

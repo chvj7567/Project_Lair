@@ -59,7 +59,7 @@ namespace Lair.Tests.EditMode
             {
                 RunNestData nest = _vm.GetNest(i);
                 Assert.IsTrue(nest.IsEmpty, "둥지 " + (i + 1));
-                Assert.AreEqual(i + 1, nest.Number);
+                Assert.AreEqual(new[] { 4, 2, 1, 3, 5, 6 }[i], nest.Number, "표시 번호는 읽기 순서(인덱스→번호)");
                 Assert.AreEqual(-1, nest.PickIndex);
                 Assert.IsEmpty(nest.OrderText);
                 Assert.AreEqual(_vm.EmptyNestText, nest.NameText);

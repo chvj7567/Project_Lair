@@ -160,19 +160,20 @@ namespace Lair.Village
         public RunNestData GetNest(int index)
         {
             ERace?[] nests = RunNestLayout.Preview(_selected, _db.Races, PickCount, _db.NestMap);
+            int[] displayOrder = RunNestLayout.DisplayOrder(_db.NestMap);   //# 표시 번호만 읽기 순서로 — 내부 둥지 번호·배치는 그대로
             if (index < 0 || index >= nests.Length || nests[index].HasValue == false)
             {
-                return new RunNestData { Number = index + 1, IsEmpty = true, NameText = EmptyNestText, PickIndex = -1, OrderText = string.Empty };
+                return new RunNestData { Number = RunNestLayout.DisplayNumber(index, displayOrder), IsEmpty = true, NameText = EmptyNestText, PickIndex = -1, OrderText = string.Empty };
             }
             IReadOnlyList<EMonster> members = _formation.MonstersOf(nests[index].Value);
             if (members.Count == 0)
             {
-                return new RunNestData { Number = index + 1, IsEmpty = true, NameText = EmptyNestText, PickIndex = -1, OrderText = string.Empty };
+                return new RunNestData { Number = RunNestLayout.DisplayNumber(index, displayOrder), IsEmpty = true, NameText = EmptyNestText, PickIndex = -1, OrderText = string.Empty };
             }
             int pickIndex = _selected.IndexOf(nests[index].Value);
             return new RunNestData
             {
-                Number = index + 1,
+                Number = RunNestLayout.DisplayNumber(index, displayOrder),
                 IsEmpty = false,
                 Monster = members[0],
                 NameText = SpeciesVisual.SpeciesName(members[0]),
