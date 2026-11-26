@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>런 전투 화면 - 시안 맞춤 가이드</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0c14;color:#efe6d8;font:15px/1.6 "Malgun Gothic",sans-serif;padding:16px;overflow-wrap:anywhere}
+main{max-width:1280px;margin:0 auto}
+h1{font-size:22px;color:#f3c76a;margin:0 0 4px}
+h2{font-size:17px;color:#f3c76a;margin:28px 0 8px}
+p{margin:6px 0}.muted{color:#a89fb8;font-size:13px}
+.pair{display:flex;flex-wrap:wrap;gap:12px}
+.pair>figure{flex:1 1 420px;margin:0;min-width:0}
+figure img,svg.screen{display:block;width:100%;height:auto;border:1px solid #3b3450}
+figcaption{font-size:13px;color:#a89fb8;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.box{background:#191726;border:1px solid #4a3d62;border-radius:8px;padding:10px 12px}
+.box b{color:#f3c76a}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+th,td{border:1px solid #3b3450;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#201c30;color:#f3c76a}
+.ask{background:#2a1f10;border:2px solid #f3c76a;border-radius:10px;padding:12px 16px;margin-top:28px}
+.ask h2{margin-top:0}.ask li{margin:8px 0}.ask em{font-style:normal;color:#9fe09a;font-weight:bold}
+svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
+</style>
+</head>
+<body>
+<main>
+<h1>런 전투 화면, 시안처럼</h1>
+<p>왼쪽은 싸움터, 오른쪽은 영혼 슬롯과 카드 3장. 긴 안내 글을 덜고 버튼과 틀만으로 알 수 있게 바꿔요. 챕터·데일리·탑 화면은 그대로예요.</p>
+
+<!-- 공용 정의: 두 화면이 함께 쓰는 전장·상단 바·하단 칸·패널 틀 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<clipPath id="field"><rect width="794" height="720"/></clipPath>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#b57d22"/></linearGradient>
+<g id="base">
+  <rect width="1280" height="720" fill="#10121d"/>
+  <g clip-path="url(#field)">
+    <image href="../../Assets/_Lair/Art/Sprites/Backdrop2D/Battle_Backdrop.png" x="-133.4" y="125.5" width="1060.7" height="469" preserveAspectRatio="none"/>
+    <g fill="none" stroke="#5b6a90" stroke-dasharray="6 6"><rect x="2" y="54" width="790" height="70"/><rect x="2" y="596" width="790" height="27"/></g>
+    <text x="397" y="96" text-anchor="middle" font-size="14" style="fill:#8f9cc0">새로 이어 그릴 벽 (지금은 검은 띠)</text>
+    <text x="397" y="615" text-anchor="middle" font-size="12" style="fill:#8f9cc0">새로 이어 그릴 바닥</text>
+    <image href="../../Assets/_Lair/Art/Sprites/HeroIcons/Knight.png" x="357" y="316" width="80" height="90"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="232" y="202" width="50" height="50"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="512" y="202" width="50" height="50"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="14" y="342" width="50" height="50"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="730" y="342" width="50" height="50"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="232" y="484" width="50" height="50"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="512" y="484" width="50" height="50"/>
+  </g>
+  <!-- 상단 바 -->
+  <g fill="#171827" stroke="#b08a45" stroke-width="2">
+    <rect x="4" y="4" width="782" height="47" rx="4"/>
+    <rect x="10" y="11" width="32" height="32" rx="4"/>
+    <rect x="46" y="10" width="34" height="34" rx="4"/>
+    <rect x="212" y="18" width="334" height="19" rx="3"/>
+    <rect x="557" y="11" width="105" height="33" rx="4"/>
+    <rect x="674" y="11" width="102" height="33" rx="4"/>
+  </g>
+  <path d="M30 18 L20 27 L30 36 Z" fill="#f3c76a"/>
+  <image href="../../Assets/_Lair/Art/Sprites/HeroIcons/Knight.png" x="47" y="11" width="32" height="32"/>
+  <text x="86" y="35" font-size="20">종지기</text>
+  <rect x="215" y="21" width="280" height="13" fill="#c0343c"/>
+  <g fill="#f7c64a"><path d="M245 22l4 5-4 6-4-6z"/><path d="M278 22l4 5-4 6-4-6z"/><path d="M312 22l4 5-4 6-4-6z"/><path d="M345 22l4 5-4 6-4-6z"/><path d="M379 22l4 5-4 6-4-6z"/><path d="M412 22l4 5-4 6-4-6z"/><path d="M446 22l4 5-4 6-4-6z"/><path d="M479 22l4 5-4 6-4-6z"/></g>
+  <path d="M513 22l4 5-4 6-4-6z" fill="#48546e"/>
+  <path d="M567 18h18l-7 10 7 11h-18l7-11z" fill="none" stroke="#f3c76a" stroke-width="2"/>
+  <path d="M683 18l18 18M701 18l-18 18" stroke="#f3c76a" stroke-width="3"/>
+  <!-- 하단 받침과 6칸 -->
+  <rect x="4" y="625" width="782" height="91" rx="4" fill="#171827" stroke="#b08a45" stroke-width="2"/>
+  <g fill="#1f2234" stroke-width="2">
+    <rect x="17" y="637" width="116" height="62" rx="4" stroke="#eab308"/><rect x="145" y="637" width="116" height="62" rx="4" stroke="#eab308"/>
+    <rect x="273" y="637" width="116" height="62" rx="4" stroke="#7b8498"/><rect x="401" y="637" width="116" height="62" rx="4" stroke="#7b8498"/>
+    <rect x="529" y="637" width="116" height="62" rx="4" stroke="#22c55e"/><rect x="657" y="637" width="116" height="62" rx="4" stroke="#22c55e"/>
+  </g>
+  <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="23" y="643" width="50" height="50"/>
+  <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="151" y="643" width="50" height="50"/>
+  <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="279" y="643" width="50" height="50"/>
+  <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="407" y="643" width="50" height="50"/>
+  <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="535" y="643" width="50" height="50"/>
+  <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="663" y="643" width="50" height="50"/>
+  <g font-size="13"><text x="79" y="675">8s</text><text x="207" y="675">3s</text><text x="335" y="675">5s</text><text x="463" y="675">2s</text><text x="591" y="675">6s</text><text x="719" y="675">4s</text></g>
+  <text x="335" y="656" font-size="15" style="fill:#fbbf24">×2</text>
+  <g stroke="#6ee7b7" stroke-width="6"><path d="M79 688h28M207 688h40M335 688h20M463 688h42M591 688h18M719 688h33"/></g>
+  <!-- 둥지 번호 배지 (결정 대상) -->
+  <g><g fill="#f3c08b"><circle cx="120" cy="650" r="9"/><circle cx="248" cy="650" r="9"/></g><g fill="#d4b2f3"><circle cx="376" cy="650" r="9"/><circle cx="504" cy="650" r="9"/></g><g fill="#8fd0c8"><circle cx="632" cy="650" r="9"/><circle cx="760" cy="650" r="9"/></g></g>
+  <g font-size="12" text-anchor="middle"><text x="120" y="654" style="fill:#14101b">1</text><text x="248" y="654" style="fill:#14101b">2</text><text x="376" y="654" style="fill:#14101b">3</text><text x="504" y="654" style="fill:#14101b">4</text><text x="632" y="654" style="fill:#14101b">5</text><text x="760" y="654" style="fill:#14101b">6</text></g>
+  <!-- 오른쪽 패널 -->
+  <rect x="796" y="2" width="482" height="716" rx="6" fill="#151829" stroke="#b08a45" stroke-width="3"/>
+  <text x="1037" y="41" text-anchor="middle" font-size="30">영혼 슬롯</text>
+  <g fill="#f3c76a"><path d="M914 23l7 7-7 7-7-7z"/><path d="M1160 23l7 7-7 7-7-7z"/></g>
+  <rect x="1174" y="14" width="86" height="33" rx="5" fill="#1c1f32" stroke="#b08a45" stroke-width="2"/>
+  <path d="M1193 21l8 9-8 10-8-10z" fill="#b060f0"/>
+  <image href="../../Assets/_Lair/Art/Sprites/BattleSoulCrystal.png" x="805" y="52" width="464" height="161"/>
+</g>
+</defs>
+</svg>
+
+<h2>시안과 나란히 (카드 고르는 중)</h2>
+<div class="pair">
+<figure><img src="../../.mockups/run-battle-ui-target.webp" alt="사용자가 준 시안"><figcaption>시안</figcaption></figure>
+<figure>
+<svg class="screen" viewBox="0 0 1280 720" role="img" aria-label="적용 후 화면, 카드 선택 중">
+  <use href="#base"/>
+  <text x="590" y="35" font-size="20">4:23</text><text x="715" y="35" font-size="20">0:07</text>
+  <text x="1229" y="38" text-anchor="middle" font-size="20">2</text>
+  <text x="1037" y="168" text-anchor="middle" font-size="36" style="fill:#7fb6f2">상급</text>
+  <rect x="896" y="224" width="282" height="48" rx="8" fill="url(#gold)" stroke="#4a2f08" stroke-width="2"/>
+  <text x="1037" y="255" text-anchor="middle" font-size="20" style="fill:#2a1a04">한 번 더 · 조각 2개</text>
+  <g fill="#1b1e31" stroke="#b08a45" stroke-width="2"><rect x="808" y="297" width="458" height="112" rx="6"/><rect x="808" y="555" width="458" height="112" rx="6"/></g>
+  <rect x="808" y="426" width="458" height="112" rx="6" fill="#241c3c" stroke="#c590f0" stroke-width="4"/>
+  <g fill="#0f1020" stroke="#d6a84e" stroke-width="3"><rect x="827" y="314" width="78" height="78"/><rect x="827" y="443" width="78" height="78"/><rect x="827" y="572" width="78" height="78"/></g>
+  <image href="../../Assets/_Lair/Art/Sprites/CardIcons/SpawnPhantoms.png" x="832" y="319" width="68" height="68"/>
+  <image href="../../Assets/_Lair/Art/Sprites/CardIcons/HexRangeBoost.png" x="832" y="448" width="68" height="68"/>
+  <image href="../../Assets/_Lair/Art/Sprites/CardIcons/PhantomMoveSpeedBoost.png" x="832" y="577" width="68" height="68"/>
+  <g font-size="22"><text x="926" y="336">환령 떼</text><text x="926" y="465">저주의 시야</text><text x="926" y="594">환령의 발걸음</text></g>
+  <text x="926" y="365" font-size="15">환령 스포너 출력 +1</text>
+  <g fill="#1c1f32" stroke-width="2"><rect x="926" y="477" width="60" height="26" rx="5" stroke="#7fb6f2"/><rect x="926" y="607" width="60" height="26" rx="5" stroke="#b08a45"/></g>
+  <text x="956" y="496" text-anchor="middle" font-size="15" style="fill:#7fb6f2">상급</text><text x="956" y="626" text-anchor="middle" font-size="15">중급</text>
+  <g font-size="16"><text x="994" y="496">사거리 +48%</text><text x="994" y="626">이동속도 +50%</text></g>
+  <g opacity=".5"><g fill="#262a40" stroke="#b08a45" stroke-width="2"><rect x="1161" y="446" width="92" height="28" rx="5"/><rect x="1161" y="576" width="92" height="28" rx="5"/></g><g font-size="15" text-anchor="middle"><text x="1207" y="466">룰렛 대상</text><text x="1207" y="596">룰렛 대상</text></g></g>
+  <g fill="#9c2e38" stroke="#d6a84e" stroke-width="2"><rect x="1161" y="360" width="92" height="32" rx="6"/><rect x="1161" y="489" width="92" height="32" rx="6"/><rect x="1161" y="619" width="92" height="32" rx="6"/></g>
+  <g font-size="17" text-anchor="middle"><text x="1207" y="382">획득</text><text x="1207" y="511">획득</text><text x="1207" y="641">획득</text></g>
+</svg>
+<figcaption>적용 후 (그림으로 옮긴 예상 화면. 틀 질감과 캐릭터 크기는 실제 게임과 조금 달라요)</figcaption>
+</figure>
+</div>
+
+<h2>싸우는 중 (고를 카드가 없을 때)</h2>
+<svg class="screen" viewBox="0 0 1280 720" role="img" aria-label="적용 후 화면, 대기 상태">
+  <use href="#base"/>
+  <text x="590" y="35" font-size="20">4:53</text><text x="715" y="35" font-size="20">0:23</text>
+  <text x="1229" y="38" text-anchor="middle" font-size="20">3</text>
+  <text x="1037" y="168" text-anchor="middle" font-size="36" style="fill:#e4d5f3">대기 중</text>
+  <g fill="#1b1e31" stroke="#b08a45" stroke-width="2" opacity=".35"><rect x="808" y="297" width="458" height="112" rx="6"/><rect x="808" y="426" width="458" height="112" rx="6"/><rect x="808" y="555" width="458" height="112" rx="6"/></g>
+</svg>
+
+<h2>이렇게 플레이해요</h2>
+<div class="cards">
+<div class="box"><b>1. 카드가 도착하면</b><br>싸움이 멈추고 오른쪽에 카드 3장이 나와요. 그냥 [획득] 해도 돼요.</div>
+<div class="box"><b>2. 등급을 노리려면</b><br>등급 표시가 있는 카드의 [룰렛 대상] 을 누르고, 금색 버튼으로 돌려요.</div>
+<div class="box"><b>3. 한 번 더</b><br>조각 2개로 다시 돌릴 수 있어요. 새 결과가 앞 결과를 덮어써요.</div>
+<div class="box"><b>다음 카드는 언제?</b><br>영웅 체력 바의 보석 눈금(패시브)과 칼 표시 옆 시간(액티브)을 보면 돼요.</div>
+</div>
+
+<h2>카드 모양 네 가지</h2>
+<table>
+<tr><th style="width:30%">카드</th><th>보이는 것</th></tr>
+<tr><td>강해지는 카드<br>(저주의 시야)</td><td>등급 칸 + "사거리 +40%" + [룰렛 대상] [획득]</td></tr>
+<tr><td>대상이 헷갈리는 카드<br>(공포의 군세, 처형 명령, 끈질긴 저주)</td><td>위와 같고 한 줄 추가: "도깨비불·망령 · 영구"</td></tr>
+<tr><td>등급이 없는 카드<br>(환령 떼, 모든 액티브 카드)</td><td>설명 한두 줄 + [획득] 만</td></tr>
+<tr><td>효과 받을 몬스터가 없는 카드<br>(단단한 살갗, 수호자의 분노)</td><td>설명 + <span style="color:#ffb347">대상 없음: 망령</span></td></tr>
+</table>
+
+<h2>버튼이 알려 주는 말</h2>
+<table>
+<tr><th style="width:45%">버튼 글자</th><th>뜻</th></tr>
+<tr><td>룰렛 대상을 고르세요</td><td>아직 대상 카드를 안 골랐어요</td></tr>
+<tr><td>등급 영향 없음</td><td>이번 3장은 모두 돌릴 수 없는 카드예요. 바로 획득하세요</td></tr>
+<tr><td>돌리기 · 조각 1개</td><td>첫 번째 돌리기</td></tr>
+<tr><td>한 번 더 · 조각 2개</td><td>두 번째 돌리기</td></tr>
+<tr><td>조각 2개 필요 · 보유 1</td><td>조각이 모자라요. 카드는 받을 수 있어요</td></tr>
+<tr><td>회전 완료</td><td>두 번 다 돌렸어요</td></tr>
+<tr><td>(버튼 없음, "카드 선택")</td><td>액티브 카드 차례예요</td></tr>
+</table>
+
+<h2>시안과 일부러 다르게 둔 것</h2>
+<table>
+<tr><th style="width:38%">다른 점</th><th>이유</th></tr>
+<tr><td>가운데 싸움 구도와 캐릭터</td><td>게임은 "영웅 1명 대 내 몬스터" 예요. 그림은 지금 것을 써요</td></tr>
+<tr><td>"3 / 3" 대신 다음 액티브 카드 시간</td><td>보여 줄 값이 없고, 시간은 꼭 필요해요</td></tr>
+<tr><td>하단 칸 마름모 대신 남은 시간·게이지·×2</td><td>다음 몬스터가 언제, 몇 마리 나오는지 보여요</td></tr>
+<tr><td>왼쪽 위 뒤로 버튼</td><td>나가는 길은 남겨요</td></tr>
+<tr><td>환령 떼에는 등급·룰렛 대상이 없음</td><td>게임 규칙상 등급이 바뀌지 않는 카드예요</td></tr>
+<tr><td>환령의 발걸음에 룰렛 대상이 있음</td><td>등급이 바뀌는 카드예요. 돌린 뒤에는 흐려져요</td></tr>
+<tr><td>등급 글자 색(상급은 파랑)</td><td>지금 게임의 등급 색을 그대로 써요</td></tr>
+<tr><td>체력 바의 보석 눈금</td><td>다음 패시브 카드 시점을 알려 줘요</td></tr>
+<tr><td>영웅 이름·그림, 글꼴, 카드 그림</td><td>지금 게임 것을 그대로 써요</td></tr>
+<tr><td>시간 표시 "2:37"</td><td>지금 표기 방식 그대로예요</td></tr>
+<tr><td>틀의 색과 장식</td><td>우선 지금 있는 금색 틀로 맞춰요 (아래 8번)</td></tr>
+</table>
+<p class="muted">없어지는 것: 체력 숫자, "침입자" 글자, "전투 일시정지", 다시 돌리기 주의 글, 하단 칸의 몬스터 이름, 카드의 긴 설명 중복.</p>
+<p class="muted">새 그림은 꼭 필요한 것 1장(위아래로 이어 그린 전장 배경)과 추천 1장(모래시계 아이콘)이에요. 카드 그림이 보라색 점으로 보이던 것은 연결이 빠진 오류라 새 그림 없이 고쳐요.</p>
+
+<div class="ask">
+<h2>결정해 주세요</h2>
+<ol>
+<li>검은 띠는 화면 설정만으로는 못 없애요(둥지가 잘려요). 배경을 위아래로 이어 그린 새 그림을 쓸까요? <em>추천: 새 그림 1장</em></li>
+<li>이 작업을 하려면 프로젝트 범위 문구에 "런 전용 전투 화면·배경" 을 더해야 해요. 승인할까요? <em>추천: 승인</em></li>
+<li>하단 칸 오른쪽에 남은 시간·게이지·×2 를 둘까요, 비울까요? <em>추천: 둠</em></li>
+<li>하단 칸 오른쪽 위에 둥지 번호(1~6) 동그라미를 넣을까요? <em>추천: 넣음</em></li>
+<li>싸우는 중의 안내 글(다음 선택, 직전 획득)을 지울까요? <em>추천: 지우고 빈 카드 틀만</em></li>
+<li>"3 / 3" 자리에 다음 액티브 카드 시간을 둘까요? <em>추천: 둠</em></li>
+<li>등급이 없는 카드는 등급 칸과 룰렛 대상을 숨길까요, 시안처럼 흐리게 보여 줄까요? <em>추천: 숨김</em></li>
+<li>틀 그림은 지금 것으로 먼저 맞춰 보고 정할까요, 시안풍 틀 5장을 바로 새로 만들까요? <em>추천: 먼저 맞춰 보기</em></li>
+</ol>
+</div>
+</main>
+</body>
+</html>
