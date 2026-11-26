@@ -23,7 +23,6 @@ th,td{border:1px solid #3b3450;padding:6px 8px;text-align:left;vertical-align:to
 th{background:#201c30;color:#f3c76a}
 .ask{background:#2a1f10;border:2px solid #f3c76a;border-radius:10px;padding:12px 16px;margin-top:28px}
 .ask h2{margin-top:0}.ask li{margin:8px 0}.ask em{font-style:normal;color:#9fe09a;font-weight:bold}
-svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
 </style>
 </head>
 <body>
@@ -31,25 +30,28 @@ svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
 <h1>런 전투 화면, 시안처럼</h1>
 <p>왼쪽은 싸움터, 오른쪽은 영혼 슬롯과 카드 3장. 긴 안내 글을 덜고 버튼과 틀만으로 알 수 있게 바꿔요. 챕터·데일리·탑 화면은 그대로예요.</p>
 
-<!-- 공용 정의: 두 화면이 함께 쓰는 전장·상단 바·하단 칸·패널 틀 -->
+<!-- 공용 정의: 두 화면이 함께 쓰는 전장·상단 바·하단 칸·패널. 글자색은 CSS 가 아니라 속성으로 준다(use 복제본에는 svg 선택자가 닿지 않음). -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <clipPath id="field"><rect width="794" height="720"/></clipPath>
-<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#b57d22"/></linearGradient>
-<g id="base">
+<g id="base" fill="#efe6d8" font-family="Malgun Gothic, sans-serif" font-weight="bold">
   <rect width="1280" height="720" fill="#10121d"/>
   <g clip-path="url(#field)">
+    <image href="../../Assets/_Lair/Art/Sprites/Backdrop2D/Battle_Backdrop.png" x="-443" y="-12" width="1681" height="743" preserveAspectRatio="none" opacity=".45"/>
     <image href="../../Assets/_Lair/Art/Sprites/Backdrop2D/Battle_Backdrop.png" x="-133.4" y="125.5" width="1060.7" height="469" preserveAspectRatio="none"/>
-    <g fill="none" stroke="#5b6a90" stroke-dasharray="6 6"><rect x="2" y="54" width="790" height="70"/><rect x="2" y="596" width="790" height="27"/></g>
-    <text x="397" y="96" text-anchor="middle" font-size="14" style="fill:#8f9cc0">새로 이어 그릴 벽 (지금은 검은 띠)</text>
-    <text x="397" y="615" text-anchor="middle" font-size="12" style="fill:#8f9cc0">새로 이어 그릴 바닥</text>
-    <image href="../../Assets/_Lair/Art/Sprites/HeroIcons/Knight.png" x="357" y="316" width="80" height="90"/>
-    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="232" y="202" width="50" height="50"/>
-    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="512" y="202" width="50" height="50"/>
-    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="14" y="342" width="50" height="50"/>
-    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="730" y="342" width="50" height="50"/>
-    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="232" y="484" width="50" height="50"/>
-    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="512" y="484" width="50" height="50"/>
+    <g fill="none" stroke="#7d8dba" stroke-dasharray="6 6"><rect x="2" y="54" width="790" height="70"/><rect x="2" y="596" width="790" height="27"/></g>
+    <text x="397" y="96" text-anchor="middle" font-size="14" fill="#c3cdea">점선 안: 새로 이어 그릴 벽 (지금은 검은 띠)</text>
+    <text x="397" y="615" text-anchor="middle" font-size="12" fill="#c3cdea">점선 안: 새로 이어 그릴 바닥</text>
+    <image href="../../Assets/_Lair/Art/Sprites/HeroIcons/Knight.png" x="347" y="300" width="100" height="100"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="229" y="199" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="509" y="199" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="10" y="338" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="728" y="338" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="229" y="481" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="509" y="481" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Hex.png" x="278" y="268" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Phantom.png" x="486" y="330" width="56" height="56"/>
+    <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="300" y="410" width="56" height="56"/>
   </g>
   <!-- 상단 바 -->
   <g fill="#171827" stroke="#b08a45" stroke-width="2">
@@ -67,7 +69,7 @@ svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
   <g fill="#f7c64a"><path d="M245 22l4 5-4 6-4-6z"/><path d="M278 22l4 5-4 6-4-6z"/><path d="M312 22l4 5-4 6-4-6z"/><path d="M345 22l4 5-4 6-4-6z"/><path d="M379 22l4 5-4 6-4-6z"/><path d="M412 22l4 5-4 6-4-6z"/><path d="M446 22l4 5-4 6-4-6z"/><path d="M479 22l4 5-4 6-4-6z"/></g>
   <path d="M513 22l4 5-4 6-4-6z" fill="#48546e"/>
   <path d="M567 18h18l-7 10 7 11h-18l7-11z" fill="none" stroke="#f3c76a" stroke-width="2"/>
-  <path d="M683 18l18 18M701 18l-18 18" stroke="#f3c76a" stroke-width="3"/>
+  <path d="M683 18l18 18M701 18l-18 18" fill="none" stroke="#f3c76a" stroke-width="3"/>
   <!-- 하단 받침과 6칸 -->
   <rect x="4" y="625" width="782" height="91" rx="4" fill="#171827" stroke="#b08a45" stroke-width="2"/>
   <g fill="#1f2234" stroke-width="2">
@@ -82,16 +84,17 @@ svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
   <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="535" y="643" width="50" height="50"/>
   <image href="../../Assets/_Lair/Art/Sprites/MonsterIcons/Wisp.png" x="663" y="643" width="50" height="50"/>
   <g font-size="13"><text x="79" y="675">8s</text><text x="207" y="675">3s</text><text x="335" y="675">5s</text><text x="463" y="675">2s</text><text x="591" y="675">6s</text><text x="719" y="675">4s</text></g>
-  <text x="335" y="656" font-size="15" style="fill:#fbbf24">×2</text>
-  <g stroke="#6ee7b7" stroke-width="6"><path d="M79 688h28M207 688h40M335 688h20M463 688h42M591 688h18M719 688h33"/></g>
+  <text x="335" y="656" font-size="15" fill="#fbbf24">×2</text>
+  <path d="M79 688h28M207 688h40M335 688h20M463 688h42M591 688h18M719 688h33" fill="none" stroke="#6ee7b7" stroke-width="6"/>
   <!-- 둥지 번호 배지 (결정 대상) -->
-  <g><g fill="#f3c08b"><circle cx="120" cy="650" r="9"/><circle cx="248" cy="650" r="9"/></g><g fill="#d4b2f3"><circle cx="376" cy="650" r="9"/><circle cx="504" cy="650" r="9"/></g><g fill="#8fd0c8"><circle cx="632" cy="650" r="9"/><circle cx="760" cy="650" r="9"/></g></g>
-  <g font-size="12" text-anchor="middle"><text x="120" y="654" style="fill:#14101b">1</text><text x="248" y="654" style="fill:#14101b">2</text><text x="376" y="654" style="fill:#14101b">3</text><text x="504" y="654" style="fill:#14101b">4</text><text x="632" y="654" style="fill:#14101b">5</text><text x="760" y="654" style="fill:#14101b">6</text></g>
+  <g fill="#f3c08b"><circle cx="120" cy="650" r="9"/><circle cx="248" cy="650" r="9"/></g><g fill="#d4b2f3"><circle cx="376" cy="650" r="9"/><circle cx="504" cy="650" r="9"/></g><g fill="#8fd0c8"><circle cx="632" cy="650" r="9"/><circle cx="760" cy="650" r="9"/></g>
+  <g font-size="12" text-anchor="middle" fill="#14101b"><text x="120" y="654">1</text><text x="248" y="654">2</text><text x="376" y="654">3</text><text x="504" y="654">4</text><text x="632" y="654">5</text><text x="760" y="654">6</text></g>
   <!-- 오른쪽 패널 -->
-  <rect x="796" y="2" width="482" height="716" rx="6" fill="#151829" stroke="#b08a45" stroke-width="3"/>
-  <text x="1037" y="41" text-anchor="middle" font-size="30">영혼 슬롯</text>
+  <rect x="794" y="0" width="486" height="720" fill="#151829"/>
+  <image href="../../Assets/_Lair/Art/Sprites/BattleHudUI/BattleHudUISidePanel.png" x="794" y="0" width="486" height="720" preserveAspectRatio="none"/>
+  <text x="1037" y="41" text-anchor="middle" font-size="30" fill="#ffe9b8">영혼 슬롯</text>
   <g fill="#f3c76a"><path d="M914 23l7 7-7 7-7-7z"/><path d="M1160 23l7 7-7 7-7-7z"/></g>
-  <rect x="1174" y="14" width="86" height="33" rx="5" fill="#1c1f32" stroke="#b08a45" stroke-width="2"/>
+  <image href="../../Assets/_Lair/Art/Sprites/BattleHudUI/BattleHudUIBossPlate.png" x="1174" y="14" width="86" height="33" preserveAspectRatio="none"/>
   <path d="M1193 21l8 9-8 10-8-10z" fill="#b060f0"/>
   <image href="../../Assets/_Lair/Art/Sprites/BattleSoulCrystal.png" x="805" y="52" width="464" height="161"/>
 </g>
@@ -102,15 +105,21 @@ svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
 <div class="pair">
 <figure><img src="../../.mockups/run-battle-ui-target.webp" alt="사용자가 준 시안"><figcaption>시안</figcaption></figure>
 <figure>
-<svg class="screen" viewBox="0 0 1280 720" role="img" aria-label="적용 후 화면, 카드 선택 중">
+<svg class="screen" viewBox="0 0 1280 720" role="img" aria-label="적용 후 화면, 카드 선택 중" fill="#efe6d8" font-family="Malgun Gothic, sans-serif" font-weight="bold">
   <use href="#base"/>
   <text x="590" y="35" font-size="20">4:23</text><text x="715" y="35" font-size="20">0:07</text>
   <text x="1229" y="38" text-anchor="middle" font-size="20">2</text>
-  <text x="1037" y="168" text-anchor="middle" font-size="36" style="fill:#7fb6f2">상급</text>
-  <rect x="896" y="224" width="282" height="48" rx="8" fill="url(#gold)" stroke="#4a2f08" stroke-width="2"/>
-  <text x="1037" y="255" text-anchor="middle" font-size="20" style="fill:#2a1a04">한 번 더 · 조각 2개</text>
-  <g fill="#1b1e31" stroke="#b08a45" stroke-width="2"><rect x="808" y="297" width="458" height="112" rx="6"/><rect x="808" y="555" width="458" height="112" rx="6"/></g>
-  <rect x="808" y="426" width="458" height="112" rx="6" fill="#241c3c" stroke="#c590f0" stroke-width="4"/>
+  <text x="1037" y="168" text-anchor="middle" font-size="36" fill="#7fb6f2">상급</text>
+  <rect x="896" y="224" width="282" height="48" rx="8" fill="#e8b23a"/>
+  <image href="../../Assets/_Lair/Art/Sprites/CommonUI/CommonUIBtnGold.png" x="896" y="224" width="282" height="48" preserveAspectRatio="none"/>
+  <text x="1037" y="255" text-anchor="middle" font-size="20" fill="#2a1a04">한 번 더 · 조각 2개</text>
+
+  <g fill="#1b1e31"><rect x="808" y="297" width="458" height="112" rx="6"/><rect x="808" y="426" width="458" height="112" rx="6"/><rect x="808" y="555" width="458" height="112" rx="6"/></g>
+  <image href="../../Assets/_Lair/Art/Sprites/BuildSynergyUI/BuildModalCardRow.png" x="808" y="297" width="458" height="112" preserveAspectRatio="none"/>
+  <image href="../../Assets/_Lair/Art/Sprites/BuildSynergyUI/BuildModalCardRow.png" x="808" y="426" width="458" height="112" preserveAspectRatio="none"/>
+  <image href="../../Assets/_Lair/Art/Sprites/BuildSynergyUI/BuildModalCardRow.png" x="808" y="555" width="458" height="112" preserveAspectRatio="none"/>
+  <rect x="806" y="424" width="462" height="116" rx="8" fill="#c590f0" fill-opacity=".12" stroke="#c590f0" stroke-width="4"/>
+
   <g fill="#0f1020" stroke="#d6a84e" stroke-width="3"><rect x="827" y="314" width="78" height="78"/><rect x="827" y="443" width="78" height="78"/><rect x="827" y="572" width="78" height="78"/></g>
   <image href="../../Assets/_Lair/Art/Sprites/CardIcons/SpawnPhantoms.png" x="832" y="319" width="68" height="68"/>
   <image href="../../Assets/_Lair/Art/Sprites/CardIcons/HexRangeBoost.png" x="832" y="448" width="68" height="68"/>
@@ -118,23 +127,36 @@ svg text{font-family:"Malgun Gothic",sans-serif;font-weight:bold;fill:#efe6d8}
   <g font-size="22"><text x="926" y="336">환령 떼</text><text x="926" y="465">저주의 시야</text><text x="926" y="594">환령의 발걸음</text></g>
   <text x="926" y="365" font-size="15">환령 스포너 출력 +1</text>
   <g fill="#1c1f32" stroke-width="2"><rect x="926" y="477" width="60" height="26" rx="5" stroke="#7fb6f2"/><rect x="926" y="607" width="60" height="26" rx="5" stroke="#b08a45"/></g>
-  <text x="956" y="496" text-anchor="middle" font-size="15" style="fill:#7fb6f2">상급</text><text x="956" y="626" text-anchor="middle" font-size="15">중급</text>
+  <text x="956" y="496" text-anchor="middle" font-size="15" fill="#7fb6f2">상급</text><text x="956" y="626" text-anchor="middle" font-size="15">중급</text>
   <g font-size="16"><text x="994" y="496">사거리 +48%</text><text x="994" y="626">이동속도 +50%</text></g>
-  <g opacity=".5"><g fill="#262a40" stroke="#b08a45" stroke-width="2"><rect x="1161" y="446" width="92" height="28" rx="5"/><rect x="1161" y="576" width="92" height="28" rx="5"/></g><g font-size="15" text-anchor="middle"><text x="1207" y="466">룰렛 대상</text><text x="1207" y="596">룰렛 대상</text></g></g>
-  <g fill="#9c2e38" stroke="#d6a84e" stroke-width="2"><rect x="1161" y="360" width="92" height="32" rx="6"/><rect x="1161" y="489" width="92" height="32" rx="6"/><rect x="1161" y="619" width="92" height="32" rx="6"/></g>
+
+  <g opacity=".55">
+    <image href="../../Assets/_Lair/Art/Sprites/BattleHudUI/BattleHudUIBossPlate.png" x="1161" y="446" width="92" height="28" preserveAspectRatio="none"/>
+    <image href="../../Assets/_Lair/Art/Sprites/BattleHudUI/BattleHudUIBossPlate.png" x="1161" y="576" width="92" height="28" preserveAspectRatio="none"/>
+    <g font-size="15" text-anchor="middle"><text x="1207" y="466">룰렛 대상</text><text x="1207" y="596">룰렛 대상</text></g>
+  </g>
+  <g fill="#9c2e38"><rect x="1161" y="360" width="92" height="32" rx="6"/><rect x="1161" y="489" width="92" height="32" rx="6"/><rect x="1161" y="619" width="92" height="32" rx="6"/></g>
+  <image href="../../Assets/_Lair/Art/Sprites/CommonUI/CommonUIBtnBlood.png" x="1161" y="360" width="92" height="32" preserveAspectRatio="none"/>
+  <image href="../../Assets/_Lair/Art/Sprites/CommonUI/CommonUIBtnBlood.png" x="1161" y="489" width="92" height="32" preserveAspectRatio="none"/>
+  <image href="../../Assets/_Lair/Art/Sprites/CommonUI/CommonUIBtnBlood.png" x="1161" y="619" width="92" height="32" preserveAspectRatio="none"/>
   <g font-size="17" text-anchor="middle"><text x="1207" y="382">획득</text><text x="1207" y="511">획득</text><text x="1207" y="641">획득</text></g>
 </svg>
-<figcaption>적용 후 (그림으로 옮긴 예상 화면. 틀 질감과 캐릭터 크기는 실제 게임과 조금 달라요)</figcaption>
+<figcaption>적용 후 (그림으로 옮긴 예상 화면. 틀 비율과 캐릭터 크기·동작은 실제 게임과 조금 달라요)</figcaption>
 </figure>
 </div>
 
 <h2>싸우는 중 (고를 카드가 없을 때)</h2>
-<svg class="screen" viewBox="0 0 1280 720" role="img" aria-label="적용 후 화면, 대기 상태">
+<svg class="screen" viewBox="0 0 1280 720" role="img" aria-label="적용 후 화면, 대기 상태" fill="#efe6d8" font-family="Malgun Gothic, sans-serif" font-weight="bold">
   <use href="#base"/>
   <text x="590" y="35" font-size="20">4:53</text><text x="715" y="35" font-size="20">0:23</text>
   <text x="1229" y="38" text-anchor="middle" font-size="20">3</text>
-  <text x="1037" y="168" text-anchor="middle" font-size="36" style="fill:#e4d5f3">대기 중</text>
-  <g fill="#1b1e31" stroke="#b08a45" stroke-width="2" opacity=".35"><rect x="808" y="297" width="458" height="112" rx="6"/><rect x="808" y="426" width="458" height="112" rx="6"/><rect x="808" y="555" width="458" height="112" rx="6"/></g>
+  <text x="1037" y="168" text-anchor="middle" font-size="36" fill="#e4d5f3">대기 중</text>
+  <g opacity=".35">
+    <g fill="#1b1e31" stroke="#b08a45" stroke-width="2"><rect x="808" y="297" width="458" height="112" rx="6"/><rect x="808" y="426" width="458" height="112" rx="6"/><rect x="808" y="555" width="458" height="112" rx="6"/></g>
+    <image href="../../Assets/_Lair/Art/Sprites/BuildSynergyUI/BuildModalCardRow.png" x="808" y="297" width="458" height="112" preserveAspectRatio="none"/>
+    <image href="../../Assets/_Lair/Art/Sprites/BuildSynergyUI/BuildModalCardRow.png" x="808" y="426" width="458" height="112" preserveAspectRatio="none"/>
+    <image href="../../Assets/_Lair/Art/Sprites/BuildSynergyUI/BuildModalCardRow.png" x="808" y="555" width="458" height="112" preserveAspectRatio="none"/>
+  </g>
 </svg>
 
 <h2>이렇게 플레이해요</h2>
