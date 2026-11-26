@@ -11,7 +11,8 @@ namespace Lair.Stage
         //# 배틀 — 피치 50°, 주시점 (0,0,−1.60904) ↔ 배경 도트 (614,352)
         public static readonly Vector2 BattleScreenCenterDot = new Vector2(614f, 352f);
         public const float BattleLookZ = -1.60904f;
-        private static readonly float BattleSin = Ppu * Mathf.Sin(50f * Mathf.Deg2Rad);
+        public static readonly float BattleGroundDepthScale = Mathf.Sin(50f * Mathf.Deg2Rad);
+        private static readonly float BattleSin = Ppu * BattleGroundDepthScale;
         private static readonly float BattleCos = Ppu * Mathf.Cos(50f * Mathf.Deg2Rad);
 
         //# 마을 — 피치 16°, HeroAnchor (0,0,0) ↔ 홀로그램 발밑 도트 (240,221), 화면 중앙 (240,135)

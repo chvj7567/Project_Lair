@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Lair.Battle;
 using Lair.Data;
+using Lair.Stage;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -39,7 +40,8 @@ namespace Lair.EditorTools
             IReadOnlyList<EMonster> monsters = arranger.Monsters;
             int count = monsters.Count;
             Vector3[] positions = CircularSpawnerArranger.ComputeEllipsePositions(
-                arranger.transform.position, arranger.Radius, arranger.RadiusZ, count, arranger.StartAngleDeg);
+                arranger.transform.position, arranger.Radius, arranger.RadiusZ, count, arranger.StartAngleDeg,
+                DotStageMapping.BattleGroundDepthScale);
 
             //# 2) _monsters[i] 마다 Spawner 생성·배치·색상.
             List<Spawner> created = new List<Spawner>(count);

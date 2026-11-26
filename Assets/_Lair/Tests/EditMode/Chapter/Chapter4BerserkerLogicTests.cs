@@ -271,6 +271,42 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(7f, new Vector3(clamped.x, 0f, clamped.z).magnitude, 0.001f);
         }
 
+        [Test]
+        public void 돌진은_이동_클램프까지_반영해_안_닿는_위쪽_목표면_목표까지_나간다()
+        {
+            //# 씬과 같은 전장 — 중심 z -2, 클램프 10 x 5 (위쪽 경계 z 3).
+            GameObject zoneGo = new GameObject("test");
+            _spawned.Add(zoneGo);
+            zoneGo.transform.position = new Vector3(0f, 0f, -2f);
+            Lair.Battle.BattleZone zone = zoneGo.AddComponent<Lair.Battle.BattleZone>();
+            TestReflection.SetField(zone, "_clampHalfExtentX", 10f);
+            TestReflection.SetField(zone, "_clampHalfExtentZ", 5f);
+
+            GameObject hero = new GameObject("test");
+            _spawned.Add(hero);
+            AutoCombatAI ai = hero.AddComponent<AutoCombatAI>();
+            SimpleMover mover = hero.GetComponent<SimpleMover>();
+            MeleeAttacker attacker = hero.GetComponent<MeleeAttacker>();
+            mover.BindClampZone(zone);
+            attacker.Configure(1.8f, 1f, 1);
+            TestReflection.SetField(ai, "_mover", mover);
+            TestReflection.SetField(ai, "_attacker", attacker);
+            TestReflection.SetField(ai, "_moveClamp", mover);
+            ai.ConfigureCharge(Shipped());
+
+            GameObject monster = new GameObject("test");
+            _spawned.Add(monster);
+            Health health = monster.AddComponent<Health>();
+            health.SetMax(10, true);
+            //# 반경 7 로만 보면 1.72 로 닿아 보이지만, 위쪽 경계에 막히면 2.07 이라 닿지 않는 자리.
+            monster.transform.position = new Vector3(7.5f, 0f, 4.45f);
+
+            System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            typeof(AutoCombatAI).GetMethod("UpdateCharge", flags).Invoke(ai, new object[] { monster.transform, health });
+
+            Assert.AreEqual(monster.transform.position, typeof(SimpleMover).GetField("_target", flags).GetValue(mover));
+        }
+
         //# ===== 범위 베기 =====
 
         private class RecordingCleaveSource : ICleaveTargetSource

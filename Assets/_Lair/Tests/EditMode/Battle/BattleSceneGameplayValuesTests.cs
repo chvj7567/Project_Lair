@@ -36,11 +36,11 @@ namespace Lair.Tests.Battle
         }
 
         [Test]
-        public void 스포너_링_반축은_8_32와_6_3149다()
+        public void 스포너_링은_투기장_테두리의_88퍼센트_크기다()
         {
             SerializedObject so = new SerializedObject(Find<CircularSpawnerArranger>());
-            Assert.AreEqual(8.32f, so.FindProperty("_radius").floatValue, 1e-4f);
-            Assert.AreEqual(6.3149f, so.FindProperty("_radiusZ").floatValue, 1e-4f);
+            Assert.AreEqual(11.44f, so.FindProperty("_radius").floatValue, 1e-4f);
+            Assert.AreEqual(6.1745765f, so.FindProperty("_radiusZ").floatValue, 1e-4f);
         }
 
         [Test]
@@ -52,18 +52,19 @@ namespace Lair.Tests.Battle
         }
 
         [Test]
-        public void 영웅_진입점은_로컬_마이너스7이다()
+        public void 영웅_진입점은_전장_중앙이다()
         {
             BattleZone zone = Find<BattleZone>();
-            Transform entry = zone.transform.Find("HeroEntryPoint");
+            Transform entry = zone.HeroEntryPoint;
             Assert.IsNotNull(entry);
-            Assert.AreEqual(-7f, entry.localPosition.x, 1e-4f);
-            Assert.AreEqual(0f, entry.localPosition.z, 1e-4f);
+            Assert.AreEqual(Vector3.zero, entry.localPosition);
+            Assert.AreEqual(zone.Center, entry.position);
         }
 
         [Test]
         public void 스포너_6개가_타원_위에_있다()
         {
+            CircularSpawnerArranger arranger = Find<CircularSpawnerArranger>();
             Spawner[] spawners = Object.FindObjectsByType<Spawner>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             int n = 0;
             foreach (Spawner s in spawners)
@@ -71,8 +72,10 @@ namespace Lair.Tests.Battle
                 if (s.gameObject.scene != _scene)
                     continue;
                 n++;
-                Vector3 rel = s.transform.position - new Vector3(0f, 0f, -2f);
-                float v = (rel.x * rel.x) / (8.32f * 8.32f) + (rel.z * rel.z) / (6.3149f * 6.3149f);
+                Vector3 rel = s.transform.position - arranger.transform.position;
+                float nx = rel.x / arranger.Radius;
+                float nz = rel.z / arranger.RadiusZ;
+                float v = nx * nx + nz * nz;
                 Assert.AreEqual(1f, v, 0.002f, s.name);
             }
             Assert.AreEqual(6, n);

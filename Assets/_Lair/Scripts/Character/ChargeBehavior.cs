@@ -125,6 +125,12 @@ namespace Lair.Character
             }
         }
 
+        //# 돌진 목적지 — inside(소프트 반경 + 이동 클램프를 거친 실제 도착점)에서 사거리가 닿으면 그곳에 머물고, 닿지 않으면 목표까지 나간다.
+        public static Vector3 ComputeMoveDestination(Vector3 target, Vector3 inside, float range)
+        {
+            return Vector3.Distance(inside, target) < range - 0.01f ? inside : target;
+        }
+
         private void EnterState(EChargeState next, float now)
         {
             if (State == next)

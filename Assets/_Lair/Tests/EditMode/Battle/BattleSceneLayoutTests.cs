@@ -1,8 +1,10 @@
 using Lair.Tests.EditMode;
 using System.Collections.Generic;
+using ChvjUnityInfra;
 using Lair.Battle;
 using Lair.Data;
 using Lair.Stage;
+using Lair.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -14,30 +16,32 @@ namespace Lair.Tests.Battle
     //# 순수 식이 아니라 Battle.unity 에 직렬화된 실제 위치를 도트로 환산해 검증한다.
     public class BattleSceneLayoutTests
     {
-        //# 전장(HUD 가 비워 두는 영역) — §3.4
+        //# 16:9 원래 시야(도트)와 좌우 카메라 흔들림 여유. 모든 모드가 카메라 인셋으로 이 시야를 오른쪽 패널·열의 왼쪽에 맞춘다.
         private const float FieldLeft = 16.67f;
-        private const float FieldRight = 1045.2f;
+        private const float FieldRight = 1211.33f;
         private const float FieldTop = 111.2f;
         private const float FieldBottom = 613.3f;
+        private const float HorizontalShakeMargin = 14.4f;
+        private static readonly EMonster[] SpawnerOrder = { EMonster.Wisp, EMonster.Reaper, EMonster.Hex, EMonster.Wraith, EMonster.Plague, EMonster.Phantom };
 
         private static readonly Dictionary<EMonster, Vector2> ExpectedDot = new Dictionary<EMonster, Vector2>
         {
-            { EMonster.Wisp, new Vector2(1013.36f, 366.38f) },
-            { EMonster.Reaper, new Vector2(813.68f, 165.29f) },
-            { EMonster.Hex, new Vector2(414.32f, 165.29f) },
-            { EMonster.Wraith, new Vector2(214.64f, 366.38f) },
-            { EMonster.Plague, new Vector2(414.32f, 567.47f) },
-            { EMonster.Phantom, new Vector2(813.68f, 567.47f) },
+            { EMonster.Wisp, new Vector2(1163.12f, 366.38f) },
+            { EMonster.Reaper, new Vector2(825.07f, 156.78f) },
+            { EMonster.Hex, new Vector2(402.93f, 156.78f) },
+            { EMonster.Wraith, new Vector2(64.88f, 366.38f) },
+            { EMonster.Plague, new Vector2(402.93f, 575.97f) },
+            { EMonster.Phantom, new Vector2(825.07f, 575.97f) },
         };
 
         private static readonly Dictionary<EMonster, float> ExpectedDelay = new Dictionary<EMonster, float>
         {
-            { EMonster.Wisp, 11.680f },
-            { EMonster.Reaper, 8.753f },
-            { EMonster.Hex, 9.378f },
-            { EMonster.Wraith, 14.600f },
-            { EMonster.Plague, 10.099f },
-            { EMonster.Phantom, 5.470f },
+            { EMonster.Wisp, 8.560f },
+            { EMonster.Reaper, 8.534f },
+            { EMonster.Hex, 9.143f },
+            { EMonster.Wraith, 10.700f },
+            { EMonster.Plague, 9.847f },
+            { EMonster.Phantom, 5.334f },
         };
 
         private Scene _scene;
@@ -75,7 +79,7 @@ namespace Lair.Tests.Battle
         }
 
         [Test]
-        public void 스포너_6개의_실제_위치가_기획서_도트_좌표와_같다()
+        public void 스포너_6개가_투기장_테두리_근처에_배치된다()
         {
             foreach (Spawner s in _spawners)
             {
@@ -102,8 +106,8 @@ namespace Lair.Tests.Battle
             {
                 Vector2 d = DotStageMapping.BattleGroundToDot(s.transform.position);
                 string n = TypeOf(s).ToString();
-                Assert.GreaterOrEqual(d.x - 22f, FieldLeft, n + " left");
-                Assert.LessOrEqual(d.x + 22f, FieldRight, n + " right");
+                Assert.GreaterOrEqual(d.x - 22f - HorizontalShakeMargin, FieldLeft, n + " left");
+                Assert.LessOrEqual(d.x + 22f + HorizontalShakeMargin, FieldRight, n + " right");
                 Assert.GreaterOrEqual(d.y - 29f, FieldTop, n + " top");
                 Assert.LessOrEqual(d.y + 9f, FieldBottom, n + " bottom");
             }
@@ -117,20 +121,18 @@ namespace Lair.Tests.Battle
                 Vector2 d = DotStageMapping.BattleGroundToDot(s.transform.position);
                 float nx = (d.x - 614f) / 624f;
                 float ny = (d.y - 366f) / 258f;
-                Assert.Less(nx * nx + ny * ny, 1f, TypeOf(s).ToString());
+                Assert.AreEqual(0.88f * 0.88f, nx * nx + ny * ny, 0.004f, TypeOf(s).ToString());
             }
         }
 
         [Test]
-        public void 위아래_제단은_투기장_테두리_안쪽이다()
+        public void 제단의_외곽_상자는_투기장_테두리_안쪽이다()
         {
-            //# 결정 꼭대기(앵커 −29)가 위 테두리 아래, 링 아랫끝(앵커 +9)이 아래 테두리 위 — §10
             foreach (Spawner s in _spawners)
             {
                 Vector2 d = DotStageMapping.BattleGroundToDot(s.transform.position);
-                if (Mathf.Abs(d.y - 366.38f) < 1f)
-                    continue;
-                float half = 258f * Mathf.Sqrt(1f - Mathf.Pow((d.x - 614f) / 624f, 2f));
+                float edgeX = Mathf.Abs(d.x - 614f) + 22f;
+                float half = 258f * Mathf.Sqrt(1f - Mathf.Pow(edgeX / 624f, 2f));
                 Assert.Greater(d.y - 29f, 366f - half, TypeOf(s) + " top edge");
                 Assert.Less(d.y + 9f, 366f + half, TypeOf(s) + " bottom edge");
             }
@@ -150,25 +152,29 @@ namespace Lair.Tests.Battle
         }
 
         [Test]
-        public void Wraith_제단과_진입점의_가로_간격은_63_36도트다()
+        public void 제단_6개의_이웃한_화면_간격은_비슷하다()
         {
-            BattleZone zone = DotSceneTestUtil.Find<BattleZone>(_scene);
-            Vector2 entryDot = DotStageMapping.BattleGroundToDot(zone.transform.Find("HeroEntryPoint").position);
-            foreach (Spawner s in _spawners)
+            float shortest = float.PositiveInfinity;
+            float longest = 0f;
+            for (int i = 0; i < SpawnerOrder.Length; ++i)
             {
-                if (TypeOf(s) != EMonster.Wraith)
-                    continue;
-                Vector2 d = DotStageMapping.BattleGroundToDot(s.transform.position);
-                Assert.AreEqual(63.36f, entryDot.x - d.x, 0.05f);
+                EMonster firstType = SpawnerOrder[i];
+                EMonster secondType = SpawnerOrder[(i + 1) % SpawnerOrder.Length];
+                Vector2 first = DotStageMapping.BattleGroundToDot(_spawners.Find(s => TypeOf(s) == firstType).transform.position);
+                Vector2 second = DotStageMapping.BattleGroundToDot(_spawners.Find(s => TypeOf(s) == secondType).transform.position);
+                float distance = Vector2.Distance(first, second);
+                shortest = Mathf.Min(shortest, distance);
+                longest = Mathf.Max(longest, distance);
             }
+            Assert.LessOrEqual(longest, shortest * 1.08f);
         }
 
         [Test]
-        public void 영웅_진입점_도트는_278_366_38이다()
+        public void 영웅_진입점_도트는_투기장_중앙이다()
         {
             BattleZone zone = DotSceneTestUtil.Find<BattleZone>(_scene);
             Vector2 entryDot = DotStageMapping.BattleGroundToDot(zone.transform.Find("HeroEntryPoint").position);
-            Assert.AreEqual(278f, entryDot.x, 0.05f);
+            Assert.AreEqual(614f, entryDot.x, 0.05f);
             Assert.AreEqual(366.38f, entryDot.y, 0.05f);
         }
 
@@ -182,24 +188,24 @@ namespace Lair.Tests.Battle
         }
 
         [Test]
-        public void 스포너_링_각도_배치는_현행_0_60_120_180_240_300이다()
+        public void 스포너_링은_같은_순서를_유지하고_에디터_재배치와_일치한다()
         {
             CircularSpawnerArranger arranger = DotSceneTestUtil.Find<CircularSpawnerArranger>(_scene);
             SerializedObject so = new SerializedObject(arranger);
             Assert.AreEqual(0f, so.FindProperty("_startAngleDeg").floatValue, 1e-4f);
-            Vector3 center = new Vector3(0f, 0f, -2f);
-            float[] angles = { 0f, 60f, 120f, 180f, 240f, 300f };
             SerializedProperty monsters = so.FindProperty("_monsters");
-            Assert.AreEqual(6, monsters.arraySize);
-            EMonster[] order = { EMonster.Wisp, EMonster.Reaper, EMonster.Hex, EMonster.Wraith, EMonster.Plague, EMonster.Phantom };
-            for (int i = 0; i < 6; i++)
+            Assert.AreEqual(SpawnerOrder.Length, monsters.arraySize);
+            Vector3[] expected = CircularSpawnerArranger.ComputeEllipsePositions(
+                arranger.transform.position, arranger.Radius, arranger.RadiusZ, SpawnerOrder.Length, arranger.StartAngleDeg,
+                DotStageMapping.BattleGroundDepthScale);
+            for (int i = 0; i < SpawnerOrder.Length; i++)
             {
-                Assert.AreEqual((int)order[i], monsters.GetArrayElementAtIndex(i).enumValueIndex, "monster " + i);
-                Vector3 expected = CircularSpawnerArranger.PositionOnEllipse(center, 8.32f, 6.3149f, angles[i]);
-                Spawner s = _spawners.Find(x => TypeOf(x) == order[i]);
-                Assert.IsNotNull(s, order[i].ToString());
-                Assert.AreEqual(expected.x, s.transform.position.x, 0.002f, "x " + order[i]);
-                Assert.AreEqual(expected.z, s.transform.position.z, 0.002f, "z " + order[i]);
+                EMonster type = SpawnerOrder[i];
+                Assert.AreEqual((int)type, monsters.GetArrayElementAtIndex(i).enumValueIndex, "monster " + i);
+                Spawner s = _spawners.Find(x => TypeOf(x) == type);
+                Assert.IsNotNull(s, type.ToString());
+                Assert.AreEqual(expected[i].x, s.transform.position.x, 0.002f, "x " + type);
+                Assert.AreEqual(expected[i].z, s.transform.position.z, 0.002f, "z " + type);
             }
         }
 
@@ -224,7 +230,115 @@ namespace Lair.Tests.Battle
         }
 
         [Test]
-        public void 씬_값으로_계산한_첫_스폰_지연이_기획서_표와_같다()
+        public void 오른쪽_둥지는_HUD_오른쪽_열만큼_인셋한_뒤_열을_침범하지_않는다()
+        {
+            GameObject canvas = new GameObject("test", typeof(RectTransform));
+            try
+            {
+                RectTransform area = (RectTransform)canvas.transform;
+                area.sizeDelta = new Vector2(1280f, 720f);
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/UI/BattleHud.prefab");
+                BattleHud hud = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, area)).GetComponent<BattleHud>();
+
+                float fraction = hud.RightColumnFraction(area);
+
+                //# 열 폭 165 + 오른쪽 여백 13.
+                Assert.AreEqual(178f / 1280f, fraction, 0.002f);
+                Camera camera = DotSceneTestUtil.MainCamera(_scene);
+                const float Aspect = 16f / 9f;
+                BattleCamera.ComputeInsetView(camera.orthographicSize, Aspect, fraction, out float size, out float shift);
+                foreach (Spawner s in _spawners)
+                {
+                    float edge = s.transform.position.x + (22f + HorizontalShakeMargin) / DotStageMapping.Ppu;
+                    float screen = (edge - camera.transform.position.x - shift + size * Aspect) / (2f * size * Aspect);
+                    Assert.LessOrEqual(screen, 1f - fraction, TypeOf(s).ToString());
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 부모_없이_만든_HUD도_부모를_붙이고_InitUI하면_오른쪽_열_비율을_통지한다()
+        {
+            GameObject canvas = new GameObject("test", typeof(RectTransform), typeof(Canvas));
+            GameObject hudObject = new GameObject("test", typeof(RectTransform));
+            try
+            {
+                canvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                ((RectTransform)canvas.transform).sizeDelta = new Vector2(1280f, 720f);
+                //# CHMUI 순서 — 부모 없이 생성 → SetParent → 스트레치 → InitUI.
+                BattleHud hud = hudObject.AddComponent<BattleHud>();
+                RectTransform panel = (RectTransform)new GameObject("test", typeof(RectTransform), typeof(BuildPanel)).transform;
+                panel.SetParent(hudObject.transform, false);
+                panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one;
+                panel.anchoredPosition = new Vector2(-13f, -100f);
+                panel.sizeDelta = new Vector2(165f, 200f);
+                SerializedObject so = new SerializedObject(hud);
+                so.FindProperty("_buildPanel").objectReferenceValue = panel.GetComponent<BuildPanel>();
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                RectTransform rect = (RectTransform)hudObject.transform;
+                rect.SetParent(canvas.transform, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                float received = -1f;
+                hud.InitUI(new BattleHudArg
+                {
+                    ViewModel = new BattleViewModel(new BattleStateModel()),
+                    OnRightColumnChanged = f => received = f,
+                });
+                typeof(BattleHud).GetMethod("Update", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    .Invoke(hud, null);
+
+                Assert.AreEqual(178f / 1280f, received, 0.002f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(hudObject);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void 몬스터가_설_수_있는_스폰_좌표는_교전_구역_안이고_영웅_최소_사거리로_닿는다()
+        {
+            BattleZone zone = DotSceneTestUtil.Find<BattleZone>(_scene);
+            BoxCollider trigger = zone.GetComponent<BoxCollider>();
+            TextAsset json = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Lair/Data/Json/HeroArchetype.json");
+            float minRange = float.PositiveInfinity;
+            foreach (HeroArchetypeRow row in JsonArrayUtility.FromJsonArray<HeroArchetypeRow>(json.text))
+            {
+                minRange = Mathf.Min(minRange, row.range);
+            }
+
+            //# 둥지 산개(반경 2.5)와, 영웅이 클램프 모서리에 있을 때의 소환 산개.
+            List<Vector3> origins = new List<Vector3> { zone.ClampInside(new Vector3(999f, 0f, 999f)), zone.ClampInside(new Vector3(-999f, 0f, -999f)) };
+            foreach (Spawner s in _spawners)
+            {
+                Assert.Less(Vector3.Distance(s.transform.position, zone.ClampSpawn(s.transform.position)), 1e-4f, TypeOf(s) + " 둥지가 밀리면 안 됨");
+                origins.Add(s.transform.position);
+            }
+
+            foreach (Vector3 origin in origins)
+            {
+                for (int i = 0; i < 16; ++i)
+                {
+                    Vector3 spawn = zone.ClampSpawn(CircularSpawnerArranger.PositionOnCircle(origin, 2.5f, i * 22.5f));
+                    Assert.Less(Vector3.Distance(spawn, zone.ClampInside(spawn)), minRange, "사거리 " + spawn);
+                    //# 중심이 상자 안이면 콜라이더 반경·등급 크기와 무관하게 교전 판정이 켜진다.
+                    Vector3 local = zone.transform.InverseTransformPoint(spawn) - trigger.center;
+                    Assert.LessOrEqual(Mathf.Abs(local.x), trigger.size.x * 0.5f, "교전 x " + spawn);
+                    Assert.LessOrEqual(Mathf.Abs(local.z), trigger.size.z * 0.5f, "교전 z " + spawn);
+                }
+            }
+        }
+
+        [Test]
+        public void 씬_값으로_계산한_첫_스폰_지연이_새_위치에_맞는다()
         {
             BalanceConfig cfg = WorldMapTestSupport.ShippedBalance();
             BattleZone zone = DotSceneTestUtil.Find<BattleZone>(_scene);

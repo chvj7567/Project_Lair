@@ -307,6 +307,8 @@ namespace Lair.Battle
                 {
                     ViewModel = _vm, HudLayout = _hudLayout, Spawners = _spawners, CardIcons = _cardIconById,
                     SpawnerDisplayOrder = _isRun && RunDatabase.Current != null ? RunNestLayout.DisplayOrder(RunDatabase.Current.NestMap) : null,
+                    //# 런이 아니면 HUD 오른쪽 열만큼 카메라 전장을 왼쪽에 맞춘다. 런은 카드 패널 OnDock 이 담당.
+                    OnRightColumnChanged = _isRun ? null : (System.Action<float>)ApplyCameraInset,
                 });
             if (this == null)
                 return;
@@ -1690,7 +1692,7 @@ namespace Lair.Battle
                 //# 몬스터는 OnEnable 에서 isKinematic 이라 물리로 흩어지지 않으므로 스폰 시 좌표를 분산한다.
                 Vector3 offset = UnityEngine.Random.insideUnitSphere * 2.5f;
                 offset.y = 0f;
-                p.transform.position = exactPos + offset;
+                p.transform.position = ClampSpawn(exactPos + offset);
                 Health spawned = ApplyMonsterStatsCore(p.gameObject, type, resetCurrent: true);
                 //# 둥지 숙련 Lv3 스폰 보호 — 둥지에서 나온 몬스터만(카드·유물 소환 제외), 스폰 직후 durationSec 동안 받는 피해 배율.
                 if (spawned != null && _nestEffects.TryGetValue(MonsterGrades.BaseOf(type), out NestMasteryEffects nest) && nest.GuardSec > 0f)
@@ -2607,12 +2609,18 @@ namespace Lair.Battle
         //# Run 패널이 오른쪽을 덮는 동안 전장 카메라·HUD 를 왼쪽 영역에 맞춘다(fraction 0 = 복구). Run 전용 호출 경로.
         private void ApplyRunViewInset(float fraction)
         {
-            IBattleViewInset cameraInset = Camera.main != null ? Camera.main.GetComponent<IBattleViewInset>() : null;
-            cameraInset?.SetRightInset(fraction);
+            ApplyCameraInset(fraction);
             if (_battleHud != null)
             {
                 _battleHud.SetRightInset(fraction);
             }
+        }
+
+        //# 전장 카메라만 왼쪽 (1 - fraction) 영역에 맞춘다. 값이 바뀔 때만 호출된다.
+        private void ApplyCameraInset(float fraction)
+        {
+            IBattleViewInset cameraInset = Camera.main != null ? Camera.main.GetComponent<IBattleViewInset>() : null;
+            cameraInset?.SetRightInset(fraction);
         }
 
         //# 런 획득 확정(SoulSlotService 가 1회만 호출) — 픽 기록 + 등급 배율을 적용한 새 효과로 적용. 중립 등급·등급 영향 없는 카드는 원본 효과 그대로.
@@ -2917,10 +2925,13 @@ namespace Lair.Battle
 
             Vector3 offset = UnityEngine.Random.insideUnitSphere * 2.5f;
             offset.y = 0f;
-            p.transform.position = nearHero + offset;
+            p.transform.position = ClampSpawn(nearHero + offset);
             //# 지속 스폰 — 카드 소환 몬스터도 글로벌 타입 모디파이어 적용 (신규 Pop → resetCurrent:true)
             ApplyMonsterStats(p.gameObject, key, resetCurrent: true);
         }
+
+        //# 모든 몬스터 스폰 좌표의 공통 보정 — 영웅이 닿지 못하는 곳에는 스폰하지 않는다.
+        private Vector3 ClampSpawn(Vector3 position) => _zone != null ? _zone.ClampSpawn(position) : position;
 
         //# 그 종족으로 이번 판 출전 중인 몬스터 — 편성 비활성·미편성이면 요청 값 그대로.
         private EMonster DeployedOf(EMonster monster)

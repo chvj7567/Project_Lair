@@ -697,7 +697,7 @@ namespace Lair.Character
                 case EChargeState.Move:
                     _engaged = false;
                     _rotator?.FaceDirection(_chargeTarget.position - position);
-                    _mover.MoveTo(KiteBehavior.ClampToRadius(_chargeTarget.position, _charge.Settings.ArenaSoftRadius));
+                    _mover.MoveTo(ChargeBehavior.ComputeMoveDestination(_chargeTarget.position, ClampToArena(_chargeTarget.position), _attacker.Range));
                     break;
 
                 default:

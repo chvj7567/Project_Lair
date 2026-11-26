@@ -75,6 +75,11 @@ namespace Lair.Character
             return _clampZone != null ? _clampZone.ClampInside(position) : position;
         }
 
+        public Vector3 ClampPushed(Vector3 position)
+        {
+            return _clampZone != null ? _clampZone.ClampSpawn(position) : position;
+        }
+
         //# 런타임 주입 — BattleController.SpawnHero 가 Pop 직후 호출. null 도 허용 (몬스터 또는 폴백 해제).
         public void BindClampZone(BattleZone zone)
         {

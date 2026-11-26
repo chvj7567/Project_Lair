@@ -21,6 +21,8 @@ namespace Lair.Character
 
         //# 광전사 스킬용 — 영웅 공격 쿨다운 배율(MeleeAttacker.CooldownScale)·진행 중 당김 목록. 생성자 1회 캐싱.
         private readonly MeleeAttacker _heroMelee;
+        //# 넉백 도착점 보정 — 전장 클램프가 없으면(테스트 등) null.
+        private readonly IMoveClamp _moveClamp;
         private readonly List<PullState> _pulls = new List<PullState>();
 
         private sealed class PullState
@@ -61,6 +63,7 @@ namespace Lair.Character
             _heroInvulnerable = _heroHealth;
             _heroMelee = _hero != null ? _hero.GetComponent<MeleeAttacker>() : null;
             _heroColliderRadius = _hero != null ? ColliderRadiusOf(_hero) : 0f;
+            _moveClamp = _hero != null ? _hero.GetComponent<LairCharacter>()?.Get<IMoveClamp>() : null;
         }
 
         public Transform HeroTransform => _hero;
@@ -552,7 +555,7 @@ namespace Lair.Character
         private static bool Valid(CharacterRegistry.Entry e)
             => e != null && e.Transform != null && e.Health != null && e.Health.IsAlive && e.IsEngaging;
 
-        private static void Apply(CharacterRegistry.Entry e, Vector3 origin, int amount, float knockback)
+        private void Apply(CharacterRegistry.Entry e, Vector3 origin, int amount, float knockback)
         {
             //# 데미지색 스탬프 — TakeDamage 가 OnChanged 를 동기 발행하기 전에 찍어야 DamageFeedback 이 팝업/임팩트를 띄운다(스킬=영웅 흰색, 근접과 일관).
             //# Valid(e) 가 Transform 비null 보장. GetComponent 는 스킬 발동(쿨다운 게이트) 시점·대상가변이라 캐싱 불가 → 1회성 허용(MeleeAttacker 와 동일).
@@ -569,7 +572,8 @@ namespace Lair.Character
                 away.y = 0f;
                 if (away.sqrMagnitude > 0.0001f)
                 {
-                    e.Transform.position += away.normalized * knockback;
+                    Vector3 pushed = e.Transform.position + away.normalized * knockback;
+                    e.Transform.position = _moveClamp != null ? _moveClamp.ClampPushed(pushed) : pushed;
                 }
             }
         }

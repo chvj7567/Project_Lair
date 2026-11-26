@@ -14,8 +14,10 @@ namespace Lair.Battle
         //# 영웅 이동 클램프 직사각 반-extent (X/Z 분리). 교전 trigger 와 분리 — 클램프만 축소(기획서 §4.2).
         [SerializeField] private float _clampHalfExtentX = 10f;
         [SerializeField] private float _clampHalfExtentZ = 6f;
-        //# 영웅이 zone 진입 전 머무는 한 고정 위치 (zone 밖).
+        //# 영웅의 첫 스폰 위치.
         [SerializeField] private Transform _heroEntryPoint;
+        //# 몬스터 스폰이 클램프 직사각 밖으로 나갈 수 있는 거리 — 영웅 최소 사거리보다 작아야 벽에서 닿는다.
+        [SerializeField] private float _spawnReach = 1.45f;
 
         //# 영웅이 zone 중심 도달 시 1회 발행. BattleController 가 구독해 BattleClock + Spawner Tick 활성화.
         public event Action OnHeroReachedCenter;
@@ -38,6 +40,13 @@ namespace Lair.Battle
             float x = Mathf.Clamp(worldPos.x, center.x - _clampHalfExtentX, center.x + _clampHalfExtentX);
             float z = Mathf.Clamp(worldPos.z, center.z - _clampHalfExtentZ, center.z + _clampHalfExtentZ);
             return new Vector3(x, worldPos.y, z);
+        }
+
+        //# 몬스터 스폰 좌표 보정 — 클램프 직사각에서 _spawnReach 이내(둥근 모서리)로 당긴다. 안쪽 좌표는 그대로.
+        public Vector3 ClampSpawn(Vector3 worldPos)
+        {
+            Vector3 inside = ClampInside(worldPos);
+            return inside + Vector3.ClampMagnitude(worldPos - inside, _spawnReach);
         }
 
         //# HeroEntryDriver 가 Center 도달 시 호출 — 이벤트 발행.

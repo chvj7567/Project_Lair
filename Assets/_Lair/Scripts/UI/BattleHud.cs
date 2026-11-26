@@ -21,6 +21,8 @@ namespace Lair.UI
         public IReadOnlyDictionary<ECardId, Sprite> CardIcons;
         //# 스포너 칸 표시 순서(표시 위치 -> 스포너 인덱스). null 이면 기본(인덱스) 순서.
         public IReadOnlyList<int> SpawnerDisplayOrder;
+        //# 오른쪽 열(시너지·빌드)이 화면 오른쪽에서 차지하는 비율 통지 — 값이 바뀔 때만. null 이면 측정하지 않는다(Run).
+        public System.Action<float> OnRightColumnChanged;
     }
 
     //# CHMUI 로 띄워지는 HUD. UIArg 통해 ViewModel 주입받아 구독.
@@ -73,6 +75,42 @@ namespace Lair.UI
         private bool _hidBuild;
         private bool _hidSynergy;
         private readonly HudInsetFitter _insetFitter = new HudInsetFitter();
+
+        private System.Action<float> _onRightColumnChanged;
+        private RectTransform _canvasRect;
+        private float _rightColumnFraction;
+        private readonly Vector3[] _corners = new Vector3[4];
+
+        //# 오른쪽 열이 area 오른쪽 끝에서 차지하는 폭 비율(열 폭 + 오른쪽 여백). 접힘은 높이만 바꿔 값은 펼침 기준과 같다. 측정 불가·열 없음이면 0.
+        public float RightColumnFraction(RectTransform area)
+        {
+            if (area == null || area.rect.width <= 0f)
+                return 0f;
+            float left = Mathf.Min(LeftEdgeIn(area, _synergyPanel), LeftEdgeIn(area, _buildPanel));
+            return RunCardPanel.ComputeDockFraction(area.rect.xMax - left, area.rect.width);
+        }
+
+        private float LeftEdgeIn(RectTransform area, Component panel)
+        {
+            RectTransform rect = panel != null ? panel.transform as RectTransform : null;
+            if (rect == null)
+                return area.rect.xMax;
+            rect.GetWorldCorners(_corners);
+            return area.InverseTransformPoint(_corners[0]).x;
+        }
+
+        //# 레이아웃(CanvasScaler·Safe Area) 확정 시점과 화면 크기 변화를 따라가려고 매 프레임 재측정, 바뀔 때만 통지.
+        private void Update()
+        {
+            if (_onRightColumnChanged == null || _canvasRect == null)
+                return;
+
+            float fraction = RightColumnFraction(_canvasRect);
+            if (Mathf.Abs(fraction - _rightColumnFraction) < 0.001f)
+                return;
+            _rightColumnFraction = fraction;
+            _onRightColumnChanged.Invoke(fraction);
+        }
 
         //# Run 카드 패널이 오른쪽을 덮는 동안 HUD 를 왼쪽 영역으로 좁히고, 겹치는 오른쪽 열(빌드·시너지)은 숨긴다. 0 이면 복구.
         public void SetRightInset(float fraction)
@@ -127,6 +165,12 @@ namespace Lair.UI
             BattleViewModel vm = ba.ViewModel;
             _vm = vm;
             _cardIcons = ba.CardIcons;
+            _onRightColumnChanged = ba.OnRightColumnChanged;
+            _rightColumnFraction = 0f;
+            closeDisposable.Add(() => _onRightColumnChanged = null);
+            //# CHMUI 는 부모 없이 생성(OnEnable 선행) → SetParent → InitUI 순서라 캔버스는 여기서 캐싱한다. 재사용 시 InitUI 는 비활성 상태.
+            Canvas canvas = GetComponentInParent<Canvas>(true);
+            _canvasRect = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
             vm.OnTimerChanged        += HandleTimer;
             vm.OnHeroHpValuesChanged += HandleHpValues;
             vm.OnBattleEnded         += HandleEnded;

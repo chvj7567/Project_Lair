@@ -21,10 +21,10 @@ namespace Lair.Battle
         [Tooltip("줌 스무딩 속도 (Lerp rate). 클수록 즉각 반응")]
         [SerializeField] private float _smoothSpeed = 10f;
 
-        //# 카메라가 바라보는 월드 앵커 지점 (Start 시 한 번 계산).
+        //# 카메라가 바라보는 월드 앵커 지점 (Awake 시 한 번 계산).
         //# 앵커 = 카메라 forward 방향 레이가 y=0 평면과 만나는 지점.
         private Vector3 _worldAnchor;
-        //# forward 단위벡터 (Start 시 캐싱 — 런타임 변하지 않음).
+        //# forward 단위벡터 (Awake 시 캐싱 — 런타임 변하지 않음).
         private Vector3 _forward;
         //# 현재 줌 거리 (부드럽게 보간 중인 실제 거리).
         private float _currentDist;
@@ -53,6 +53,9 @@ namespace Lair.Battle
         public void SetRightInset(float fraction)
         {
             if (_camera == null || _camera.orthographic == false)
+                return;
+            //# 적용한 적 없는 상태의 해제 — 저장한 기본 크기가 없어 건드리면 안 된다.
+            if (fraction <= 0f && _insetFraction <= 0f)
                 return;
             if (fraction > 0f && _insetFraction <= 0f)
             {
@@ -86,10 +89,8 @@ namespace Lair.Battle
             {
                 _camera = GetComponent<Camera>();
             }
-        }
 
-        private void Start()
-        {
+            //# 앵커는 Awake 에서 확정 — SetRightInset 이 어느 Start 보다 먼저 불려도 위치 계산이 성립한다.
             _forward = transform.forward;
 
             //# 앵커 = 카메라 forward 가 y=0 과 만나는 지점.

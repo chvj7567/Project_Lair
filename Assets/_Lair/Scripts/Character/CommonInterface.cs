@@ -122,6 +122,8 @@ namespace Lair.Character
     public interface IMoveClamp
     {
         Vector3 ClampPosition(Vector3 position);
+        //# 밀려난 몬스터 좌표 보정 — 영웅이 닿을 수 있는 범위(BattleZone 스폰 경계) 안으로.
+        Vector3 ClampPushed(Vector3 position);
     }
 
     //# 카이팅(궁수) 전용 — 교전 토글 무관, 살아있는 가장 가까운 몬스터 조회. 영웅 타깃 제공자만 구현(기사·몬스터는 미사용).
