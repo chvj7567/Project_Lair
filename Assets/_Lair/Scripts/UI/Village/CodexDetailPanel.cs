@@ -44,7 +44,6 @@ namespace Lair.UI
         private static readonly Color LockedBorder = new Color32(0x23, 0x28, 0x34, 0xFF);
         private static readonly Color LockedText = new Color32(0x7D, 0x87, 0x9F, 0xFF);
         private static readonly Color LockedStar = new Color32(0x59, 0x61, 0x7A, 0xFF);
-        private static readonly Color Gold = new Color32(0xF7, 0xC6, 0x4A, 0xFF);
         private static readonly Color Met = new Color32(0x5E, 0xF0, 0xB4, 0xFF);
         private static readonly Color Unmet = new Color32(0xE5, 0x48, 0x4D, 0xFF);
 
@@ -119,7 +118,7 @@ namespace Lair.UI
                     if (_stars[i] == null)
                         continue;
                     _stars[i].gameObject.SetActive(i < model.StarCount);
-                    _stars[i].color = locked ? LockedStar : Gold;
+                    _stars[i].color = locked ? LockedStar : Color.white;   //# 해금은 원본 금색 스프라이트 그대로
                 }
             }
 

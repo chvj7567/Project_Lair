@@ -290,7 +290,7 @@ namespace Lair.UI
                 if (_headerStars[i] == null)
                     continue;
                 _headerStars[i].gameObject.SetActive(i < data.HeaderGrade);
-                _headerStars[i].color = data.GradeColor;
+                _headerStars[i].color = Color.white;   //# 원본 금색 스프라이트 그대로
             }
         }
 
