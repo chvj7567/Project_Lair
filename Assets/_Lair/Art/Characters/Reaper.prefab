@@ -274,6 +274,7 @@ GameObject:
   - component: {fileID: 6464861001665796403}
   - component: {fileID: 2397983424244659219}
   - component: {fileID: 1914642382406944630}
+  - component: {fileID: 6523796990366281068}
   m_Layer: 0
   m_Name: Reaper
   m_TagString: Untagged
@@ -852,3 +853,16 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3401983971267111315, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
   m_PrefabInstance: {fileID: 4822689419878526031}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &6523796990366281068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5653117836224790193}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32ab45ef1782444193156127a2cb5e54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _fxKey: 15
