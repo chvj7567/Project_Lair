@@ -185,7 +185,11 @@ namespace Lair.UI
             if (show && index < _targetLabels.Length && _targetLabels[index] != null)
             {
                 _targetLabels[index].SetText(data.TargetButtonText);
-                _targetLabels[index].SetColor(ParseColor(data.TargetColorHex));
+                //# 결과 공개 전에는 프리팹 글자색 유지 — 등급 색은 공개 뒤에만.
+                if (data.TargetColorHex != null)
+                {
+                    _targetLabels[index].SetColor(ParseColor(data.TargetColorHex));
+                }
             }
         }
 
@@ -288,7 +292,7 @@ namespace Lair.UI
 
         private static Color ParseColor(string hex)
         {
-            return ColorUtility.TryParseHtmlString(hex, out Color color) ? color : Color.white;
+            return hex != null && ColorUtility.TryParseHtmlString(hex, out Color color) ? color : Color.white;
         }
     }
 }

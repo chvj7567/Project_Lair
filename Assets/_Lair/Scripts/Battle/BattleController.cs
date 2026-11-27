@@ -254,6 +254,11 @@ namespace Lair.Battle
             float[] passiveThresholds = _isRun ? RunDatabase.Current.Config.cardHpThresholds : _balance.PassiveThresholds;
             _vm = new BattleViewModel(_model);
             _vm.BindTriggerThresholds(_isRun ? System.Array.Empty<float>() : _balance.ActiveThresholds, passiveThresholds);
+            //# 런은 시작 카드를 고르기 전까지 나가기를 잠근다 — HUD 표시 뒤 카드 풀을 읽는 동안의 틈. 첫 선택 뒤 재개 때 풀린다.
+            if (_isRun)
+            {
+                _vm.SetExitAvailable(false);
+            }
             _hudLayout = new HudLayoutViewModel(new PlayerPrefsHudLayoutPrefs());
             MetaProfile heroProfile = MetaSession.GetOrLoad();
             _vm.SetHeroTitle(ComposeBattleTitle(heroProfile));
@@ -2646,6 +2651,16 @@ namespace Lair.Battle
                         new System.Threading.Tasks.TaskCompletionSource<bool>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
                     UIBase popup = await CHMUI.Instance.ShowUIAsync(EUI.RunCardSelectionPopup,
                         new RunCardSelectionArg { ViewModel = popupVm, OnClosed = () => closed.TrySetResult(true) });
+                    if (this == null)
+                        return;
+                    //# 창을 여는 사이에 전투가 끝났으면 바로 닫는다 — 결과창 뒤에서 효과·배너·첫 소환이 돌지 않게.
+                    if (_model.Result != BattleResult.None)
+                    {
+                        popupVm.Detach();
+                        popup?.Close(reuse: false);
+                        _pause.Resume();
+                        return;
+                    }
                     if (popup != null)
                     {
                         await closed.Task;

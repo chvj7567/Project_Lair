@@ -179,6 +179,18 @@ namespace Lair.Tests.EditMode
             StringAssert.Contains("RunSecret_Reward", e.Message);
         }
 
+        [Test]
+        public void 설명의_자리표시자가_효과_줄_수와_다르면_로드가_실패한다()
+        {
+            RunTestData data = RunTestData.Shipped();
+            //# 첫 카드의 효과 줄은 1개인데 설명을 효과 줄 4개짜리 카드의 문구로 바꾼다.
+            data.Cards.Cards[0].descKey = data.Cards.Cards.First(c => c.cardId == "Evolve_ReaperFrenzy").descKey;
+
+            ChapterDataException e = Assert.Throws<ChapterDataException>(() => data.Build());
+
+            StringAssert.Contains("RunCard_Op", e.Message);
+        }
+
         private sealed class FakeRunBattle : IRunBattleEffects
         {
             public readonly List<string> Calls = new List<string>();

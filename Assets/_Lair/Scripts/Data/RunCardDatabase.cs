@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace Lair.Data
 {
@@ -49,6 +50,7 @@ namespace Lair.Data
     public sealed class RunCardDatabase
     {
         private const int TraitMaxTier = 3;
+        private static readonly Regex Placeholder = new Regex(@"\{(\d+)[^{}]*\}");
 
         private readonly List<RunCard> _cards = new List<RunCard>();
         private readonly Dictionary<string, RunCard> _cardById = new Dictionary<string, RunCard>();
@@ -64,8 +66,9 @@ namespace Lair.Data
         public int OfferWeight(ERunCardCategory category) => _categories.TryGetValue(category, out RunCardCategoryRow row) ? row.offerWeight : 0;
         public int MinSpeciesCards(ERunCardCategory category) => _categories.TryGetValue(category, out RunCardCategoryRow row) ? row.minSpeciesCards : 0;
 
-        //# growth 가 null 이면 특성 존재 대조만 생략, stringExists 가 null 이면 문구 존재 검사 생략.
-        public static RunCardDatabase Load(RunCardDataSet data, FormationDatabase formation, int offerCount, Func<int, bool> stringExists, GrowthDatabase growth, List<string> errors)
+        //# growth 가 null 이면 특성 존재 대조만, stringExists 가 null 이면 문구 존재 검사만, text 가 null 이면 문구 자리표시자 검사만 생략.
+        public static RunCardDatabase Load(RunCardDataSet data, FormationDatabase formation, int offerCount, Func<int, bool> stringExists, GrowthDatabase growth, List<string> errors,
+            Func<int, string> text = null)
         {
             RunCardDatabase db = new RunCardDatabase();
             if (data == null)
@@ -82,6 +85,7 @@ namespace Lair.Data
             db.LoadShotFx(data.ShotFx, errors);
             db.LoadIcons(data.IconRaces, data.IconSymbols, errors);
             db.ValidateCards(offerCount, errors);
+            db.ValidatePlaceholders(text, errors);
             db.LoadSecrets(data.Secrets, formation, stringExists, errors);
             db.LoadConditions(data.Conditions, data.ConditionCards, errors);
             db.LoadRewards(data.Rewards, formation, growth, errors);
@@ -313,6 +317,49 @@ namespace Lair.Data
             if (fillers < offerCount)
             {
                 errors.Add($"Filler 카드 수 {fillers} 가 offerCount {offerCount} 보다 적음");
+            }
+        }
+
+        //# 설명의 {n} 은 효과 줄과, 공통 강화 이름의 {0} 은 몬스터 이름과 맞아야 한다 — 어긋나면 전투 중 FormatException 으로 정지가 풀리지 않는다.
+        private void ValidatePlaceholders(Func<int, string> text, List<string> errors)
+        {
+            if (text == null)
+                return;
+            foreach (RunCard card in _cards)
+            {
+                if (MatchesArguments(text(card.DescKey), card.Ops.Count) == false)
+                {
+                    errors.Add($"RunCard {card.Id} 설명(descKey {card.DescKey})의 {{n}} 이 RunCard_Op {card.Ops.Count}줄과 맞지 않음");
+                }
+                if (card.Target == ERunTarget.EachSpecies && MatchesArguments(text(card.NameKey), 1) == false)
+                {
+                    errors.Add($"RunCard {card.Id} 이름(nameKey {card.NameKey})에는 {{0}} 하나만 있어야 함");
+                }
+            }
+        }
+
+        //# 쓰인 번호가 0..count-1 과 정확히 같고 포맷이 성립하는가. 빈 문구는 존재 검사 소관이라 통과.
+        private static bool MatchesArguments(string format, int count)
+        {
+            if (string.IsNullOrEmpty(format))
+                return true;
+            HashSet<int> used = new HashSet<int>();
+            foreach (Match match in Placeholder.Matches(format))
+            {
+                if (int.TryParse(match.Groups[1].Value, out int index) == false || index >= count)
+                    return false;
+                used.Add(index);
+            }
+            if (used.Count != count)
+                return false;
+            try
+            {
+                string.Format(format, new object[count]);
+                return true;
+            }
+            catch (FormatException)
+            {
+                return false;
             }
         }
 

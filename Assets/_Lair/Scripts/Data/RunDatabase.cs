@@ -94,7 +94,7 @@ namespace Lair.Data
         }
 
         //# formation·cards 는 FK 검증 대상(필수). stringExists 가 null 이면 Strings_Ko 존재 검사를 생략한다.
-        public static RunDatabase Build(RunDataSet data, FormationDatabase formation, CardDatabase cards, Func<int, bool> stringExists = null, ChapterDatabase chapters = null, HeroSkillDatabase heroSkills = null, GrowthDatabase growth = null)
+        public static RunDatabase Build(RunDataSet data, FormationDatabase formation, CardDatabase cards, Func<int, bool> stringExists = null, ChapterDatabase chapters = null, HeroSkillDatabase heroSkills = null, GrowthDatabase growth = null, Func<int, string> text = null)
         {
             if (data == null || data.Config == null || data.Slot == null)
                 throw new ChapterDataException("런 데이터(RunConfig/SoulSlot)가 비어 있음");
@@ -105,7 +105,7 @@ namespace Lair.Data
             RunDatabase db = new RunDatabase(data.Config, data.Slot);
             db.LoadConfig(errors);
             db.ValidateHpThresholds(chapters, heroSkills, errors);
-            db.Cards = RunCardDatabase.Load(data.Cards, formation, data.Config.offerCount, stringExists, growth, errors);
+            db.Cards = RunCardDatabase.Load(data.Cards, formation, data.Config.offerCount, stringExists, growth, errors, text);
             db.LoadNests(data.Nests, errors);
             db.LoadRaces(data.Races, formation, errors);
             db.LoadGrades(data.Grades, stringExists, errors);

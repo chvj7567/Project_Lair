@@ -147,7 +147,9 @@ namespace Lair.Character
         public void SetMax(int max, bool resetCurrent = true)
         {
             _max = max;
+            //# 현재 HP 보존이되 줄어든 최대치는 넘지 않는다(런 변신처럼 필드에서 Max 를 깎는 경우).
             if (resetCurrent) Current = max;
+            else if (Current > EffectiveMaxHp) Current = EffectiveMaxHp;
             OnChanged?.Invoke(Current, EffectiveMaxHp);
         }
     }

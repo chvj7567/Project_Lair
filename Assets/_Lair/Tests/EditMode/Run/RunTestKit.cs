@@ -99,7 +99,7 @@ namespace Lair.Tests.EditMode
         public RunDatabase Build()
         {
             return RunDatabase.Build(ToSet(), FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards(), id => WorldMapTestSupport.Text(id).Length > 0,
-                WorldMapTestSupport.FullDb(), WorldMapTestSupport.ShippedHeroSkills());
+                WorldMapTestSupport.FullDb(), WorldMapTestSupport.ShippedHeroSkills(), text: WorldMapTestSupport.Text);
         }
     }
 

@@ -580,7 +580,7 @@ namespace Lair.Battle
                         Scales = JsonArrayUtility.FromJsonArray<Card_GradeScaleRow>(scaleJson),
                         SpeciesAll = JsonArrayUtility.FromJsonArray<Card_SpeciesAllRow>(allJson),
                     },
-                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists, ChapterDatabase.Current, HeroSkillDatabase.Current, GrowthDatabase.Current);
+                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists, ChapterDatabase.Current, HeroSkillDatabase.Current, GrowthDatabase.Current, LookupString);
             }
             catch (System.Exception e)
             {

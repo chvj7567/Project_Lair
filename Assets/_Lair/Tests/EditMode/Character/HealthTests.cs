@@ -45,6 +45,20 @@ namespace Lair.Tests.Character
         }
 
         [Test]
+        public void SetMax_현재값_보존은_줄어든_최대치로_자르고_늘면_그대로다()
+        {
+            Health h = NewHealth(100);
+            h.TakeDamage(10);
+
+            h.SetMax(200, resetCurrent: false);
+            Assert.AreEqual(90, h.Current);
+
+            h.SetMax(45, resetCurrent: false);
+            Assert.AreEqual(45, h.Current);
+            Assert.AreEqual(1f, h.Ratio);
+        }
+
+        [Test]
         public void 사망_후_TakeDamage_무시()
         {
             Health h = NewHealth(10);
