@@ -13,10 +13,17 @@ namespace Lair.Character
 
         private Vector3 _baseScale = Vector3.one;
         private bool _baseScaleCaptured;
+        private MonsterVisual2D _visual;
+
+        internal float DisplayScale => _visual != null ? _visual.DisplayScale : 1f;
 
         private void Awake()
         {
             EnsureBaseScale();
+            if (_body != null)
+            {
+                _visual = _body.GetComponent<MonsterVisual2D>();
+            }
         }
 
         //# 프리팹 원본 스케일을 1회 캐시 — 풀 재사용 시 배수 복리 누적 방지(항상 base × mul).
@@ -29,10 +36,14 @@ namespace Lair.Character
         }
 
         //# scale: 크기 배율(Stage.heroScale), tier: 강화 외형 티어 0~4(Stage.heroTier) — 0 이면 몸만, 1 이상이면 오버레이만 보인다.
-        public void Apply(float scale, int tier)
+        public void Apply(float scale, int tier, float displayScale = 1f)
         {
             EnsureBaseScale();
             transform.localScale = _baseScale * scale;
+            if (_visual != null)
+            {
+                _visual.SetDisplayScale(displayScale);
+            }
 
             if (_tierOverlay != null)
             {

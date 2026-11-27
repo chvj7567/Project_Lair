@@ -259,6 +259,24 @@ namespace Lair.Tests.Character
         }
 
         [Test]
+        public void 전투_표시_배율은_등급_이펙트에_적용되고_복리로_쌓이지_않는다()
+        {
+            GradeFxSpec spec = Spec4();
+            Configure(spec);
+            Vector3 auraScale = _aura.transform.localScale;
+
+            const float DisplayScale = 2f;
+            _visual.Configure(spec, DisplayScale);
+            _visual.Configure(spec, DisplayScale);
+
+            Assert.AreEqual(spec.SizeMul, _visual.SizeMul);
+            Assert.AreEqual(BaseVisualScale * (spec.SizeMul * DisplayScale), _visualRoot.localScale);
+            Assert.AreEqual(BaseSigilScale * (spec.SizeMul * DisplayScale), _sigil.localScale);
+            Assert.AreEqual(auraScale.x * DisplayScale, _aura.transform.localScale.x, 0.0001f);
+            Assert.AreEqual(-0.325f * RefCellWorld * DisplayScale, _tornados[0].transform.localPosition.x, 0.0001f);
+        }
+
+        [Test]
         public void 군주_사양은_오라_기둥_4개_후광_맥동을_모두_켠다()
         {
             Configure(Spec5());

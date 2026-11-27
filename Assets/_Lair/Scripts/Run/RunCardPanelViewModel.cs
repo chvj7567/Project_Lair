@@ -10,10 +10,10 @@ namespace Lair.RunMode
     {
         public CardData Card;
         public string NameText;
-        public string DescriptionText;   //# 카드 설명 + 대상 없음 안내(있으면 줄바꿈 뒤)
+        public string DescriptionText;   //# 적용 대상·조건 또는 카드 설명 + 대상 없음 안내
         public string GradeText;         //# 영혼 슬롯이 켜진 선택에서만(패시브) — 이 카드를 획득하면 적용될 등급 이름
         public string GradeColorHex;
-        public string ValueText;         //# "HP +75%" 식 현재 등급 적용 수치 — 등급 영향이 있는 카드에서만(등급 이름은 GradeText). 설명 속 수치는 중급 기준
+        public string ValueText;         //# "HP +75%" 식 현재 등급 적용 수치 — 등급 영향이 있는 카드에서만(등급 이름은 GradeText)
         public string TargetHintText;    //# 대상 불가 안내("등급 영향 없음") — 슬롯이 켜져 있고 대상이 못 되는 카드에서만
         public bool IsTarget;            //# 현재 룰렛 대상
         public bool CanTarget;           //# 대상 버튼 활성(Idle/Targeted 이고 등급 영향이 있는 카드)
@@ -146,15 +146,19 @@ namespace Lair.RunMode
             bool pickable = _slot.State == ESoulSlotState.Idle || _slot.State == ESoulSlotState.Targeted;
             int grade = _slot.GradeOf(card.Id);
             SoulGradeRow gradeRow = _db.GradeRow(grade);
+            string valueText = enabled && targetable ? BuildValueText(card, gradeRow) : string.Empty;
+            int contextKey = string.IsNullOrEmpty(valueText) ? 0 : RunStrings.ScaledCardContext(card.Id);
+            string context = contextKey > 0 ? _text(contextKey) : string.Empty;
+            string description = string.IsNullOrEmpty(context) ? card.Description : context;
             string notice = _noticeOf != null ? _noticeOf(card) : string.Empty;
             return new RunCardSlotData
             {
                 Card = card,
                 NameText = card.DisplayName,
-                DescriptionText = string.IsNullOrEmpty(notice) ? card.Description : card.Description + "\n" + notice,
+                DescriptionText = string.IsNullOrEmpty(notice) ? description : description + "\n" + notice,
                 GradeText = enabled && gradeRow != null ? _text(gradeRow.nameKey) : string.Empty,
                 GradeColorHex = gradeRow != null ? gradeRow.colorHex : "#e9e2d4",
-                ValueText = enabled && targetable ? BuildValueText(card, gradeRow) : string.Empty,
+                ValueText = valueText,
                 TargetHintText = enabled && targetable == false ? _text(RunStrings.NotTargetable) : string.Empty,
                 IsTarget = _slot.Target.HasValue && _slot.Target.Value == card.Id,
                 CanTarget = targetable && pickable,
@@ -224,6 +228,8 @@ namespace Lair.RunMode
         //# paramKey → 라벨 문구 id. 매핑 없는 키는 일반 "효과 {0}".
         public static int LabelStringOf(string paramKey, ECardGradeScaleMode mode)
         {
+            if (paramKey == "durationBonusPerPick")
+                return RunStrings.EffectDebuffDuration;
             if (mode == ECardGradeScaleMode.Linear)
                 return RunStrings.EffectDuration;
             switch (paramKey)
@@ -241,8 +247,9 @@ namespace Lair.RunMode
 
         private string FormatEffect(string paramKey, ECardGradeScaleMode mode, float scaled)
         {
-            string number = mode == ECardGradeScaleMode.Delta
-                ? string.Format("{0:+0;-0;0}%", (scaled - 1f) * 100f)
+            bool isDurationMultiplierBonus = paramKey == "durationBonusPerPick";
+            string number = mode == ECardGradeScaleMode.Delta || isDurationMultiplierBonus
+                ? string.Format("{0:+0;-0;0}%", (isDurationMultiplierBonus ? scaled : scaled - 1f) * 100f)
                 : string.Format("{0:+0.##;-0.##;0}", scaled);
             return string.Format(_text(LabelStringOf(paramKey, mode)), number);
         }

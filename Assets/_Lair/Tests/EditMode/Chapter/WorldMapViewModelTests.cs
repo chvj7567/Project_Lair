@@ -212,19 +212,19 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(ChapterGate.PlayableStageCount, vm.SelectedStage);
             vm.SelectStage(3);
             Assert.AreEqual("STAGE 1-3", vm.StageIndicatorText);
-            Assert.AreEqual("기사 · 3단계", vm.IntruderText);
+            Assert.AreEqual("종지기 · 3단계", vm.IntruderText);
             vm.SelectStage(7);
             Assert.AreEqual("STAGE 2-2", vm.StageIndicatorText);
-            Assert.AreEqual("궁수 · 2단계", vm.IntruderText);
+            Assert.AreEqual("묘등지기 · 2단계", vm.IntruderText);
             vm.SelectStage(12);
             Assert.AreEqual("STAGE 3-2", vm.StageIndicatorText);
-            Assert.AreEqual("암살자 · 2단계", vm.IntruderText);
+            Assert.AreEqual("균열 봉합사 · 2단계", vm.IntruderText);
             vm.SelectStage(17);
             Assert.AreEqual("STAGE 4-2", vm.StageIndicatorText);
-            Assert.AreEqual("광전사 · 2단계", vm.IntruderText);
+            Assert.AreEqual("석묘 운반인 · 2단계", vm.IntruderText);
             vm.SelectStage(22);
             Assert.AreEqual("STAGE 5-2", vm.StageIndicatorText);
-            Assert.AreEqual("성기사 · 2단계", vm.IntruderText);
+            Assert.AreEqual("유리 연금술사 · 2단계", vm.IntruderText);
         }
 
         [Test]

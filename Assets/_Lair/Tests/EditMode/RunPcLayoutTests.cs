@@ -14,6 +14,34 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(433f / 1280f, RunCardPanel.ComputeDockFraction(433f, 0f), 1e-5f);
         }
 
+        [TestCase(1280f, 486f)]
+        [TestCase(960f, 364.8f)]
+        public void 영혼_슬롯_실제_폭과_전장_인셋은_같은_비율을_사용한다(float canvasWidth, float panelWidth)
+        {
+            GameObject canvas = new GameObject("Canvas", typeof(RectTransform));
+            try
+            {
+                RectTransform canvasRect = (RectTransform)canvas.transform;
+                canvasRect.sizeDelta = new Vector2(canvasWidth, 720f);
+                GameObject panel = new GameObject("RunCardPanel", typeof(RectTransform));
+                RectTransform panelRect = (RectTransform)panel.transform;
+                panelRect.SetParent(canvasRect, false);
+                RunCardPanel view = panel.AddComponent<RunCardPanel>();
+                float inset = -1f;
+
+                view.InitUI(new RunCardPanelArg { OnDock = value => inset = value });
+
+                Assert.AreEqual(panelWidth, panelRect.rect.width, 1e-3f);
+                Assert.AreEqual(panelRect.rect.width / canvasRect.rect.width, inset, 1e-5f);
+                Assert.AreEqual(new Vector2(1f, 0f), panelRect.anchorMin);
+                Assert.AreEqual(new Vector2(1f, 1f), panelRect.anchorMax);
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
         [Test]
         public void 카메라_인셋_원래_폭이_왼쪽_영역에_딱_맞는다()
         {
@@ -100,7 +128,7 @@ namespace Lair.Tests.EditMode
         public void 효과_라벨은_파라미터_키별로_사람이_읽는_문구로_매핑된다()
         {
             Assert.AreEqual(Lair.RunMode.RunStrings.EffectCooldown, Lair.RunMode.RunCardPanelViewModel.LabelStringOf("cdMul", Lair.Data.ECardGradeScaleMode.Delta));
-            Assert.AreEqual(Lair.RunMode.RunStrings.EffectDuration, Lair.RunMode.RunCardPanelViewModel.LabelStringOf("durationBonusPerPick", Lair.Data.ECardGradeScaleMode.Linear));
+            Assert.AreEqual(Lair.RunMode.RunStrings.EffectDebuffDuration, Lair.RunMode.RunCardPanelViewModel.LabelStringOf("durationBonusPerPick", Lair.Data.ECardGradeScaleMode.Linear));
         }
     }
 }

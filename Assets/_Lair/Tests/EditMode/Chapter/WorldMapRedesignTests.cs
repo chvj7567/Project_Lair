@@ -135,11 +135,11 @@ namespace Lair.Tests.EditMode
         {
             WorldMapViewModel vm = NewVm(15);
 
-            Assert.AreEqual("기사", vm.Tabs[0].HeroText);
-            Assert.AreEqual("궁수", vm.Tabs[1].HeroText);
-            Assert.AreEqual("암살자", vm.Tabs[2].HeroText);
-            Assert.AreEqual("광전사", vm.Tabs[3].HeroText);
-            Assert.AreEqual("성기사", vm.Tabs[4].HeroText);
+            Assert.AreEqual("종지기", vm.Tabs[0].HeroText);
+            Assert.AreEqual("묘등지기", vm.Tabs[1].HeroText);
+            Assert.AreEqual("균열 봉합사", vm.Tabs[2].HeroText);
+            Assert.AreEqual("석묘 운반인", vm.Tabs[3].HeroText);
+            Assert.AreEqual("유리 연금술사", vm.Tabs[4].HeroText);
         }
 
         [TestCase(0)]
@@ -152,11 +152,11 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(ch2.IsLocked);
             Assert.IsFalse(ch2.IsPlaceholder);
             Assert.AreEqual(WorldMapTestSupport.Text(1002), ch2.ChapterNameText);
-            Assert.AreEqual("궁수", ch2.HeroText);
+            Assert.AreEqual("묘등지기", ch2.HeroText);
             Assert.AreEqual(0, ch2.ClearedCount);
             WorldMapTabData ch3 = vm.Tabs[2];
             Assert.IsTrue(ch3.IsLocked);
-            Assert.AreEqual("암살자", ch3.HeroText);
+            Assert.AreEqual("균열 봉합사", ch3.HeroText);
             Assert.AreEqual(0, ch3.ClearedCount);
         }
 
@@ -197,7 +197,7 @@ namespace Lair.Tests.EditMode
             {
                 Assert.AreEqual(before[i], vm.Tabs[i].ClearedCount, $"탭 {i + 1}");
             }
-            Assert.AreEqual("암살자", vm.Tabs[2].HeroText);
+            Assert.AreEqual("균열 봉합사", vm.Tabs[2].HeroText);
             Assert.AreEqual("지하 묘지", vm.Tabs[0].ChapterNameText);
         }
 

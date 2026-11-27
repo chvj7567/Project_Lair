@@ -29,9 +29,9 @@ namespace Lair.RunMode
         public const int EffectCooldown = 1948;   //# 쿨다운 {0}
         public const int EffectPeriod = 1949;     //# 소환 주기 {0}
         public const int EffectRange = 1950;      //# 사거리 {0}
-        public const int EffectToxin = 1951;      //# 독 효과 {0}
+        public const int EffectToxin = 1951;      //# 독 피해 {0}
         public const int EffectMoveSpeed = 1952;  //# 이동속도 {0}
-        public const int EffectPower = 1953;      //# 교체 위력 {0}
+        public const int EffectPower = 1953;      //# 공격력 {0}
         public const int EffectDuration = 1954;   //# 지속시간 {0}초
         public const int SpinDone = 1955;         //# 회전 완료
         public const int ShardsShort = 1956;      //# 조각 부족
@@ -45,6 +45,7 @@ namespace Lair.RunMode
         public const int PickCount = 1977;        //# 획득 카드 {0}장
         public const int IdleTarget = 1978;       //# 다음 선택에서 영혼 슬롯을 쓸 수 있어요
         public const int IdleSubtitle = 1979;     //# 카드 선택 대기 중
+        public const int EffectDebuffDuration = 1991; //# 지속시간 {0}
         public const int StrongLabel = 1958;      //# 강한 조합
         public const int WeakLabel = 1959;        //# 약한 조합
         public const int SkillCondition = 1960;   //# 영웅 체력 {0}% 이하
@@ -52,5 +53,25 @@ namespace Lair.RunMode
         public const int PosBottom = 1963;        //# 아래쪽
         public const int OrderNth = 1964;         //# {0}번째 선택
         public const int BandLabel = 1965;        //# {0}번째 · {1} 둥지
+
+        //# 등급 수치가 별도 표기되는 카드의 수치 없는 설명으로 연결한다.
+        public static int ScaledCardContext(Lair.Data.ECardId card)
+        {
+            return card switch
+            {
+                Lair.Data.ECardId.WispHpBoost => 1980,
+                Lair.Data.ECardId.WraithDamageBoost => 1981,
+                Lair.Data.ECardId.ReaperAtkSpeed => 1982,
+                Lair.Data.ECardId.HexRangeBoost => 1983,
+                Lair.Data.ECardId.PlagueSlowBoost => 1984,
+                Lair.Data.ECardId.PhantomMoveSpeedBoost => 1985,
+                Lair.Data.ECardId.ReplaceWispsToWraith => 1986,
+                Lair.Data.ECardId.ReplaceReapersToHex => 1987,
+                Lair.Data.ECardId.Multiply => 1988,
+                Lair.Data.ECardId.SpawnerHaste => 1989,
+                Lair.Data.ECardId.LingeringCurse => 1990,
+                _ => 0,
+            };
+        }
     }
 }

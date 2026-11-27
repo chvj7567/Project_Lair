@@ -240,7 +240,7 @@ namespace Lair.Character
     {
         //# 이번 스폰에 적용된 몸 크기 배율(미설정·1등급 = 1). HP바 높이 합성에 쓴다.
         float SizeMul { get; }
-        void Configure(Lair.Data.GradeFxSpec spec);
+        void Configure(Lair.Data.GradeFxSpec spec, float displayScale = 1f);
     }
 
     //# ===== 마을·로딩 쇼케이스 =====

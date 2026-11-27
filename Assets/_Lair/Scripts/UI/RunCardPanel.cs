@@ -25,14 +25,22 @@ namespace Lair.UI
     public class RunCardPanel : UIBase
     {
         private const float ReelStepSeconds = 0.07f;
+        private const float ReelTravel = 7f;
+        private const float ReferenceCanvasWidth = 1280f;
+        private const float MaximumDockFraction = 0.38f;
+        private static readonly Color ReelIdleColor = new Color32(0xE4, 0xD5, 0xF3, 0xFF);
 
-        //# 패널 폭(기준 해상도 px) — CHMUI 가 모든 UI 루트를 전체 스트레치로 덮어쓰므로 InitUI 에서 오른쪽 고정 폭으로 다시 맞춘다.
-        [SerializeField] private float _panelWidth = 433f;
+        //# 패널 최대 폭(기준 해상도 px) — CHMUI 가 UI 루트를 전체 스트레치로 초기화한 뒤 오른쪽에 맞춘다.
+        [SerializeField] private float _panelWidth = 486f;
         [SerializeField] private CHText _subtitleText;
+        [SerializeField] private GameObject _choicePauseNotice;
         [SerializeField] private CHText _shardText;
         [SerializeField] private CHText _targetText;
         [SerializeField] private CHText _reelText;          //# 릴 — 흐르는 등급 이름 / 멈추면 결과
         [SerializeField] private Image _reelFrame;          //# 릴 테두리(등급색)
+        [SerializeField] private string _idleReelLabel = "대기 중";
+        [SerializeField] private string _readyReelLabel = "룰렛 대기";
+        [SerializeField] private string _activeReelLabel = "카드 선택";
         [SerializeField] private CHButton _spinButton;
         [SerializeField] private CHText _spinHintText;
         [SerializeField] private RunCardSlotView[] _slots = new RunCardSlotView[3];
@@ -41,6 +49,11 @@ namespace Lair.UI
 
         private RunCardPanelViewModel _vm;
         private Coroutine _reelRoutine;
+        private RectTransform _reelRect;
+        private Vector2 _reelRestPosition;
+        private RectTransform _dockRect;
+        private System.Action<float> _onDock;
+        private float _lastCanvasWidth;
         private readonly CompositeDisposable _choiceDisposable = new CompositeDisposable();
         private System.Func<RunIdleInfo> _idleProvider;
         private float _nextIdleRefresh;
@@ -55,13 +68,20 @@ namespace Lair.UI
             if (panelArg == null)
                 return;
 
-            DockRight();
             System.Action<float> onDock = panelArg.OnDock;
-            if (onDock != null)
+            _dockRect = transform as RectTransform;
+            _lastCanvasWidth = -1f;
+            _onDock = onDock;
+            UpdateDock();
+            closeDisposable.Add(() =>
             {
-                onDock(ComputeDockFraction(_panelWidth, (transform.parent as RectTransform)?.rect.width ?? 0f));
-                closeDisposable.Add(() => onDock(0f));
-            }
+                _dockRect = null;
+                _onDock = null;
+                onDock?.Invoke(0f);
+            });
+
+            _reelRect = _reelText != null ? _reelText.transform as RectTransform : null;
+            _reelRestPosition = _reelRect != null ? _reelRect.anchoredPosition : Vector2.zero;
             _idleProvider = panelArg.IdleProvider;
             closeDisposable.Add(() => _choiceDisposable.Clear());
             if (panelArg.ViewModel != null)
@@ -81,6 +101,10 @@ namespace Lair.UI
             EndChoice();
             CHMSound.Instance?.Play(Lair.Data.EAudio.CardSelect);
             _vm = panelArg.ViewModel;
+            if (_choicePauseNotice != null)
+            {
+                _choicePauseNotice.SetActive(true);
+            }
             if (_waitText != null)
             {
                 _waitText.gameObject.SetActive(false);
@@ -113,11 +137,7 @@ namespace Lair.UI
             {
                 vm.Changed -= Refresh;
                 vm.Detach();
-                if (_reelRoutine != null)
-                {
-                    StopCoroutine(_reelRoutine);
-                    _reelRoutine = null;
-                }
+                StopReel();
                 if (_vm == vm)
                 {
                     _vm = null;
@@ -154,10 +174,11 @@ namespace Lair.UI
             {
                 _spinHintText.SetText(string.Empty);
             }
-            if (_reelText != null)
+            if (_choicePauseNotice != null)
             {
-                _reelText.SetText(string.Empty);
+                _choicePauseNotice.SetActive(false);
             }
+            ShowReel(null, _idleReelLabel);
             if (_waitText != null)
             {
                 _waitText.gameObject.SetActive(true);
@@ -168,6 +189,7 @@ namespace Lair.UI
 
         private void Update()
         {
+            UpdateDock();
             if (_vm != null || _idleProvider == null || Time.unscaledTime < _nextIdleRefresh)
                 return;
             _nextIdleRefresh = Time.unscaledTime + 0.25f;
@@ -200,23 +222,31 @@ namespace Lair.UI
             }
         }
 
-        //# 오른쪽 가장자리에 폭 _panelWidth, 높이 전체로 붙인다 — 왼쪽 전장·상단 HUD 를 가리지 않는다. 루트 위치는 CHMUI 가 InitUI 직전에 정한다.
-        private void DockRight()
+        //# 화면이 좁아질 때 실폭과 카메라에 통지하는 비율을 함께 줄인다.
+        private void UpdateDock()
         {
-            RectTransform rect = transform as RectTransform;
-            if (rect == null)
+            if (_dockRect == null)
                 return;
-            rect.anchorMin = new Vector2(1f, 0f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 0.5f);
-            rect.sizeDelta = new Vector2(_panelWidth, 0f);
-            rect.anchoredPosition = Vector2.zero;
+
+            float parentWidth = (_dockRect.parent as RectTransform)?.rect.width ?? 0f;
+            float canvasWidth = parentWidth > 0f ? parentWidth : ReferenceCanvasWidth;
+            if (Mathf.Approximately(canvasWidth, _lastCanvasWidth))
+                return;
+
+            _lastCanvasWidth = canvasWidth;
+            float panelWidth = Mathf.Clamp(_panelWidth, 0f, canvasWidth * MaximumDockFraction);
+            _dockRect.anchorMin = new Vector2(1f, 0f);
+            _dockRect.anchorMax = new Vector2(1f, 1f);
+            _dockRect.pivot = new Vector2(1f, 0.5f);
+            _dockRect.sizeDelta = new Vector2(panelWidth, 0f);
+            _dockRect.anchoredPosition = Vector2.zero;
+            _onDock?.Invoke(ComputeDockFraction(panelWidth, canvasWidth));
         }
 
         //# 패널 폭 / 캔버스 폭 — 캔버스 폭을 모르면(<=0) 기준 해상도 1280 으로 계산. 0~0.9 로 클램프.
         public static float ComputeDockFraction(float panelWidth, float canvasWidth)
         {
-            float width = canvasWidth > 0f ? canvasWidth : 1280f;
+            float width = canvasWidth > 0f ? canvasWidth : ReferenceCanvasWidth;
             return Mathf.Clamp(panelWidth / width, 0f, 0.9f);
         }
 
@@ -273,36 +303,79 @@ namespace Lair.UI
                 }
                 return;
             }
-            ShowReel(_vm.RevealedEntry);
+            ShowReel(_vm.RevealedEntry, _vm.IsSlotEnabled ? _readyReelLabel : _activeReelLabel);
         }
 
         //# 릴 연출 — 결과는 이미 확정돼 있고(SoulSlotService.TrySpin), 이 코루틴은 보여 주기만 한다. 끝나면 결과를 공개한다.
         private IEnumerator PlayReel()
         {
             RunCardPanelViewModel vm = _vm;
+            int gradeCount = vm.Reel.Count;
+            float duration = vm.ReelSeconds;
             float elapsed = 0f;
-            int index = 0;
-            while (vm != null && elapsed < vm.ReelSeconds)
+            int previousStep = -1;
+
+            yield return null;
+            while (gradeCount > 0 && elapsed < duration)
             {
-                ShowReel(vm.Reel[index % vm.Reel.Count]);
-                ++index;
-                yield return new WaitForSecondsRealtime(ReelStepSeconds);
-                elapsed += ReelStepSeconds;
+                int step = Mathf.FloorToInt(elapsed / ReelStepSeconds);
+                if (step != previousStep)
+                {
+                    ShowReel(vm.Reel[step % gradeCount]);
+                    previousStep = step;
+                }
+                if (_reelRect != null)
+                {
+                    float progress = Mathf.Repeat(elapsed, ReelStepSeconds) / ReelStepSeconds;
+                    _reelRect.anchoredPosition = _reelRestPosition + Vector2.up * Mathf.Lerp(ReelTravel, -ReelTravel, progress);
+                }
+                yield return null;
+                elapsed += Time.unscaledDeltaTime;
             }
             _reelRoutine = null;
-            vm?.CompleteSpin();
+            ResetReelPosition();
+            vm.CompleteSpin();
         }
 
-        private void ShowReel(RunReelEntry entry)
+        private void OnEnable()
         {
-            if (_reelText == null)
-                return;
-            _reelText.SetText(entry != null ? entry.NameText : string.Empty);
-            Color color = entry != null && ColorUtility.TryParseHtmlString(entry.ColorHex, out Color parsed) ? parsed : Color.white;
-            _reelText.SetColor(color);
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            StopReel();
+        }
+
+        private void StopReel()
+        {
+            if (_reelRoutine != null)
+            {
+                StopCoroutine(_reelRoutine);
+                _reelRoutine = null;
+            }
+            ResetReelPosition();
+        }
+
+        private void ResetReelPosition()
+        {
+            if (_reelRect != null)
+            {
+                _reelRect.anchoredPosition = _reelRestPosition;
+            }
+        }
+
+        private void ShowReel(RunReelEntry entry, string emptyLabel = "")
+        {
+            Color gradeColor = entry != null && ColorUtility.TryParseHtmlString(entry.ColorHex, out Color parsed) ? parsed : Color.white;
+            if (_reelText != null)
+            {
+                _reelText.SetText(entry != null ? entry.NameText : emptyLabel);
+                _reelText.SetColor(entry != null ? gradeColor : ReelIdleColor);
+            }
             if (_reelFrame != null)
             {
-                _reelFrame.color = color;
+                _reelFrame.color = gradeColor;
             }
         }
     }

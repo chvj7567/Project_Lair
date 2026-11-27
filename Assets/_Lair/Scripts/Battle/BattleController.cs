@@ -36,6 +36,7 @@ namespace Lair.Battle
 
         //# 전장 배경 스프라이트 렌더러(씬 'Backdrop') — 챕터 backdropKey 가 기본(Battle_Backdrop)이 아니면 시작 시 해당 스프라이트로 교체(chapter-system §7.4).
         [SerializeField] private SpriteRenderer _backdropRenderer;
+        [SerializeField] private HeroStageVariantConfig _stageVariantConfig;
 
         //# battle-wide-screen-fit §3 — HUD 는 HudRoot(Safe Area), 팝업은 PopupRoot(1280x720 중앙)에 붙는다. null 이면 CHMUI 기본 루트(기존 동작).
         [SerializeField] private Transform _hudRoot;
@@ -131,6 +132,8 @@ namespace Lair.Battle
         //# 봉인 안내 팝업 문구 id (Strings_Ko).
         private const int SealPopupTitleStringId = 1688;
         private const int SealPopupBodyStringId = 1689;
+        //# 전투 시안에서 실측한 영웅·몬스터 실루엣의 화면 비율. 캐릭터 루트가 아닌 표시 자식에 적용한다.
+        private const float HeroDisplayScale = 3.55f;
         private const int SealPopupConfirmStringId = 1690;
         //# 뒤로가기 확인 팝업이 ESC 로 닫힌 프레임 — 같은 프레임 LateUpdate ESC 로 재오픈 방지.
         private int _exitCancelFrame = -1;
@@ -306,6 +309,7 @@ namespace Lair.Battle
                 new BattleHudArg
                 {
                     ViewModel = _vm, HudLayout = _hudLayout, Spawners = _spawners, CardIcons = _cardIconById,
+                    HeroPortrait = _stageVariantConfig != null ? _stageVariantConfig.GetStage(_spec.LinearStage).Portrait : null,
                     SpawnerDisplayOrder = _isRun && RunDatabase.Current != null ? RunNestLayout.DisplayOrder(RunDatabase.Current.NestMap) : null,
                     //# 런이 아니면 HUD 오른쪽 열만큼 카메라 전장을 왼쪽에 맞춘다. 런은 카드 패널 OnDock 이 담당.
                     OnRightColumnChanged = _isRun ? null : (System.Action<float>)ApplyCameraInset,
@@ -898,7 +902,7 @@ namespace Lair.Battle
             HeroStageVariantApplier applier = hero.GetComponent<HeroStageVariantApplier>();
             if (applier != null)
             {
-                applier.Apply(stage.heroScale, stage.heroTier);
+                applier.Apply(stage.heroScale, stage.heroTier, HeroDisplayScale);
             }
         }
 
@@ -963,11 +967,25 @@ namespace Lair.Battle
 
             //# 등급 연출 → 강화 시각(티어·발광·HP바) — 마을·로딩 쇼케이스와 같은 공유 함수(순서: sizeMul 확정 후 HP바 합성).
             int level = _speciesLevels.TryGetValue(species, out int lv) ? lv : 0;
-            Lair.Character.MonsterLookApplier.Apply(character, key, species, level, resetCurrent, _tierSheets);
+            MonsterLookApplier.Apply(character, key, species, level, resetCurrent, _tierSheets, MonsterDisplayScale(species));
 
             //# 특성 훅 — 스폰(resetCurrent) 이면 잔상 회피도 충전한다. 특성은 기준 몬스터 단위.
             _traits?.OnMonsterConfigured(character, species, resetCurrent);
             return health;
+        }
+
+        private static float MonsterDisplayScale(EMonster species)
+        {
+            return species switch
+            {
+                EMonster.Wisp => 2f,
+                EMonster.Wraith => 1.23f,
+                EMonster.Reaper => 1.8f,
+                EMonster.Hex => 1.86f,
+                EMonster.Plague => 2.94f,
+                EMonster.Phantom => 3.22f,
+                _ => 1f,
+            };
         }
 
         //# 영웅 스폰 — 챕터 데이터/직업/스테이지 조회나 프리팹 로드에 실패하면 false(전투 진입 중단). 조용한 폴백 금지(chapter-system E-11).
@@ -1079,9 +1097,8 @@ namespace Lair.Battle
             if (_balance != null && _balance.Hero != null)
             {
                 ApplyHeroStats(p.gameObject, _spec.ComputeHeroStats(_balance.Hero.Hp, _balance.Hero.Power));
-                //# hero-stage-variant — 스탯 직후 스테이지 외형 반영.
-                ApplyStageVariant(p.gameObject);
             }
+            ApplyStageVariant(p.gameObject);
             //# 카이팅(Kiter) 영웅 AI 설정 주입 — 기사(Melee)는 호출하지 않아 AutoCombatAI 의 기존 경로 그대로.
             if (kiteRow != null)
             {

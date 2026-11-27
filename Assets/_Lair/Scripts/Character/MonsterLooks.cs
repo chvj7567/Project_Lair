@@ -129,7 +129,8 @@ namespace Lair.Character
     public static class MonsterLookApplier
     {
         //# configureGrade: 스폰/배치 때만 true(재적용에서는 이펙트 위상이 튀지 않게 false). 등급 Variant 가 아니면 등급 연출은 건너뛴다.
-        public static void Apply(GameObject character, EMonster key, EMonster species, int level, bool configureGrade, IMonsterTierSheetProvider tiers)
+        public static void Apply(GameObject character, EMonster key, EMonster species, int level, bool configureGrade,
+            IMonsterTierSheetProvider tiers, float displayScale = 1f)
         {
             IMonsterGradeVisual gradeVisual = null;
             int grade = MonsterGrades.GradeOf(key);
@@ -139,7 +140,7 @@ namespace Lair.Character
                 gradeVisual = lair != null ? lair.Get<IMonsterGradeVisual>() : null;
                 if (configureGrade && gradeVisual != null)
                 {
-                    gradeVisual.Configure(GradeFxDatabase.Current.SpecOf(species, grade));
+                    gradeVisual.Configure(GradeFxDatabase.Current.SpecOf(species, grade), displayScale);
                 }
             }
 
@@ -148,7 +149,7 @@ namespace Lair.Character
             {
                 visual.SetTierSheetProvider(tiers);
                 visual.SetGradeVisual(gradeVisual);
-                visual.ApplyLevel(level, species);
+                visual.ApplyLevel(level, species, displayScale);
             }
         }
     }

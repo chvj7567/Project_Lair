@@ -83,6 +83,15 @@ namespace Lair.Character
             _overlayRenderer.enabled = true;
         }
 
+        internal bool TryGetVisibleTop(out Vector3 top)
+        {
+            top = default;
+            if (_overlayRenderer == null || _overlayRenderer.enabled == false || _overlayRenderer.sprite == null)
+                return false;
+            top = _overlayRenderer.transform.TransformPoint(0f, _overlayRenderer.sprite.bounds.max.y, 0f);
+            return true;
+        }
+
         //# 시트 슬라이스 명명 "<파일명>_<N>" 의 끝 정수를 읽는다.
         private static int ParseFrameIndex(string spriteName)
         {

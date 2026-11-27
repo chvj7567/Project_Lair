@@ -29,7 +29,7 @@ namespace Lair.Tests.Character
         private sealed class FakeGradeVisual : IMonsterGradeVisual
         {
             public float SizeMul { get; set; } = 1f;
-            public void Configure(GradeFxSpec spec) { }
+            public void Configure(GradeFxSpec spec, float displayScale = 1f) { }
         }
 
         private readonly List<Object> _objects = new List<Object>();

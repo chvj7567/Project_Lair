@@ -10,7 +10,8 @@ namespace Lair.Character
     public class DamageFeedback : MonoBehaviour, IDamageColorSink
     {
         private Health _health;
-        private Collider _collider;   //# 팝업 시작 높이 = bounds.max.y. 매 타격 GetComponent 회피용 캐시.
+        private Collider _collider;
+        private MonsterVisual2D _visual;
         private HitVictimKind _victimKind = HitVictimKind.Hero;   //# 임팩트 프리팹 분기 — MonsterTag 유무로 Awake 1회 판정(Rule 02 §5).
         private int _lastHp = -1;
         private Color _nextColor = Color.white;
@@ -21,6 +22,7 @@ namespace Lair.Character
         {
             _health = GetComponent<Health>();
             _collider = GetComponent<Collider>();
+            _visual = GetComponentInChildren<MonsterVisual2D>(includeInactive: true);
             //# 몬스터 프리팹에만 MonsterTag 가 붙음(영웅엔 없음 — MonsterTag.cs 주석 참조). 1회 캐싱.
             MonsterTag tag = GetComponent<MonsterTag>();
             _victimKind = tag != null ? HitVictimKind.Monster : HitVictimKind.Hero;
@@ -73,7 +75,6 @@ namespace Lair.Character
                 if (sp != null)
                 {
                     Vector3 impactPos = transform.position;
-                    //# 숫자 팝업 시작 Y = 콜라이더 world 상단(bounds.max.y). 콜라이더 없으면 원점 폴백.
                     Vector3 popupPos = ResolvePopupPosition();
                     sp.SpawnImpact(impactPos, _nextColor, _victimKind);
                     sp.SpawnPopup(popupPos, amount, _nextColor);
@@ -97,15 +98,20 @@ namespace Lair.Character
         private const string MissText = "MISS";
         private static readonly Color MissColor = new Color32(0xC9, 0xD1, 0xE0, 0xFF);
 
-        //# 콜라이더 bounds(world) 상단에서 팝업 시작 — x·z 는 bounds 중심으로 자연스럽게 정렬.
-        //# 콜라이더 없으면 transform.position 폴백.
         private Vector3 ResolvePopupPosition()
         {
-            if (_collider == null)
-                return transform.position;
-
-            Bounds b = _collider.bounds;
-            return new Vector3(b.center.x, b.max.y, b.center.z);
+            Vector3 position = transform.position;
+            if (_collider != null)
+            {
+                Bounds bounds = _collider.bounds;
+                position = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            }
+            if (_visual != null && _visual.TryGetEnlargedTop(out Vector3 top)
+                && Vector3.Dot(top - position, _visual.transform.up) > 0f)
+            {
+                return top;
+            }
+            return position;
         }
     }
 }

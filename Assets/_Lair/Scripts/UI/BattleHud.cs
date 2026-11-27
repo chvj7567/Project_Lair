@@ -13,6 +13,7 @@ namespace Lair.UI
     public class BattleHudArg : UIArg
     {
         public BattleViewModel ViewModel;
+        public Sprite HeroPortrait;
         //# 시너지·빌드 패널 접힘 상태 VM.
         public HudLayoutViewModel HudLayout;
         //# 스포너 상태 UI — 진행 바 폴링용 ISpawnerProgress 6개.
@@ -34,6 +35,7 @@ namespace Lair.UI
         [SerializeField] private Color _timerNormalColor = new Color32(0xEE, 0xF1, 0xF6, 0xFF);
         //# 상단 보스 바 — 내부 위젯은 BossHpBarView 가 캡슐화. HUD 는 의도 API 만 호출(scene-2d-conversion §4.3).
         [SerializeField] private BossHpBarView _bossBar;
+        [SerializeField] private Image _bossPortrait;
         //# 보스 바 오른쪽 "액티브 카드" 카운트다운(§4.4)
         [SerializeField] private ActiveCountdownView _activeCountdown;
         [SerializeField] private BuildPanel _buildPanel;
@@ -71,7 +73,6 @@ namespace Lair.UI
 
         private bool _insetApplied;
         private Vector2 _baseOffsetMax;
-        private float _baseWidth;
         private bool _hidBuild;
         private bool _hidSynergy;
         private readonly HudInsetFitter _insetFitter = new HudInsetFitter();
@@ -122,16 +123,17 @@ namespace Lair.UI
             if (on && _insetApplied == false)
             {
                 _baseOffsetMax = rect.offsetMax;
-                _baseWidth = rect.rect.width;
             }
             else if (on == false && _insetApplied == false)
                 return;
 
+            //# 현재 폭에 직전 인셋을 되돌려 화면이 바뀐 경우에도 실제 캔버스 폭을 구한다.
+            float baseWidth = rect.rect.width + _baseOffsetMax.x - rect.offsetMax.x;
             _insetApplied = on;
-            rect.offsetMax = on ? _baseOffsetMax + new Vector2(-_baseWidth * fraction, 0f) : _baseOffsetMax;
+            rect.offsetMax = on ? _baseOffsetMax + new Vector2(-baseWidth * fraction, 0f) : _baseOffsetMax;
             if (on)
             {
-                _insetFitter.Apply(rect, _baseWidth * (1f - fraction));
+                _insetFitter.Apply(rect, rect.rect.width);
             }
             else
             {
@@ -171,6 +173,11 @@ namespace Lair.UI
             //# CHMUI 는 부모 없이 생성(OnEnable 선행) → SetParent → InitUI 순서라 캔버스는 여기서 캐싱한다. 재사용 시 InitUI 는 비활성 상태.
             Canvas canvas = GetComponentInParent<Canvas>(true);
             _canvasRect = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            if (_bossPortrait != null)
+            {
+                _bossPortrait.sprite = ba.HeroPortrait;
+                _bossPortrait.enabled = ba.HeroPortrait != null;
+            }
             vm.OnTimerChanged        += HandleTimer;
             vm.OnHeroHpValuesChanged += HandleHpValues;
             vm.OnBattleEnded         += HandleEnded;

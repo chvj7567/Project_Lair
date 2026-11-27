@@ -26,7 +26,8 @@ namespace Lair.Card
             ctx.ApplyHeroAura(new FearAura(ai), _duration);
 
             //# 공포 적용 순간 영웅에 스컬 FX 부착 — 영웅이 이동하면 따라간다(인프라 null 시 무동작, 재생 종료 시 SpriteSheetFx 가 풀 반환).
-            HeroSkillFx.SpawnAttached(EVisual.FearSkull, heroT, new Vector3(0f, FxLiftY, 0f), 1f);
+            float displayScale = heroT.GetComponent<HeroStageVariantApplier>()?.DisplayScale ?? 1f;
+            HeroSkillFx.SpawnAttached(EVisual.FearSkull, heroT, new Vector3(0f, FxLiftY, 0f), displayScale);
         }
     }
 }

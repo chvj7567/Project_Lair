@@ -40,10 +40,11 @@ namespace Lair.Card
                 _attacker.Enabled = false;
             }
 
-            //# 실드 FX — 시트 피벗이 영웅 발이라 영웅 위치 그대로, 스케일은 영웅 lossyScale.x(S5 ×1.4 비례).
+            //# 실드 FX — 시트 피벗은 영웅 발, 스테이지와 전투 몸 크기를 함께 따른다.
             if (hero is MonoBehaviour mb && mb != null)
             {
-                RequestVisualAt(mb.transform.position, mb.transform.lossyScale.x);
+                float displayScale = mb.GetComponent<HeroStageVariantApplier>()?.DisplayScale ?? 1f;
+                RequestVisualAt(mb.transform.position, mb.transform.lossyScale.x * displayScale);
             }
         }
 

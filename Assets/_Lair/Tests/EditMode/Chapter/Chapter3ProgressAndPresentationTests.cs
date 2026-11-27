@@ -447,7 +447,7 @@ namespace Lair.Tests.EditMode
 
         [TestCase(1003, "그림자 성채")]
         [TestCase(1013, "자객단의 침투")]
-        [TestCase(1023, "암살자")]
+        [TestCase(1023, "균열 봉합사")]
         [TestCase(1121, "성채의 외벽")]
         [TestCase(1122, "그림자 회랑")]
         [TestCase(1123, "달빛 없는 정원")]

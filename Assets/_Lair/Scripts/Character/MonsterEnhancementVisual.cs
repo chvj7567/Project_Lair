@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Lair.Character
 {
-    //# 종족 강화 레벨 → 표현의 유일한 진입점(Rule 02 §10 루트 파사드) — 티어 시트·오버레이·HP바 높이. 몸 색은 바꾸지 않는다.
+    //# 종족 강화 레벨 → 표현의 유일한 진입점(Rule 02 §10 루트 파사드) — 티어 시트·오버레이·HP바 높이·표시 크기. 몸 색은 바꾸지 않는다.
     //# 하위 컴포넌트는 [SerializeField] 와이어링(Rule 02 §5). 세부는 monster-2d-conversion.md §6.3 참조.
     public class MonsterEnhancementVisual : MonoBehaviour
     {
@@ -35,7 +35,7 @@ namespace Lair.Character
         public static int TierOfLevel(int level) => EnhanceTierTable.TierOfLevel(level);
 
         //# level: 0 = 미강화. 티어/HP바는 clamp 된 레벨로 파생(§6.3.8).
-        public void ApplyLevel(int level, EMonster species)
+        public void ApplyLevel(int level, EMonster species, float displayScale = 1f)
         {
             int tier = TierOfLevel(level);
             _tierOverlay?.SetTier(tier);
@@ -43,39 +43,32 @@ namespace Lair.Character
             //# 티어 시트가 로드돼 있으면 치환·시트 HP바 높이, 주입자는 있는데 세트가 없으면(로드 실패) 풋내기 값으로 폴백(§7.3).
             MonsterTierSheetSet sheet = tier > 0 && _tierProvider != null ? _tierProvider.Find(MonsterGrades.BaseOf(species), tier) : null;
             _visual2D?.SetTierSheet(sheet);
+            float gradeScale = _gradeVisual != null ? _gradeVisual.SizeMul : 1f;
+            _visual2D?.SetDisplayScale(displayScale, gradeScale);
             if (sheet != null && sheet.HpBarHeightWorld > 0f)
             {
-                ApplyHpBarHeightValue(sheet.HpBarHeightWorld);
+                ApplyHpBarHeightValue(sheet.HpBarHeightWorld, displayScale * gradeScale);
             }
             else
             {
-                ApplyHpBarHeight(_tierProvider != null ? 0 : tier);
+                ApplyHpBarHeight(_tierProvider != null ? 0 : tier, displayScale * gradeScale);
             }
         }
 
-        //# HP바 하단 = heightWorld x sizeMul + 0.08 — 저장값은 heightWorld + 0.08 이라 패드를 빼고 곱한다. sizeMul 1(1등급) 이면 불변.
-        private float ScaleBySize(float heightWithPad)
+        //# HP바 하단은 표시 크기와 등급을 합성한 몸 높이 + 고정 여백이다.
+        private void ApplyHpBarHeightValue(float heightWithPad, float size)
         {
-            float size = _gradeVisual != null ? _gradeVisual.SizeMul : 1f;
-            return (heightWithPad - HpBarPad) * size + HpBarPad;
-        }
-
-        private void ApplyHpBarHeightValue(float height)
-        {
-            AppliedHeightWorld = ScaleBySize(height);
+            AppliedHeightWorld = (heightWithPad - HpBarPad) * size + HpBarPad;
             if (_hpBar == null)
                 return;
             _hpBar.SetHeightAboveRoot(AppliedHeightWorld);
         }
 
-        private void ApplyHpBarHeight(int tier)
+        private void ApplyHpBarHeight(int tier, float size)
         {
             if (_hpBarHeightByTier == null || tier < 0 || tier >= _hpBarHeightByTier.Length)
                 return;
-            AppliedHeightWorld = ScaleBySize(_hpBarHeightByTier[tier]);
-            if (_hpBar == null)
-                return;
-            _hpBar.SetHeightAboveRoot(AppliedHeightWorld);
+            ApplyHpBarHeightValue(_hpBarHeightByTier[tier], size);
         }
 
         //# 풀 재사용 리셋 — 레벨은 스폰 경로가 ApplyLevel 로 재지정하므로 여기선 레벨 0 상태로 초기화(Rule 03 §4).
@@ -83,7 +76,7 @@ namespace Lair.Character
         {
             _tierOverlay?.SetTier(0);
             _visual2D?.SetTierSheet(null);
-            ApplyHpBarHeight(0);
+            ApplyHpBarHeight(0, 1f);
         }
 
 #if UNITY_EDITOR || UNITY_INCLUDE_TESTS

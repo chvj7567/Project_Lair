@@ -17,11 +17,16 @@ namespace Lair.Character
         private MonsterTierSheetSet _tierSheet;
         private Transform _root;
         private Transform _cam;
+        private Vector3 _baseScale;
+        private float _displayScale = 1f;
         private bool _facingRight = true;
+
+        internal float DisplayScale => _displayScale;
 
         private void Awake()
         {
             _root = transform.parent != null ? transform.parent : transform;
+            _baseScale = transform.localScale;
             if (_body == null) _body = GetComponent<SpriteRenderer>();
         }
 
@@ -37,6 +42,29 @@ namespace Lair.Character
 
         //# 풀 재사용 시 MonsterEnhancementVisual 이 레벨에 맞춰 지정/해제한다.
         public void SetTierSheet(MonsterTierSheetSet sheet) => _tierSheet = sheet;
+
+        //# 프리팹의 표시 자식 기준 배율에 전투 표시 크기와 등급을 합성한다.
+        public void SetDisplayScale(float displayScale, float gradeScale = 1f)
+        {
+            _displayScale = displayScale;
+            transform.localScale = _baseScale * (displayScale * gradeScale);
+        }
+
+        private void OnDisable() => SetDisplayScale(1f);
+
+        //# 빌보드 평면의 위쪽을 기준으로, 확대된 모습 위에 피해 숫자를 배치한다.
+        public bool TryGetEnlargedTop(out Vector3 top)
+        {
+            top = default;
+            if (_displayScale <= 1f)
+                return false;
+            if (_body != null && _body.enabled && _body.sprite != null)
+            {
+                top = transform.TransformPoint(0f, _body.sprite.bounds.max.y, 0f);
+                return true;
+            }
+            return _tierOverlay != null && _tierOverlay.TryGetVisibleTop(out top);
+        }
 
         //# 프레임 순서 소유 — 빌보드 회전 → 방향 판정 → 오버레이 동기(같은 프레임 안에서 Animator 갱신 이후).
         private void LateUpdate()

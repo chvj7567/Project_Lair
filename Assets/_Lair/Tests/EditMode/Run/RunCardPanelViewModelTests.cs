@@ -105,7 +105,53 @@ namespace Lair.Tests.EditMode
             Assert.IsFalse(fixedCard.CanTarget);
             Assert.IsTrue(fixedCard.CanAcquire, "등급 영향 없는 카드도 획득 가능");
             Assert.IsEmpty(fixedCard.ValueText);
+            Assert.AreEqual(fixedCard.Card.Description, fixedCard.DescriptionText);
             Assert.AreEqual(WorldMapTestSupport.Text(RunStrings.NotTargetable), fixedCard.TargetHintText);
+        }
+
+        [TestCase(ECardId.WispHpBoost, "도깨비불", "HP +40%")]
+        [TestCase(ECardId.WraithDamageBoost, "망령", "HP +40%")]
+        [TestCase(ECardId.ReaperAtkSpeed, "사신", "쿨다운 -24%")]
+        [TestCase(ECardId.HexRangeBoost, "저주술사", "사거리 +32%")]
+        [TestCase(ECardId.PlagueSlowBoost, "역병귀", "독 피해 +32%")]
+        [TestCase(ECardId.PhantomMoveSpeedBoost, "환령", "이동속도 +40%")]
+        [TestCase(ECardId.ReplaceWispsToWraith, "도깨비불·망령", "공격력 +24%")]
+        [TestCase(ECardId.ReplaceReapersToHex, "사신·저주술사", "공격력 +24%")]
+        [TestCase(ECardId.Multiply, "환령 스포너", "소환 주기 -32%")]
+        [TestCase(ECardId.SpawnerHaste, "모든 스포너", "소환 주기 -16%")]
+        [TestCase(ECardId.LingeringCurse, "시한 디버프", "지속시간 +20%")]
+        public void 새_등급_수치는_한_곳에만_표시하고_적용_대상과_별도_안내를_유지한다(ECardId cardId, string target, string revealedValue)
+        {
+            CardData card = WithParams(cardId);
+            SoulSlotService slot = new SoulSlotService(RunTestKit.SessionWith(3), _db, new FakeSoulRandom(PercentGrade3), new[] { cardId }, true);
+            const string notice = "편성에 적용 대상이 없어요";
+            RunCardPanelViewModel vm = new RunCardPanelViewModel(slot, new[] { card }, _db, WorldMapTestSupport.Text, _ => notice, null);
+            RunCardSlotData initial = vm.Slot(0);
+            StringAssert.Contains(target, initial.DescriptionText);
+            StringAssert.EndsWith("\n" + notice, initial.DescriptionText);
+            StringAssert.DoesNotContain("%", initial.DescriptionText);
+            Assert.IsNotEmpty(initial.ValueText);
+
+            vm.SelectTarget(0);
+            vm.Spin();
+            vm.CompleteSpin();
+
+            RunCardSlotData result = vm.Slot(0);
+            Assert.AreEqual(initial.DescriptionText, result.DescriptionText);
+            Assert.AreEqual(revealedValue, result.ValueText);
+            Assert.AreNotEqual(initial.ValueText, result.ValueText);
+        }
+
+        [Test]
+        public void 등급_효과를_표시할_수_없으면_원래_카드_설명을_사용한다()
+        {
+            ECardId id = ECardId.WispHpBoost;
+            CardData card = FakeCardData.FromShipped(id);
+            SoulSlotService slot = new SoulSlotService(RunTestKit.SessionWith(3), _db, new FakeSoulRandom(), new[] { id }, true);
+            RunCardPanelViewModel vm = new RunCardPanelViewModel(slot, new[] { card }, _db, WorldMapTestSupport.Text, null, null);
+
+            Assert.IsEmpty(vm.Slot(0).ValueText);
+            Assert.AreEqual(card.Description, vm.Slot(0).DescriptionText);
         }
 
         [Test]
@@ -212,6 +258,7 @@ namespace Lair.Tests.EditMode
                 Assert.IsEmpty(slot.GradeText);
                 Assert.IsEmpty(slot.ValueText);
                 Assert.IsEmpty(slot.TargetHintText);
+                Assert.AreEqual(slot.Card.Description, slot.DescriptionText);
             }
             _vm.SelectTarget(0);
             _vm.Spin();

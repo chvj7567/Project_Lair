@@ -87,7 +87,7 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(locked.Tabs[4].IsLocked);
             Assert.IsFalse(opened.Tabs[4].IsLocked);
             Assert.AreEqual("5장 서리 대성당", opened.Tabs[4].Label);
-            Assert.AreEqual("성기사", opened.Tabs[4].HeroText);
+            Assert.AreEqual("유리 연금술사", opened.Tabs[4].HeroText);
             Assert.AreEqual(WorldMapViewModel.ChapterSlotCount, opened.Tabs.Count);
             Assert.AreEqual(5, WorldMapViewModel.ChapterSlotCount);
             foreach (WorldMapTabData tab in opened.Tabs)
@@ -139,8 +139,8 @@ namespace Lair.Tests.EditMode
             vm.SelectChapter(5);
 
             Assert.AreEqual("5장 서리 대성당", vm.ChapterTitleText);
-            Assert.AreEqual("테마: 성기사단의 정화 / 영웅: 성기사", vm.ChapterThemeText);
-            Assert.AreEqual("영웅: 성기사", vm.DetailHeroText);
+            Assert.AreEqual("테마: 성기사단의 정화 / 영웅: 유리 연금술사", vm.ChapterThemeText);
+            Assert.AreEqual("영웅: 유리 연금술사", vm.DetailHeroText);
             for (int index = 1; index <= 5; ++index)
             {
                 Assert.IsTrue(vm.SelectNode(index));
@@ -216,7 +216,7 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(22, village.SelectedStage);
             Assert.AreEqual("STAGE 5-2", village.StageIndicatorText);
-            Assert.AreEqual("성기사 · 2단계", village.IntruderText);
+            Assert.AreEqual("유리 연금술사 · 2단계", village.IntruderText);
         }
 
         [TestCase(20, 99, 5, 1)]
@@ -305,10 +305,10 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(vm.CanMoveNext);
         }
 
-        [TestCase(21, "STAGE 5-1", "★☆☆☆☆", "성기사 · 1단계")]
-        [TestCase(23, "STAGE 5-3", "★★★☆☆", "성기사 · 3단계")]
-        [TestCase(25, "STAGE 5-5", "★★★★★", "성기사 · 5단계")]
-        [TestCase(20, "STAGE 4-5", "★★★★★", "광전사 · 5단계")]
+        [TestCase(21, "STAGE 5-1", "★☆☆☆☆", "유리 연금술사 · 1단계")]
+        [TestCase(23, "STAGE 5-3", "★★★☆☆", "유리 연금술사 · 3단계")]
+        [TestCase(25, "STAGE 5-5", "★★★★★", "유리 연금술사 · 5단계")]
+        [TestCase(20, "STAGE 4-5", "★★★★★", "석묘 운반인 · 5단계")]
         public void 캐러셀_표기는_선택_스테이지_챕터의_인디케이터_위협도_영웅이다(int stage, string indicator, string stars, string intruder)
         {
             VillageViewModel vm = NewVillage(25);
@@ -355,7 +355,7 @@ namespace Lair.Tests.EditMode
         public void 성기사_프리팹이_존재하고_영웅_표시_이름은_챕터_데이터에서_온다()
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/Characters/Paladin.prefab"));
-            Assert.AreEqual("성기사", WorldMapTestSupport.Text(WorldMapTestSupport.ShippedDb().GetHero("Paladin").nameKey));
+            Assert.AreEqual("유리 연금술사", WorldMapTestSupport.Text(WorldMapTestSupport.ShippedDb().GetHero("Paladin").nameKey));
         }
 
         //# ===== 기록 팝업 25행 / 영웅 재스킨 =====

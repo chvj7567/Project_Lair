@@ -50,27 +50,27 @@ namespace Lair.Tests.UI
         }
 
         [Test]
-        public void 타이머_판은_상단중앙_기준_왼쪽에_있다()
+        public void 타이머_판은_보스_바와_액티브_카운트다운_사이에_있다()
         {
-            AssertRect("TimerPlate", new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(-403f, -16f), new Vector2(104f, 69f));
+            AssertRect("TimerPlate", new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(182f, -16f), new Vector2(108f, 48f));
         }
 
         [Test]
-        public void 보스_바는_상단중앙에_557x89다()
+        public void 보스_바는_상단_프레임에_524x48이다()
         {
-            AssertRect("BossHpBar", new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(-277f, -13f), new Vector2(557f, 89f));
+            AssertRect("BossHpBar", new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(-352f, -16f), new Vector2(524f, 48f));
         }
 
         [Test]
         public void 액티브_카운트다운은_보스_바_오른쪽에_있다()
         {
-            AssertRect("ActiveCountdown", new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(301f, -16f), new Vector2(115f, 69f));
+            AssertRect("ActiveCountdown", new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(300f, -16f), new Vector2(128f, 48f));
         }
 
         [Test]
-        public void 스포너_행은_하단중앙_1198x102다()
+        public void 스포너_행은_하단중앙_902x92이다()
         {
-            AssertRect("SpawnerStatusPanel", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(1198f, 102f));
+            AssertRect("SpawnerStatusPanel", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(902f, 92f));
         }
 
         //# resolution-adaptation B1: 우측 패널 2개를 32 위로 이동(-112→-80→-40, -387→-355→-312).
@@ -89,9 +89,9 @@ namespace Lair.Tests.UI
         [Test]
         public void 오른쪽_열_세로_배치가_서로_겹치지_않고_스포너_행과도_분리된다()
         {
-            //# 시너지 끝 40+247 = 287 < 빌드 시작 312, 빌드 끝 312+239 = 551 < 스포너 행 시작 720−16−102 = 602
+            //# 시너지 끝 40+247 = 287 < 빌드 시작 312, 빌드 끝 312+239 = 551 < 스포너 행 시작 720−8−92 = 620
             Assert.Less(40f + 247f, 312f);
-            Assert.Less(312f + 239f, 720f - 16f - 102f);
+            Assert.Less(312f + 239f, 720f - 8f - 92f);
         }
 
         [Test]

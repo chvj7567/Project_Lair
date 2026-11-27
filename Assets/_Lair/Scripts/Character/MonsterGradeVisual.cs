@@ -86,27 +86,28 @@ namespace Lair.Character
             ReleaseFx();
         }
 
-        public void Configure(GradeFxSpec spec)
+        public void Configure(GradeFxSpec spec, float displayScale = 1f)
         {
             if (spec == null)
                 return;
             ResetLook();
             _sizeMul = spec.SizeMul;
+            float bodyScale = spec.SizeMul * displayScale;
 
             if (_visualRoot != null)
             {
-                _visualRoot.localScale = _visualBaseScale * spec.SizeMul;
+                _visualRoot.localScale = _visualBaseScale * bodyScale;
             }
             if (_sigil != null)
             {
-                _sigil.localScale = _sigilBaseScale * spec.SizeMul;
+                _sigil.localScale = _sigilBaseScale * bodyScale;
             }
             if (_body != null && (spec.HasGlow || spec.Pulse != null))
             {
                 _material = _body.material;
             }
             ApplyGlow(spec);
-            ApplyFx(spec);
+            ApplyFx(spec, displayScale);
             _pulse = spec.Pulse;
             _pulseTime = Random.value * (spec.Pulse != null ? spec.Pulse.periodSec : 1f);
         }
@@ -135,10 +136,10 @@ namespace Lair.Character
             _material.SetFloat(GlowInnerId, 0.5f);
         }
 
-        private void ApplyFx(GradeFxSpec spec)
+        private void ApplyFx(GradeFxSpec spec, float displayScale)
         {
-            //# 루트 스케일 r 과 무관하게 몸 프레임 대비 RefRatio 로 그려지도록 r 보정(종족 공통 시안 비율). 도감 칸도 같은 RefRatio 를 쓴다.
-            float cellWorld = _cellWorld * GradeFxSheet.RefRatio / _rootBaseScale;
+            //# 루트 스케일을 상쇄하고 몸 표시 배율에 맞춰 효과 크기와 중심 오프셋을 함께 보정한다.
+            float cellWorld = _cellWorld * displayScale * GradeFxSheet.RefRatio / _rootBaseScale;
             if (spec.HasAura && _aura != null && GradeFxBudget.TryAcquireAura())
             {
                 _auraOn = true;

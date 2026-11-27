@@ -298,7 +298,7 @@ namespace Lair.Tests.Character
         {
             public float SizeMul { get; private set; } = 1f;
             public int ConfigureCount;
-            public void Configure(GradeFxSpec spec)
+            public void Configure(GradeFxSpec spec, float displayScale = 1f)
             {
                 ConfigureCount++;
                 SizeMul = spec.SizeMul;

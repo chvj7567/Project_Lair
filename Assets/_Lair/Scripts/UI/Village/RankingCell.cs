@@ -1,4 +1,5 @@
 using ChvjUnityInfra;
+using Lair.Data;
 using Lair.Net;
 using UnityEngine;
 using UnityEngine.UI;
@@ -163,7 +164,7 @@ namespace Lair.UI
             }
             if (_heroText != null)
             {
-                _heroText.SetText(entry.HideHero ? string.Empty : data.hero);
+                _heroText.SetText(entry.HideHero ? string.Empty : HeroLabel(data.hero));
             }
             ApplyBackground(entry.IsMine);
         }
@@ -190,6 +191,16 @@ namespace Lair.UI
                 _heroText.SetText(entry.HideHero ? string.Empty : UnrankedValueLabel);
             }
             ApplyBackground(entry.IsMine);
+        }
+
+        private static string HeroLabel(string heroId)
+        {
+            HeroArchetypeRow hero = ChapterDatabase.Current?.GetHero(heroId);
+            if (hero == null)
+                return heroId;
+
+            string displayName = CHText.StringProvider?.GetString(hero.nameKey);
+            return string.IsNullOrEmpty(displayName) ? heroId : displayName;
         }
 
         private static Color RankColor(long rank)

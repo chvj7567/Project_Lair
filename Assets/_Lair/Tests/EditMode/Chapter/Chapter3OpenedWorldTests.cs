@@ -145,8 +145,8 @@ namespace Lair.Tests.EditMode
             vm.SelectChapter(3);
 
             Assert.AreEqual("3장 그림자 성채", vm.ChapterTitleText);
-            Assert.AreEqual("테마: 자객단의 침투 / 영웅: 암살자", vm.ChapterThemeText);
-            Assert.AreEqual("영웅: 암살자", vm.DetailHeroText);
+            Assert.AreEqual("테마: 자객단의 침투 / 영웅: 균열 봉합사", vm.ChapterThemeText);
+            Assert.AreEqual("영웅: 균열 봉합사", vm.DetailHeroText);
         }
 
         [Test]
@@ -265,7 +265,7 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(12, village.SelectedStage);
             Assert.AreEqual("STAGE 3-2", village.StageIndicatorText);
-            Assert.AreEqual("암살자 · 2단계", village.IntruderText);
+            Assert.AreEqual("균열 봉합사 · 2단계", village.IntruderText);
         }
 
         [TestCase(10, 12, 3, 1)]
@@ -292,7 +292,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(1, vm.SelectedChapter);
             Assert.AreEqual(2, vm.SelectedStageIndex);
             Assert.AreEqual("1-2", vm.DetailNumberText);
-            Assert.AreEqual("영웅: 기사", vm.DetailHeroText);
+            Assert.AreEqual("영웅: 종지기", vm.DetailHeroText);
         }
 
         //# ===== 마을 캐러셀 15 / 쇼케이스 =====
@@ -330,11 +330,11 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(vm.CanMoveNext);
         }
 
-        [TestCase(11, "STAGE 3-1", "★☆☆☆☆", "암살자 · 1단계")]
-        [TestCase(13, "STAGE 3-3", "★★★☆☆", "암살자 · 3단계")]
-        [TestCase(15, "STAGE 3-5", "★★★★★", "암살자 · 5단계")]
-        [TestCase(10, "STAGE 2-5", "★★★★★", "궁수 · 5단계")]
-        [TestCase(5, "STAGE 1-5", "★★★★★", "기사 · 5단계")]
+        [TestCase(11, "STAGE 3-1", "★☆☆☆☆", "균열 봉합사 · 1단계")]
+        [TestCase(13, "STAGE 3-3", "★★★☆☆", "균열 봉합사 · 3단계")]
+        [TestCase(15, "STAGE 3-5", "★★★★★", "균열 봉합사 · 5단계")]
+        [TestCase(10, "STAGE 2-5", "★★★★★", "묘등지기 · 5단계")]
+        [TestCase(5, "STAGE 1-5", "★★★★★", "종지기 · 5단계")]
         public void 캐러셀_표기는_선택_스테이지_챕터의_인디케이터_위협도_영웅이다(int stage, string indicator, string stars, string intruder)
         {
             VillageViewModel vm = NewVillage(15);
