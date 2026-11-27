@@ -51,6 +51,16 @@ namespace Lair.Tests.PlayMode
             //# 5) Time.timeScale 이 0 (Pause 작동)
             Assert.AreEqual(0f, Time.timeScale, 0.01f, "PauseService 작동 확인");
 
+            //# 런 전용 HUD 숨김은 런이 아닌 전투에 걸리지 않는다 (run-roguelike-build RB11).
+            BattleHud hud = Object.FindFirstObjectByType<BattleHud>();
+            Assert.IsNotNull(hud);
+            foreach (string flag in new[] { "_runHidCountdown", "_runHidBuild", "_runHidSynergy" })
+            {
+                System.Reflection.FieldInfo field = typeof(BattleHud).GetField(flag, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                Assert.IsNotNull(field, flag);
+                Assert.IsFalse((bool)field.GetValue(hud), flag);
+            }
+
             //# 정리
             Time.timeScale = 1f;
             yield return null;

@@ -396,6 +396,36 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
+        public void RB14_선택창의_모든_글자에_숨은_능력의_이름과_설명이_없다()
+        {
+            string[] hidden = _db.Cards.Secrets.SelectMany(s => new[] { Text(s.NameKey), Text(s.DescKey) }).ToArray();
+            Assert.IsNotEmpty(hidden);
+            CollectionAssert.DoesNotContain(hidden, string.Empty);
+
+            for (int seed = 1; seed <= 300; ++seed)
+            {
+                RunSession session = RunSliceKit.Session(_db, seed);
+                for (int i = 0; i < seed % 3; ++i)
+                {
+                    RunSliceKit.PickBoostForEach(session);
+                }
+                RunCardPopupViewModel vm = Make(session);
+                vm.SelectTarget(seed % 3);
+                List<string> shown = new List<string> { vm.GuideText, vm.ShardText, vm.SpinButtonText, vm.RerollButtonText };
+                for (int i = 0; i < vm.ChoiceCount; ++i)
+                {
+                    RunCardViewData data = vm.Card(i);
+                    shown.AddRange(new[] { data.NameText, data.DescriptionText, data.CategoryText, data.TargetButtonText });
+                }
+                string all = string.Join("\n", shown);
+                foreach (string text in hidden)
+                {
+                    Assert.IsFalse(all.Contains(text), "seed " + seed);
+                }
+            }
+        }
+
+        [Test]
         public void 여러_제시의_모든_줄은_문구가_채워지고_대표_아이콘이_하나이며_중첩_표시값이_맞다()
         {
             for (int seed = 1; seed <= 300; ++seed)

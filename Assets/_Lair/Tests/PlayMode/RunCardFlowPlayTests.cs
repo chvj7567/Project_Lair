@@ -101,9 +101,10 @@ namespace Lair.Tests.PlayMode
             yield return WaitRealtime(() => (popup = Object.FindFirstObjectByType<RunCardSelectionPopup>()) != null, 30f);
             Assert.IsNotNull(popup, "전투 시작 카드 창");
 
-            //# 10초를 기다려도 자동 선택·소환 없음.
+            //# 30초를 기다려도 자동 선택·소환 없음.
             float waited = 0f;
-            yield return WaitRealtime(() => (waited += Time.unscaledDeltaTime) > 10f, 12f);
+            yield return WaitRealtime(() => (waited += Time.unscaledDeltaTime) > 30f, 35f);
+            Assert.Greater(waited, 30f);
             Assert.IsTrue(popup != null && popup.isActiveAndEnabled);
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsFalse(popup.CanCloseByEsc);
