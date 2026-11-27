@@ -46,6 +46,13 @@ namespace Lair.RunMode
         public const int IdleTarget = 1978;       //# 다음 선택에서 영혼 슬롯을 쓸 수 있어요
         public const int IdleSubtitle = 1979;     //# 카드 선택 대기 중
         public const int EffectDebuffDuration = 1991; //# 지속시간 {0}
+        public const int SubStart = 1992;         //# {0} · 전투 시작
+        public const int SubHp = 1993;            //# {0} · 영웅 HP {1}% 도달
+        public const int CategoryBoost = 1994;    //# 강화 (CategoryBoost + (int)ERunCardCategory — 강화·변신·조합·채움 연속 id)
+        public const int TargetOn = 1998;         //# 대상
+        public const int BoostOnly = 1999;        //# 강화 카드에만 룰렛을 걸 수 있어요
+        public const int RerollButton = 2000;     //# 다시 뽑기 ({0})
+        public const int SecretBanner = 2001;     //# 숨은 능력 발견! {0} - {1}
         public const int StrongLabel = 1958;      //# 강한 조합
         public const int WeakLabel = 1959;        //# 약한 조합
         public const int SkillCondition = 1960;   //# 영웅 체력 {0}% 이하

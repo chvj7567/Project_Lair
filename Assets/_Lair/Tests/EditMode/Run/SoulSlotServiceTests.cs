@@ -8,9 +8,19 @@ namespace Lair.Tests.EditMode
     //# RS7~RS11 — 영혼 슬롯 상태 머신 (run-start-formation-soul-slot §7.3·§7.4). 가짜 난수로 결과를 지정한다. 중급(neutral)=4, 시작 조각 3, 비용 1·2.
     public class SoulSlotServiceTests
     {
-        private const ECardId A = ECardId.WispHpBoost;
-        private const ECardId B = ECardId.PlagueSlowBoost;
-        private const ECardId NoScale = ECardId.HeroAttackDown;
+        //# 제시 칸 인덱스 — A·B 는 강화(등급 영향), NoScale 은 변신.
+        private const int A = 0;
+        private const int B = 1;
+        private const int NoScale = 2;
+        private const int Outside = 3;
+        private const float BaseHpMul = 1.3f;
+
+        private static readonly SoulChoice[] Choices =
+        {
+            new SoulChoice("Boost_Hp", ERace.Lemur, true),
+            new SoulChoice("Boost_Hp", ERace.Nox, true),
+            new SoulChoice("Evolve_ReaperThrow", ERace.Nox, false),
+        };
 
         //# percent → 등급: 0=잔재(1) · 10=하급(3) · 50=중급(4) · 80=상급(5) · 99=초월(7)
         private const int PercentGrade1 = 0;
@@ -34,20 +44,20 @@ namespace Lair.Tests.EditMode
         {
             _session = RunTestKit.SessionWith(shards);
             _random = new FakeSoulRandom(percents);
-            _slot = new SoulSlotService(_session, _db, _random, new[] { A, B, NoScale }, isPassive);
+            _slot = new SoulSlotService(_session, _db, _random, Choices, isPassive);
             _changed = 0;
             _slot.Changed += () => ++_changed;
         }
 
-        private float ScaledHpMul(int grade)
-        {
-            CardParams original = WorldMapTestSupport.ShippedCards().GetCard(A).Params;
-            return SoulGradeRules.ScaleParams(A, original, grade, _db).Get("hpMul");
-        }
+        private float ScaledHpMul(int grade) => RunCardScale.Apply(BaseHpMul, _db.EffectMulOf(grade));
 
-        private float OriginalHpMul()
+        private float OriginalHpMul() => BaseHpMul;
+
+        private void AssertPick(int index, int choice, int grade)
         {
-            return WorldMapTestSupport.ShippedCards().GetCard(A).Params.Get("hpMul");
+            Assert.AreEqual(Choices[choice].CardId, _session.Picks[index].CardId);
+            Assert.AreEqual(Choices[choice].Race, _session.Picks[index].Race);
+            Assert.AreEqual(grade, _session.Picks[index].Grade);
         }
 
         [Test]
@@ -77,8 +87,8 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(4, grade);
             Assert.AreEqual(3, _session.SoulShards);
             Assert.AreEqual(ESoulSlotState.Committed, _slot.State);
-            Assert.AreEqual(1, _session.PassivePicks.Count);
-            Assert.AreEqual((A, 4), _session.PassivePicks[0]);
+            Assert.AreEqual(1, _session.Picks.Count);
+            AssertPick(0, A, 4);
             Assert.AreEqual(OriginalHpMul(), ScaledHpMul(grade), 1e-6f, "효과 값 = Card_Param 원값");
             Assert.AreEqual(0, _random.Remaining, "난수 소비 없음");
         }
@@ -223,8 +233,8 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(4, grade);
             Assert.AreEqual(2, _session.SoulShards, "이미 쓴 조각 반환 없음");
-            Assert.AreEqual(1, _session.PassivePicks.Count);
-            Assert.AreEqual((B, 4), _session.PassivePicks[0]);
+            Assert.AreEqual(1, _session.Picks.Count);
+            AssertPick(0, B, 4);
         }
 
         [Test]
@@ -238,7 +248,7 @@ namespace Lair.Tests.EditMode
             _slot.TryCommit(B, out int grade);
 
             Assert.AreEqual(7, grade);
-            Assert.AreEqual((B, 7), _session.PassivePicks[0]);
+            AssertPick(0, B, 7);
         }
 
         [Test]
@@ -288,7 +298,7 @@ namespace Lair.Tests.EditMode
             Assert.IsFalse(second);
             Assert.IsFalse(third, "다른 카드도 Committed 이후엔 거절");
             Assert.AreEqual(4, g1);
-            Assert.AreEqual(1, _session.PassivePicks.Count);
+            Assert.AreEqual(1, _session.Picks.Count);
             Assert.AreEqual(1, _changed - changedBefore, "Changed 도 1회");
             Assert.AreEqual(3, _session.SoulShards);
         }
@@ -304,7 +314,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(4, grade, "실패 시 grade 는 중립값");
             Assert.IsFalse(_slot.TryTarget(B));
             Assert.AreEqual(A, _slot.Target);
-            Assert.AreEqual(0, _session.PassivePicks.Count);
+            Assert.AreEqual(0, _session.Picks.Count);
             Assert.AreEqual(ESoulSlotState.Spinning, _slot.State);
         }
 
@@ -362,8 +372,8 @@ namespace Lair.Tests.EditMode
 
             Assert.IsFalse(_slot.IsTargetable(NoScale));
             Assert.IsFalse(_slot.TryTarget(NoScale));
-            Assert.IsFalse(_slot.IsTargetable(ECardId.ReaperAtkSpeed), "scalable 이어도 이번 선택에 없다");
-            Assert.IsFalse(_slot.TryTarget(ECardId.ReaperAtkSpeed));
+            Assert.IsFalse(_slot.IsTargetable(Outside), "이번 선택에 없는 칸");
+            Assert.IsFalse(_slot.TryTarget(Outside));
             Assert.IsNull(_slot.Target);
             Assert.AreEqual(ESoulSlotState.Idle, _slot.State);
             Assert.IsFalse(_slot.TrySpin());
@@ -385,10 +395,10 @@ namespace Lair.Tests.EditMode
         {
             Make(3, true);
 
-            Assert.IsFalse(_slot.TryCommit(ECardId.Frenzy, out int grade));
+            Assert.IsFalse(_slot.TryCommit(Outside, out int grade));
             Assert.AreEqual(4, grade);
             Assert.AreEqual(ESoulSlotState.Idle, _slot.State);
-            Assert.AreEqual(0, _session.PassivePicks.Count);
+            Assert.AreEqual(0, _session.Picks.Count);
         }
 
         [Test]
@@ -404,7 +414,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(3, _session.SoulShards);
             Assert.IsTrue(_slot.TryCommit(A, out int grade));
             Assert.AreEqual(4, grade);
-            Assert.AreEqual(0, _session.PassivePicks.Count, "액티브는 PassivePicks 에 기록하지 않는다");
+            Assert.AreEqual(0, _session.Picks.Count, "비활성 슬롯은 획득을 기록하지 않는다");
             Assert.AreEqual(1, _random.Remaining);
         }
 
@@ -418,7 +428,7 @@ namespace Lair.Tests.EditMode
             _slot.TryCommit(B, out int _);
             Assert.AreEqual(2, _session.SoulShards);
 
-            SoulSlotService next = new SoulSlotService(_session, _db, new FakeSoulRandom(PercentGrade3), new[] { A, B, NoScale }, true);
+            SoulSlotService next = new SoulSlotService(_session, _db, new FakeSoulRandom(PercentGrade3), Choices, true);
 
             Assert.AreEqual(2, next.Shards, "남은 2개 보존");
             Assert.AreEqual(ESoulSlotState.Idle, next.State);
@@ -460,8 +470,8 @@ namespace Lair.Tests.EditMode
 
             CollectionAssert.AreEqual(new[] { true, false, false, true, false, false }, results);
             Assert.AreEqual(2, _session.SoulShards);
-            Assert.AreEqual(1, _session.PassivePicks.Count);
-            Assert.AreEqual(5, _session.PassivePicks[0].grade);
+            Assert.AreEqual(1, _session.Picks.Count);
+            Assert.AreEqual(5, _session.Picks[0].Grade);
         }
     }
 }

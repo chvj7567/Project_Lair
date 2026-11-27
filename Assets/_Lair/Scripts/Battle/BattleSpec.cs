@@ -23,6 +23,7 @@ namespace Lair.Battle
         public HeroArchetype_TowerRow TowerHero;
         public TowerFloor Floor;            //# 탑 모드 전용
         public DailyChallenge Daily;        //# 데일리 모드 전용 — 규칙 2개·오늘의 유물·카드 시드·날짜의 출처 (daily-challenge §10.1)
+        public RunConfigRow RunConfig;      //# 런 모드 전용 — 영웅 배율 공식
 
         public bool IsTower => Mode == EBattleMode.Tower;
         public bool IsDaily => Mode == EBattleMode.Daily;
@@ -41,13 +42,15 @@ namespace Lair.Battle
         //# HUD 제목·결과창의 챕터 내 단계 번호 (1~5).
         public int StageIndex => StageProgress.IndexOf(LinearStage);
 
-        public bool CanComputeHeroStats => Hero != null && (IsTower ? TowerHero != null && Floor != null : Stage != null);
+        public bool CanComputeHeroStats => Hero != null && (IsTower ? TowerHero != null && Floor != null : IsRun ? RunConfig != null : Stage != null);
 
-        //# 영웅 최종 스탯 — 챕터는 Stage.json x 난이도, 탑은 층 배율 (CanComputeHeroStats 가 참일 때만 호출).
+        //# 영웅 최종 스탯 — 챕터는 Stage.json x 난이도, 탑은 층 배율, 런은 스테이지 번호 공식 (CanComputeHeroStats 가 참일 때만 호출).
         public HeroStats ComputeHeroStats(int anchorHp, int anchorPower)
         {
             if (IsTower)
                 return HeroStatCalculator.ComputeTower(anchorHp, anchorPower, Hero, TowerHero, Floor);
+            if (IsRun)
+                return HeroStatCalculator.ComputeRun(anchorHp, anchorPower, Hero, RunConfig, LinearStage, StageProgress.IsBossStage(StageIndex));
             return HeroStatCalculator.Compute(anchorHp, anchorPower, Hero, Stage, DifficultyTable.CurrentRow(EffectiveDifficulty));
         }
     }
@@ -95,8 +98,8 @@ namespace Lair.Battle
         }
 
         //# 런 (run-start-formation-soul-slot §5) — 영웅·배경·규칙은 런의 현재 스테이지(시작 1-1) 정의, 난이도는 Easy 고정. 프로필 SelectedStage/SelectedDifficulty 는 읽지도 쓰지도 않는다.
-        //# 런 세션이나 챕터 데이터가 없으면 null — 탑·데일리와 같은 진입 중단 경로.
-        public static BattleSpec ResolveRun(IRunSession run, ChapterDatabase chapters)
+        //# 런 세션이나 챕터 데이터가 없으면 null — 탑·데일리와 같은 진입 중단 경로. runConfig 를 생략하면 RunDatabase.Current 의 설정.
+        public static BattleSpec ResolveRun(IRunSession run, ChapterDatabase chapters, RunConfigRow runConfig = null)
         {
             if (run == null || chapters == null)
                 return null;
@@ -120,6 +123,7 @@ namespace Lair.Battle
                 RelicDifficulty = 0,
                 Hero = hero,
                 Stage = stage,
+                RunConfig = runConfig ?? RunDatabase.Current?.Config,
             };
         }
 

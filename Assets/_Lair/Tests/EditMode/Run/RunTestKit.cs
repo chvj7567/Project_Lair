@@ -20,6 +20,7 @@ namespace Lair.Tests.EditMode
         public List<SoulSlot_SpinRow> Spins;
         public List<Card_GradeScaleRow> Scales;
         public List<Card_SpeciesAllRow> SpeciesAll;
+        public RunCardDataSet Cards;
 
         private static string Dir => WorldMapTestSupport.JsonDir;
 
@@ -42,7 +43,38 @@ namespace Lair.Tests.EditMode
                 Spins = Load<SoulSlot_SpinRow>("SoulSlot_Spin"),
                 Scales = Load<Card_GradeScaleRow>("Card_GradeScale"),
                 SpeciesAll = Load<Card_SpeciesAllRow>("Card_SpeciesAll"),
+                Cards = ShippedCardSet(),
             };
+        }
+
+        public static RunCardDataSet ShippedCardSet()
+        {
+            return new RunCardDataSet
+            {
+                Categories = Load<RunCardCategoryRow>("RunCardCategory").ToArray(),
+                Cards = Load<RunCardRow>("RunCard").ToArray(),
+                Species = Load<RunCard_SpeciesRow>("RunCard_Species").ToArray(),
+                Limits = Load<RunCard_LimitRow>("RunCard_Limit").ToArray(),
+                Ops = Load<RunCard_OpRow>("RunCard_Op").ToArray(),
+                OpRaces = Load<RunCard_Op_RaceRow>("RunCard_Op_Race").ToArray(),
+                ShotFx = Load<RunCard_ShotFxRow>("RunCard_ShotFx").ToArray(),
+                IconRaces = Load<RunCard_IconRaceRow>("RunCard_IconRace").ToArray(),
+                IconSymbols = Load<RunCard_IconSymbolRow>("RunCard_IconSymbol").ToArray(),
+                Secrets = Load<RunSecretRow>("RunSecret").ToArray(),
+                Conditions = Load<RunSecret_ConditionRow>("RunSecret_Condition").ToArray(),
+                ConditionCards = Load<RunSecret_Condition_CardRow>("RunSecret_Condition_Card").ToArray(),
+                Rewards = Load<RunSecret_RewardRow>("RunSecret_Reward").ToArray(),
+            };
+        }
+
+        public RunTestData UseSixRaces()
+        {
+            Races.Clear();
+            for (int i = 0; i < RunTestKit.Order.Length; ++i)
+            {
+                Races.Add(new Race_RunRow { race = RunTestKit.Order[i].ToString(), order = i + 1 });
+            }
+            return this;
         }
 
         public RunDataSet ToSet()
@@ -59,6 +91,7 @@ namespace Lair.Tests.EditMode
                 Spins = Spins.ToArray(),
                 Scales = Scales.ToArray(),
                 SpeciesAll = SpeciesAll.ToArray(),
+                Cards = Cards,
             };
         }
 
@@ -92,12 +125,18 @@ namespace Lair.Tests.EditMode
 
     public static class RunTestKit
     {
-        //# 출하 Race_Run order 순 (= ERace 정의 순).
+        //# 6종 후보 순서 (= ERace 정의 순). 출하 Race_Run 은 시험판 슬라이스 1·2 동안 3행이다.
         public static readonly ERace[] Order = { ERace.Ignis, ERace.Lemur, ERace.Nox, ERace.Hexia, ERace.Miar, ERace.Phantas };
 
         public static RunDatabase ShippedDb()
         {
             return RunTestData.Shipped().Build();
+        }
+
+        //# 종족 선택·배정 로직 검증용 — Race_Run 만 6종 후보로 바꾼 데이터.
+        public static RunDatabase SixRaceDb()
+        {
+            return RunTestData.Shipped().UseSixRaces().Build();
         }
 
         //# 기획서 §4 배치(첫째 3·2, 둘째 4·1, 셋째 5·6)를 JSON 과 무관하게 손으로 적은 기대값 — 인덱스 = 둥지 번호 - 1.

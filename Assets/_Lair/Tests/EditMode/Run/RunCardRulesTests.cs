@@ -1,216 +1,196 @@
 using System.Collections.Generic;
 using System.Linq;
-using Lair.Battle;
-using Lair.Card;
 using Lair.Data;
 using Lair.RunMode;
-using Lair.Tests.Helpers;
 using NUnit.Framework;
 
 namespace Lair.Tests.EditMode
 {
-    //# RS5·RS6(카드 후보 충분성·룰렛 대상 비율)·RS17(기존 모드 회귀) + IsCandidate 판정 — run-start-formation-soul-slot §5.3.
+    //# 카드로 키우는 런(run-roguelike-build 슬라이스 1)의 최소 확인 — 자격·제시·성장·숨은 능력·효과 적용·팝업 VM.
     public class RunCardRulesTests
     {
         private RunDatabase _db;
         private FormationDatabase _formation;
-        private FormationCardSpecies _anyOf;
-        private RunDatabase _prevRunDb;
-        private FormationCardSpecies _prevAnyOf;
 
         [OneTimeSetUp]
-        public void 출하_데이터를_한_번_로드한다()
+        public void 출하_런_데이터를_한_번_로드한다()
         {
             _db = RunTestKit.ShippedDb();
             _formation = FormationTestKit.ShippedDb();
-            _anyOf = FormationTestKit.ShippedCards(_formation);
         }
 
-        [SetUp]
-        public void 정적_Current를_저장하고_출하값으로_세팅한다()
+        private RunSession Session(int seed = 1)
         {
-            _prevRunDb = RunDatabase.Current;
-            _prevAnyOf = FormationCardSpecies.Current;
-            RunDatabase.Current = _db;
-            FormationCardSpecies.Current = _anyOf;
+            ERace[] selected = { ERace.Lemur, ERace.Nox, ERace.Hexia };
+            ERace[] nests = { ERace.Nox, ERace.Lemur, ERace.Lemur, ERace.Nox, ERace.Hexia, ERace.Hexia };
+            return new RunSession(selected, nests, 3, 1, _db.Cards, seed);
         }
 
-        [TearDown]
-        public void 정적_Current를_원복한다()
-        {
-            RunDatabase.Current = _prevRunDb;
-            FormationCardSpecies.Current = _prevAnyOf;
-        }
+        private bool Eligible(string cardId, ERace? race, RunSession session)
+            => RunCardRules.IsEligible(_db.Cards.GetCard(cardId), race, session, _db.Cards);
 
-        private bool Candidate(ECardId card, params EMonster[] deployed)
+        [Test]
+        public void 변신은_카드_1장부터이고_하나를_얻으면_같은_몬스터의_다른_갈래는_닫힌다()
         {
-            return RunCardRules.IsCandidate(card, new HashSet<EMonster>(deployed), _anyOf, _db);
-        }
+            RunSession session = Session();
+            Assert.IsFalse(Eligible("Evolve_ReaperThrow", ERace.Nox, session));
 
-        private List<EMonster> Deployed(IReadOnlyList<ERace> combo)
-        {
-            EMonster?[] formation = RunNestLayout.ToFormation(RunNestLayout.Assign(combo, _db.Races, 3, _db.NestMap), _formation);
-            return formation.Select(m => m.Value).ToList();
+            session.RecordPick("Boost_Hp", ERace.Nox, 4);
+            Assert.IsTrue(Eligible("Evolve_ReaperThrow", ERace.Nox, session));
+
+            session.RecordPick("Evolve_ReaperThrow", ERace.Nox, 4);
+            Assert.IsFalse(Eligible("Evolve_ReaperFrenzy", ERace.Nox, session));
         }
 
         [Test]
-        public void 공용_카드는_출전_종과_무관하게_항상_후보다()
+        public void 조합은_두_몬스터가_2장씩이고_강화는_몬스터별_3장까지다()
         {
-            Assert.IsTrue(Candidate(ECardId.HeroAttackDown));
-            Assert.IsTrue(Candidate(ECardId.LingeringCurse, EMonster.Phantom));
-            Assert.IsTrue(Candidate(ECardId.SpawnerHaste, EMonster.Hex, EMonster.Plague));
-            Assert.IsTrue(Candidate(ECardId.WallOfWisps, EMonster.Reaper));
+            RunSession session = Session();
+            session.RecordPick("Boost_Hp", ERace.Lemur, 4);
+            session.RecordPick("Boost_Hp", ERace.Lemur, 4);
+            session.RecordPick("Boost_Hp", ERace.Nox, 4);
+            Assert.IsFalse(Eligible("Combo_DeathMarch", null, session));
+
+            session.RecordPick("Boost_Hp", ERace.Nox, 4);
+            Assert.IsTrue(Eligible("Combo_DeathMarch", null, session));
+
+            session.RecordPick("Boost_Hp", ERace.Lemur, 4);
+            Assert.IsFalse(Eligible("Boost_Hp", ERace.Lemur, session));
+            Assert.IsTrue(Eligible("Boost_Hp", ERace.Nox, session));
         }
 
         [Test]
-        public void runSpecies가_null이면_후보가_아니다()
+        public void 제시는_항상_자격_있는_서로_다른_3장이고_같은_상태면_같다()
         {
-            Assert.IsFalse(RunCardRules.IsCandidate(ECardId.HeroAttackDown, null, _anyOf, _db));
-        }
-
-        [Test]
-        public void any_of_종_카드는_해당_종이_하나라도_출전하면_후보다()
-        {
-            Assert.IsTrue(Candidate(ECardId.WispHpBoost, EMonster.Wisp));
-            Assert.IsFalse(Candidate(ECardId.WispHpBoost, EMonster.Reaper, EMonster.Hex));
-            Assert.IsFalse(Candidate(ECardId.WispHpBoost), "출전 종이 없으면 종 카드는 후보가 아니다");
-            Assert.IsTrue(Candidate(ECardId.Berserk, EMonster.Wraith), "Berserk 는 도깨비불·망령 any-of");
-            Assert.IsTrue(Candidate(ECardId.Berserk, EMonster.Wisp));
-            Assert.IsFalse(Candidate(ECardId.Berserk, EMonster.Hex));
-            Assert.IsTrue(Candidate(ECardId.Multiply, EMonster.Phantom));
-            Assert.IsFalse(Candidate(ECardId.Multiply, EMonster.Wisp));
-            Assert.IsTrue(Candidate(ECardId.PlagueSlowBoost, EMonster.Plague));
-            Assert.IsFalse(Candidate(ECardId.PlagueSlowBoost, EMonster.Phantom));
-        }
-
-        [Test]
-        public void 등급_몬스터가_출전해도_종족_단위로_비교한다()
-        {
-            Assert.IsTrue(Candidate(ECardId.WispHpBoost, EMonster.WispG3));
-            Assert.IsTrue(Candidate(ECardId.SpawnPhantoms, EMonster.PhantomG5));
-            Assert.IsFalse(Candidate(ECardId.SpawnWisps, EMonster.ReaperG2));
-        }
-
-        [Test]
-        public void all_of_Replace_카드는_두_종이_모두_출전해야_후보다()
-        {
-            Assert.IsFalse(Candidate(ECardId.ReplaceWispsToWraith, EMonster.Wisp));
-            Assert.IsFalse(Candidate(ECardId.ReplaceWispsToWraith, EMonster.Wraith));
-            Assert.IsTrue(Candidate(ECardId.ReplaceWispsToWraith, EMonster.Wisp, EMonster.Wraith));
-            Assert.IsTrue(Candidate(ECardId.ReplaceWispsToWraith, EMonster.WispG2, EMonster.WraithG5), "등급 몬스터도 종족 단위");
-            Assert.IsFalse(Candidate(ECardId.ReplaceReapersToHex, EMonster.Reaper));
-            Assert.IsFalse(Candidate(ECardId.ReplaceReapersToHex, EMonster.Hex));
-            Assert.IsTrue(Candidate(ECardId.ReplaceReapersToHex, EMonster.Reaper, EMonster.Hex));
-            Assert.IsFalse(Candidate(ECardId.ReplaceReapersToHex, EMonster.Wisp, EMonster.Wraith), "다른 쌍으로는 안 열린다");
-        }
-
-        [Test]
-        public void anyOf나_run_데이터가_null이면_해당_표_판정은_건너뛴다()
-        {
-            HashSet<EMonster> none = new HashSet<EMonster>();
-
-            Assert.IsTrue(RunCardRules.IsCandidate(ECardId.WispHpBoost, none, null, _db), "any-of 표 없으면 통과");
-            Assert.IsFalse(RunCardRules.IsCandidate(ECardId.ReplaceWispsToWraith, none, null, _db), "all-of 는 여전히 적용");
-            Assert.IsTrue(RunCardRules.IsCandidate(ECardId.ReplaceWispsToWraith, none, _anyOf, null), "all-of 표 없으면 통과(Replace 는 any-of 행도 없음)");
-            Assert.IsTrue(RunCardRules.IsCandidate(ECardId.WispHpBoost, none, null, null));
-        }
-
-        [Test]
-        public void RS5_20조합_모두_패시브_액티브_후보가_3장_이상이고_Replace는_쌍을_가진_조합에서만_후보다()
-        {
-            ECardId[] passive = FormationTestKit.Passives().Select(FormationTestKit.Card).ToArray();
-            ECardId[] active = FormationTestKit.Actives().Select(FormationTestKit.Card).ToArray();
-            int undersupplied = 0;
-            foreach (List<ERace> combo in RunTestKit.Combinations(RunTestKit.Order, 3))
+            for (int seed = 1; seed <= 200; ++seed)
             {
-                List<EMonster> deployed = Deployed(combo);
-                HashSet<EMonster> set = new HashSet<EMonster>(deployed);
-                int passiveCount = passive.Count(c => RunCardRules.IsCandidate(c, set, _anyOf, _db));
-                int activeCount = active.Count(c => RunCardRules.IsCandidate(c, set, _anyOf, _db));
-                if (passiveCount < 3 || activeCount < 3)
-                {
-                    ++undersupplied;
-                }
+                RunSession session = Session(seed);
+                List<RunCardChoice> first = RunCardOffer.Draw(_db, session, 0, 0);
+                List<RunCardChoice> again = RunCardOffer.Draw(_db, session, 0, 0);
 
-                bool wispPair = combo.Contains(ERace.Ignis) && combo.Contains(ERace.Lemur);
-                bool reaperPair = combo.Contains(ERace.Nox) && combo.Contains(ERace.Hexia);
-                Assert.AreEqual(wispPair, RunCardRules.IsCandidate(ECardId.ReplaceWispsToWraith, set, _anyOf, _db), string.Join(",", combo));
-                Assert.AreEqual(reaperPair, RunCardRules.IsCandidate(ECardId.ReplaceReapersToHex, set, _anyOf, _db), string.Join(",", combo));
-            }
-            Assert.AreEqual(0, undersupplied, "후보 3장 미만 조합 수");
-        }
-
-        [Test]
-        public void RS6_조합별_패시브_후보_중_등급_영향_카드_비율이_40퍼센트_이상이다()
-        {
-            ECardId[] passive = FormationTestKit.Passives().Select(FormationTestKit.Card).ToArray();
-            foreach (List<ERace> combo in RunTestKit.Combinations(RunTestKit.Order, 3))
-            {
-                HashSet<EMonster> set = new HashSet<EMonster>(Deployed(combo));
-                List<ECardId> candidates = passive.Where(c => RunCardRules.IsCandidate(c, set, _anyOf, _db)).ToList();
-                int scalable = candidates.Count(_db.IsScalable);
-
-                Assert.GreaterOrEqual(scalable / (double)candidates.Count, 0.4, $"{string.Join(",", combo)} {scalable}/{candidates.Count}");
+                Assert.AreEqual(3, first.Count);
+                Assert.AreEqual(3, first.Select(c => c.Card.Id + c.Race).Distinct().Count());
+                Assert.IsTrue(first.All(c => c.Card.Category == ERunCardCategory.Boost), "카드가 없으면 강화만 자격");
+                CollectionAssert.AreEqual(first.Select(c => c.Card.Id + c.Race), again.Select(c => c.Card.Id + c.Race));
             }
         }
 
         [Test]
-        public void Run_추첨은_100회_시드_반복에서_후보_아닌_카드를_절대_제시하지_않는다()
+        public void 변신이_한_번도_없었으면_4번째_제시의_첫_칸은_변신이다()
         {
-            List<ERace> noPair = new List<ERace> { ERace.Hexia, ERace.Miar, ERace.Phantas };
-            HashSet<EMonster> set = new HashSet<EMonster>(Deployed(noPair));
-            List<CardData> pool = FormationTestKit.Passives().Select(n => FakeCardData.Create(FormationTestKit.Card(n))).ToList();
-            CardPickCounter counter = new CardPickCounter();
-
             for (int seed = 1; seed <= 100; ++seed)
             {
-                CardDeck deck = new CardDeck(pool, seed);
-
-                IReadOnlyList<CardData> drawn = deck.Draw(3, id => BattleController.IsCardExcluded(counter, id, set));
-
-                Assert.AreEqual(3, drawn.Count, "seed " + seed);
-                foreach (CardData card in drawn)
+                RunSession session = Session(seed);
+                session.RecordPick("Boost_Hp", ERace.Nox, 4);
+                for (int i = 0; i < 3; ++i)
                 {
-                    Assert.IsTrue(RunCardRules.IsCandidate(card.Id, set, _anyOf, _db), card.Id + " seed " + seed);
-                    Assert.AreNotEqual(ECardId.ReplaceWispsToWraith, card.Id);
-                    Assert.AreNotEqual(ECardId.ReplaceReapersToHex, card.Id);
-                    Assert.AreNotEqual(ECardId.WispHpBoost, card.Id, "도깨비불 미출전");
-                    Assert.AreNotEqual(ECardId.SpawnReapers, card.Id, "사신 미출전");
+                    session.CountOffer();
                 }
+
+                Assert.AreEqual(ERunCardCategory.Evolve, RunCardOffer.Draw(_db, session, 0, 0)[0].Card.Category);
+            }
+        }
+
+        [TestCase(0, 1)]
+        [TestCase(1, 1)]
+        [TestCase(2, 2)]
+        [TestCase(7, 4)]
+        [TestCase(8, 5)]
+        [TestCase(20, 5)]
+        public void 성장_등급은_보유_카드_수를_따른다(int cards, int grade)
+        {
+            Assert.AreEqual(grade, RunGrowth.GradeOf(cards, _db.Config.growthCardCounts));
+        }
+
+        [Test]
+        public void 숨은_능력은_조건_직전에는_없고_충족하면_한_번만_깨어난다()
+        {
+            RunSecret secret = _db.Cards.Secrets[0];
+            RunSecretCondition condition = secret.Conditions[0];
+            RunSession session = Session();
+            for (int i = 0; i < condition.Value - 1; ++i)
+            {
+                session.RecordPick(condition.CardId, secret.Race, 4);
+            }
+            CollectionAssert.IsEmpty(RunSecretRules.FindNew(_db.Cards, session));
+
+            session.RecordPick(condition.CardId, secret.Race, 4);
+            CollectionAssert.AreEqual(new[] { secret.Id }, RunSecretRules.FindNew(_db.Cards, session));
+
+            session.MarkAwakened(secret.Id);
+            CollectionAssert.IsEmpty(RunSecretRules.FindNew(_db.Cards, session));
+        }
+
+        [Test]
+        public void 강화는_등급_배율로_적용되고_2장째에_둥지가_2등급으로_바뀐다()
+        {
+            RunSession session = Session();
+            FakeRunBattle battle = new FakeRunBattle();
+            RunCardApplier applier = new RunCardApplier(battle, session, _db, _formation);
+            RunCard boost = _db.Cards.GetCard("Boost_Hp");
+
+            session.RecordPick(boost.Id, ERace.Nox, 7);
+            applier.ApplyCard(boost, ERace.Nox, 7);
+            session.RecordPick(boost.Id, ERace.Nox, 4);
+            applier.ApplyCard(boost, ERace.Nox, 4);
+
+            float high = 1f + 0.3f * _db.EffectMulOf(7);
+            Assert.AreEqual(string.Format("Reaper Hp {0:0.00}", high), battle.Calls[0]);
+            Assert.AreEqual("Reaper Hp 1.30", battle.Calls[1]);
+            Assert.AreEqual("Reaper -> ReaperG2", battle.Calls[2]);
+            Assert.AreEqual(3, battle.Calls.Count);
+        }
+
+        [Test]
+        public void 팝업_VM은_모든_카드_문구를_만들고_획득은_1회이며_뽑기권이_없으면_다시_뽑지_못한다()
+        {
+            RunSession session = Session();
+            int acquired = 0;
+            RunCardPopupViewModel vm = new RunCardPopupViewModel(session, _db, new FakeSoulRandom(), 0, "부제",
+                WorldMapTestSupport.Text, race => race.ToString(), (choice, grade) => ++acquired);
+
+            for (int i = 0; i < vm.ChoiceCount; ++i)
+            {
+                Assert.IsNotEmpty(vm.Card(i).DescriptionText);
+            }
+            Assert.IsFalse(vm.RerollInteractable);
+            vm.Acquire(0);
+            vm.Acquire(1);
+
+            Assert.AreEqual(1, acquired);
+            Assert.AreEqual(1, session.Picks.Count);
+            Assert.AreEqual(1, session.OfferCount);
+            foreach (RunCard card in _db.Cards.Cards)
+            {
+                object[] values = card.Ops.Select(o => (object)"1").ToArray();
+                Assert.DoesNotThrow(() => string.Format(WorldMapTestSupport.Text(card.DescKey), values), card.Id);
             }
         }
 
         [Test]
-        public void IsCardExcluded_Run_확장은_3픽_캡과_후보_판정을_모두_적용한다()
+        public void 카드_효과_줄에_특성_단계를_쓰면_로드가_실패한다()
         {
-            CardPickCounter counter = new CardPickCounter();
-            HashSet<EMonster> set = new HashSet<EMonster> { EMonster.Reaper };
+            RunTestData data = RunTestData.Shipped();
+            data.Cards.Ops[0].op = "TraitTier";
+            data.Cards.Ops[0].value = 3f;
 
-            Assert.IsFalse(BattleController.IsCardExcluded(counter, ECardId.ReaperAtkSpeed, set));
-            Assert.IsTrue(BattleController.IsCardExcluded(counter, ECardId.WispHpBoost, set), "미출전 종 카드");
-            Assert.IsFalse(BattleController.IsCardExcluded(counter, ECardId.HeroAttackDown, set), "공용 카드");
-            for (int i = 0; i < CardPickCounter.Cap; ++i)
-            {
-                counter.RecordPick(ECardId.HeroAttackDown);
-            }
-            Assert.IsTrue(BattleController.IsCardExcluded(counter, ECardId.HeroAttackDown, set), "후보여도 캡 도달이면 제외");
+            ChapterDataException e = Assert.Throws<ChapterDataException>(() => data.Build());
+
+            StringAssert.Contains("RunSecret_Reward", e.Message);
         }
 
-        [Test]
-        public void RS17_비Run_모드는_runSpecies가_null이라_종_필터_없이_기존과_같고_Replace도_제외되지_않는다()
+        private sealed class FakeRunBattle : IRunBattleEffects
         {
-            CardPickCounter counter = new CardPickCounter();
-            foreach (ECardId card in System.Enum.GetValues(typeof(ECardId)))
-            {
-                Assert.AreEqual(BattleController.IsCardExcluded(counter, card), BattleController.IsCardExcluded(counter, card, null), card.ToString());
-                Assert.IsFalse(BattleController.IsCardExcluded(counter, card, null), card + " 캡 전에는 어떤 카드도 제외되지 않는다");
-            }
-            for (int i = 0; i < CardPickCounter.Cap; ++i)
-            {
-                counter.RecordPick(ECardId.WispHpBoost);
-            }
-            Assert.IsTrue(BattleController.IsCardExcluded(counter, ECardId.WispHpBoost, null), "3픽 캡은 그대로");
-            Assert.IsTrue(BattleController.IsCardExcluded(counter, ECardId.WispHpBoost));
+            public readonly List<string> Calls = new List<string>();
+
+            public void RegisterMonsterTypeBuff(EMonster type, EMonsterStatKind stat, float multiplier)
+                => Calls.Add(string.Format("{0} {1} {2:0.00}", type, stat, multiplier));
+            public void IncrementSpawnerOutput(EMonster type) => Calls.Add(type + " +1");
+            public void ScaleSpawnerPeriodForType(EMonster type, float mul) => Calls.Add(type + " period");
+            public void ReplaceSpawnerOutput(EMonster from, EMonster to) => Calls.Add(from + " -> " + to);
+            public void ScaleRunMonsterSize(EMonster species, float mul) => Calls.Add(species + " size");
+            public void SetRunShotFx(EMonster species, EVisual fx) => Calls.Add(species + " " + fx);
+            public void SetRunTraitTier(EMonster species, int tier) => Calls.Add(species + " trait " + tier);
         }
     }
 }

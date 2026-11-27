@@ -1,0 +1,417 @@
+using System;
+using System.Collections.Generic;
+
+namespace Lair.Data
+{
+    //# 런 카드·숨은 능력의 효과 한 줄. OnlyRace 가 없으면 카드 대상 전원.
+    public sealed class RunOp
+    {
+        public ERunOp Op;
+        public float Value;
+        public ERace? OnlyRace;
+    }
+
+    //# 조립된 런 카드 1장.
+    public sealed class RunCard
+    {
+        public string Id;
+        public ERunCardCategory Category;
+        public ERunTarget Target;
+        public int NameKey;
+        public int DescKey;
+        public readonly List<ERace> Races = new List<ERace>();
+        public int MaxStack;   //# 0 = 상한 없음(RunCard_Limit 행 없음)
+        public readonly List<RunOp> Ops = new List<RunOp>();
+        public EVisual? ShotFx;
+        public ERace? IconRace;
+        public ERunCardSymbol? IconSymbol;
+    }
+
+    public sealed class RunSecretCondition
+    {
+        public ERunSecretCondition Kind;
+        public int Value;
+        public string CardId;
+    }
+
+    //# 조립된 숨은 능력 1개.
+    public sealed class RunSecret
+    {
+        public string Id;
+        public ERace Race;
+        public int NameKey;
+        public int DescKey;
+        public readonly List<RunSecretCondition> Conditions = new List<RunSecretCondition>();
+        public readonly List<RunOp> Rewards = new List<RunOp>();
+    }
+
+    //# 런 카드·숨은 능력 데이터 조립 + 검증 (run-roguelike-build §9.3). Unity 비의존. 위반은 RunDatabase 가 모아 한 번에 던진다.
+    public sealed class RunCardDatabase
+    {
+        private const int TraitMaxTier = 3;
+
+        private readonly List<RunCard> _cards = new List<RunCard>();
+        private readonly Dictionary<string, RunCard> _cardById = new Dictionary<string, RunCard>();
+        private readonly Dictionary<ERunCardCategory, RunCardCategoryRow> _categories = new Dictionary<ERunCardCategory, RunCardCategoryRow>();
+        private readonly List<RunSecret> _secrets = new List<RunSecret>();
+        private readonly Dictionary<string, RunSecret> _secretById = new Dictionary<string, RunSecret>();
+
+        //# JSON 행 순서.
+        public IReadOnlyList<RunCard> Cards => _cards;
+        public IReadOnlyList<RunSecret> Secrets => _secrets;
+        public RunCard GetCard(string cardId) => cardId != null && _cardById.TryGetValue(cardId, out RunCard card) ? card : null;
+        public RunSecret GetSecret(string secretId) => secretId != null && _secretById.TryGetValue(secretId, out RunSecret secret) ? secret : null;
+        public int OfferWeight(ERunCardCategory category) => _categories.TryGetValue(category, out RunCardCategoryRow row) ? row.offerWeight : 0;
+        public int MinSpeciesCards(ERunCardCategory category) => _categories.TryGetValue(category, out RunCardCategoryRow row) ? row.minSpeciesCards : 0;
+
+        //# growth 가 null 이면 특성 존재 대조만 생략, stringExists 가 null 이면 문구 존재 검사 생략.
+        public static RunCardDatabase Load(RunCardDataSet data, FormationDatabase formation, int offerCount, Func<int, bool> stringExists, GrowthDatabase growth, List<string> errors)
+        {
+            RunCardDatabase db = new RunCardDatabase();
+            if (data == null)
+            {
+                errors.Add("런 카드 데이터(RunCard*)가 비어 있음");
+                return db;
+            }
+            db.LoadCategories(data.Categories, errors);
+            db.LoadCards(data.Cards, stringExists, errors);
+            db.LoadSpecies(data.Species, formation, errors);
+            db.LoadLimits(data.Limits, errors);
+            db.LoadOps(data.Ops, errors);
+            db.LoadOpRaces(data.OpRaces, errors);
+            db.LoadShotFx(data.ShotFx, errors);
+            db.LoadIcons(data.IconRaces, data.IconSymbols, errors);
+            db.ValidateCards(offerCount, errors);
+            db.LoadSecrets(data.Secrets, formation, stringExists, errors);
+            db.LoadConditions(data.Conditions, data.ConditionCards, errors);
+            db.LoadRewards(data.Rewards, formation, growth, errors);
+            return db;
+        }
+
+        private static IEnumerable<T> Rows<T>(T[] rows) where T : class
+        {
+            foreach (T row in rows ?? Array.Empty<T>())
+            {
+                if (row != null)
+                    yield return row;
+            }
+        }
+
+        private void LoadCategories(RunCardCategoryRow[] rows, List<string> errors)
+        {
+            foreach (RunCardCategoryRow row in Rows(rows))
+            {
+                if (FormationDatabase.TryParseEnum(row.category, out ERunCardCategory category) == false || _categories.ContainsKey(category))
+                {
+                    errors.Add($"RunCardCategory.json category '{row.category}' 가 알 수 없는 값이거나 중복");
+                    continue;
+                }
+                if (row.offerWeight < 0 || row.minSpeciesCards < 0)
+                {
+                    errors.Add($"RunCardCategory.json {category} 의 offerWeight·minSpeciesCards 는 0 이상이어야 함");
+                }
+                _categories[category] = row;
+            }
+            foreach (ERunCardCategory category in (ERunCardCategory[])Enum.GetValues(typeof(ERunCardCategory)))
+            {
+                if (_categories.ContainsKey(category) == false)
+                {
+                    errors.Add($"RunCardCategory.json 에 {category} 행이 없음");
+                }
+            }
+        }
+
+        private void LoadCards(RunCardRow[] rows, Func<int, bool> stringExists, List<string> errors)
+        {
+            foreach (RunCardRow row in Rows(rows))
+            {
+                if (string.IsNullOrEmpty(row.cardId) || _cardById.ContainsKey(row.cardId))
+                {
+                    errors.Add($"RunCard.json cardId '{row.cardId}' 가 비었거나 중복");
+                    continue;
+                }
+                if (FormationDatabase.TryParseEnum(row.category, out ERunCardCategory category) == false
+                    || FormationDatabase.TryParseEnum(row.targetKind, out ERunTarget target) == false)
+                {
+                    errors.Add($"RunCard.json {row.cardId} category '{row.category}' 또는 targetKind '{row.targetKind}' 가 알 수 없는 값");
+                    continue;
+                }
+                if (stringExists != null && (stringExists(row.nameKey) == false || stringExists(row.descKey) == false))
+                {
+                    errors.Add($"RunCard.json {row.cardId} nameKey {row.nameKey}·descKey {row.descKey} 가 Strings_Ko 에 없음");
+                }
+                RunCard card = new RunCard { Id = row.cardId, Category = category, Target = target, NameKey = row.nameKey, DescKey = row.descKey };
+                _cards.Add(card);
+                _cardById[card.Id] = card;
+            }
+        }
+
+        private void LoadSpecies(RunCard_SpeciesRow[] rows, FormationDatabase formation, List<string> errors)
+        {
+            foreach (RunCard_SpeciesRow row in Rows(rows))
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || FormationDatabase.TryParseEnum(row.race, out ERace race) == false || formation.RaceRowOf(race) == null || card.Races.Contains(race))
+                {
+                    errors.Add($"RunCard_Species.json ({row.cardId}, {row.race}) 가 RunCard·Race 에 없거나 중복");
+                    continue;
+                }
+                card.Races.Add(race);
+            }
+        }
+
+        private void LoadLimits(RunCard_LimitRow[] rows, List<string> errors)
+        {
+            foreach (RunCard_LimitRow row in Rows(rows))
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || card.MaxStack != 0 || row.maxStack < 1)
+                {
+                    errors.Add($"RunCard_Limit.json {row.cardId} 가 RunCard 에 없거나 중복이거나 maxStack 이 1 미만");
+                    continue;
+                }
+                card.MaxStack = row.maxStack;
+            }
+        }
+
+        //# 배율은 0 보다 크게, 개수형은 양의 정수.
+        private static bool IsValidValue(ERunOp op, float value)
+        {
+            if (op == ERunOp.OutputAdd || op == ERunOp.TraitTier || op == ERunOp.Coin)
+                return value >= 1f && Math.Abs(value - (float)Math.Round(value)) < 1e-6f;
+            return value > 0f;
+        }
+
+        private void LoadOps(RunCard_OpRow[] rows, List<string> errors)
+        {
+            List<RunCard_OpRow> sorted = new List<RunCard_OpRow>(Rows(rows));
+            sorted.Sort((a, b) => a.opIndex.CompareTo(b.opIndex));
+            foreach (RunCard_OpRow row in sorted)
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || FormationDatabase.TryParseEnum(row.op, out ERunOp op) == false)
+                {
+                    errors.Add($"RunCard_Op.json ({row.cardId}, {row.opIndex}) 의 카드 또는 op '{row.op}' 가 알 수 없는 값");
+                    continue;
+                }
+                if (row.opIndex != card.Ops.Count)
+                {
+                    errors.Add($"RunCard_Op.json {row.cardId} opIndex 가 0부터 연속이 아님({row.opIndex})");
+                    continue;
+                }
+                if (op == ERunOp.TraitTier)
+                {
+                    errors.Add($"RunCard_Op.json {row.cardId} TraitTier 는 RunSecret_Reward 에서만 쓸 수 있음");
+                }
+                if (IsValidValue(op, row.value) == false)
+                {
+                    errors.Add($"RunCard_Op.json ({row.cardId}, {row.opIndex}) 값 {row.value} 가 {op} 에 맞지 않음");
+                }
+                //# 영혼 슬롯 적용식(1 + (v-1) x mul) 전제 — 강화 카드는 배율 줄만.
+                if (card.Category == ERunCardCategory.Boost && (op == ERunOp.OutputAdd || op == ERunOp.Coin))
+                {
+                    errors.Add($"RunCard_Op.json {row.cardId} 강화 카드는 배율 효과만 쓸 수 있음({op})");
+                }
+                card.Ops.Add(new RunOp { Op = op, Value = row.value });
+            }
+        }
+
+        private void LoadOpRaces(RunCard_Op_RaceRow[] rows, List<string> errors)
+        {
+            foreach (RunCard_Op_RaceRow row in Rows(rows))
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || row.opIndex < 0 || row.opIndex >= card.Ops.Count || card.Ops[row.opIndex].OnlyRace.HasValue
+                    || FormationDatabase.TryParseEnum(row.race, out ERace race) == false || card.Races.Contains(race) == false)
+                {
+                    errors.Add($"RunCard_Op_Race.json ({row.cardId}, {row.opIndex}, {row.race}) 가 효과 줄·카드 대상과 맞지 않거나 중복");
+                    continue;
+                }
+                card.Ops[row.opIndex].OnlyRace = race;
+            }
+        }
+
+        private void LoadShotFx(RunCard_ShotFxRow[] rows, List<string> errors)
+        {
+            foreach (RunCard_ShotFxRow row in Rows(rows))
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || card.ShotFx.HasValue || FormationDatabase.TryParseEnum(row.fx, out EVisual fx) == false)
+                {
+                    errors.Add($"RunCard_ShotFx.json ({row.cardId}, {row.fx}) 가 알 수 없는 값이거나 중복");
+                    continue;
+                }
+                card.ShotFx = fx;
+            }
+        }
+
+        private void LoadIcons(RunCard_IconRaceRow[] races, RunCard_IconSymbolRow[] symbols, List<string> errors)
+        {
+            foreach (RunCard_IconRaceRow row in Rows(races))
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || card.IconRace.HasValue || FormationDatabase.TryParseEnum(row.race, out ERace race) == false || card.Races.Contains(race) == false)
+                {
+                    errors.Add($"RunCard_IconRace.json ({row.cardId}, {row.race}) 의 몬스터가 그 카드 대상이 아니거나 중복");
+                    continue;
+                }
+                card.IconRace = race;
+            }
+            foreach (RunCard_IconSymbolRow row in Rows(symbols))
+            {
+                RunCard card = GetCard(row.cardId);
+                if (card == null || card.IconSymbol.HasValue || FormationDatabase.TryParseEnum(row.symbol, out ERunCardSymbol symbol) == false)
+                {
+                    errors.Add($"RunCard_IconSymbol.json ({row.cardId}, {row.symbol}) 가 알 수 없는 값이거나 중복");
+                    continue;
+                }
+                card.IconSymbol = symbol;
+            }
+        }
+
+        private void ValidateCards(int offerCount, List<string> errors)
+        {
+            int fillers = 0;
+            foreach (RunCard card in _cards)
+            {
+                if (card.Ops.Count == 0)
+                {
+                    errors.Add($"RunCard {card.Id} 에 RunCard_Op 행이 없음");
+                }
+                bool filler = card.Category == ERunCardCategory.Filler;
+                if (filler)
+                {
+                    ++fillers;
+                }
+                if (filler != (card.Target == ERunTarget.Team))
+                {
+                    errors.Add($"RunCard {card.Id} 채움 카드만 Team 대상이어야 함");
+                }
+                if ((card.Target == ERunTarget.Species) != (card.Races.Count > 0))
+                {
+                    errors.Add($"RunCard {card.Id} Species 카드만 RunCard_Species 행을 가져야 함");
+                }
+                if ((card.Category == ERunCardCategory.Combo && card.Races.Count != 2) || (card.Category == ERunCardCategory.Evolve && card.Races.Count != 1))
+                {
+                    errors.Add($"RunCard {card.Id} 대상 몬스터 수 {card.Races.Count} 가 분류에 맞지 않음(조합 2, 변신 1)");
+                }
+                if (card.Category == ERunCardCategory.Boost && card.Races.Count > 1)
+                {
+                    errors.Add($"RunCard {card.Id} 강화 카드의 대상은 한 몬스터여야 함");
+                }
+                if (filler == (card.MaxStack > 0))
+                {
+                    errors.Add($"RunCard {card.Id} 채움 카드만 RunCard_Limit 행이 없어야 함");
+                }
+                bool needsRaceIcon = card.Races.Count >= 2;
+                bool needsSymbol = card.Target == ERunTarget.Team;
+                if (card.IconRace.HasValue != needsRaceIcon || card.IconSymbol.HasValue != needsSymbol)
+                {
+                    errors.Add($"RunCard {card.Id} 대표 아이콘이 하나로 정해지지 않음(RunCard_IconRace·RunCard_IconSymbol)");
+                }
+            }
+            if (fillers < offerCount)
+            {
+                errors.Add($"Filler 카드 수 {fillers} 가 offerCount {offerCount} 보다 적음");
+            }
+        }
+
+        private void LoadSecrets(RunSecretRow[] rows, FormationDatabase formation, Func<int, bool> stringExists, List<string> errors)
+        {
+            foreach (RunSecretRow row in Rows(rows))
+            {
+                if (string.IsNullOrEmpty(row.secretId) || _secretById.ContainsKey(row.secretId)
+                    || FormationDatabase.TryParseEnum(row.race, out ERace race) == false || formation.RaceRowOf(race) == null)
+                {
+                    errors.Add($"RunSecret.json secretId '{row.secretId}' 가 비었거나 중복이거나 race '{row.race}' 가 알 수 없는 값");
+                    continue;
+                }
+                if (stringExists != null && (stringExists(row.nameKey) == false || stringExists(row.descKey) == false))
+                {
+                    errors.Add($"RunSecret.json {row.secretId} 문구가 Strings_Ko 에 없음");
+                }
+                RunSecret secret = new RunSecret { Id = row.secretId, Race = race, NameKey = row.nameKey, DescKey = row.descKey };
+                _secrets.Add(secret);
+                _secretById[secret.Id] = secret;
+            }
+        }
+
+        private void LoadConditions(RunSecret_ConditionRow[] rows, RunSecret_Condition_CardRow[] cardRows, List<string> errors)
+        {
+            Dictionary<string, string> cards = new Dictionary<string, string>();
+            foreach (RunSecret_Condition_CardRow row in Rows(cardRows))
+            {
+                string key = row.secretId + "|" + row.conditionIndex;
+                if (cards.ContainsKey(key))
+                {
+                    errors.Add($"RunSecret_Condition_Card.json ({row.secretId}, {row.conditionIndex}) 중복");
+                    continue;
+                }
+                cards[key] = row.cardId;
+            }
+            List<RunSecret_ConditionRow> sorted = new List<RunSecret_ConditionRow>(Rows(rows));
+            sorted.Sort((a, b) => a.conditionIndex.CompareTo(b.conditionIndex));
+            foreach (RunSecret_ConditionRow row in sorted)
+            {
+                RunSecret secret = GetSecret(row.secretId);
+                if (secret == null || FormationDatabase.TryParseEnum(row.kind, out ERunSecretCondition kind) == false || row.conditionIndex != secret.Conditions.Count)
+                {
+                    errors.Add($"RunSecret_Condition.json ({row.secretId}, {row.conditionIndex}) 가 알 수 없는 값이거나 0부터 연속이 아님");
+                    continue;
+                }
+                if (row.value < 1)
+                {
+                    errors.Add($"RunSecret_Condition.json ({row.secretId}, {row.conditionIndex}) value 는 1 이상이어야 함");
+                }
+                string key = row.secretId + "|" + row.conditionIndex;
+                cards.TryGetValue(key, out string cardId);
+                cards.Remove(key);
+                if (kind == ERunSecretCondition.CardPickAtLeast)
+                {
+                    RunCard card = GetCard(cardId);
+                    if (card == null || (card.Target != ERunTarget.EachSpecies && card.Races.Contains(secret.Race) == false))
+                    {
+                        errors.Add($"RunSecret_Condition_Card.json ({row.secretId}, {row.conditionIndex}) 카드 '{cardId}' 가 없거나 {secret.Race} 를 대상으로 할 수 없음");
+                    }
+                }
+                secret.Conditions.Add(new RunSecretCondition { Kind = kind, Value = row.value, CardId = cardId });
+            }
+            foreach (string orphan in cards.Keys)
+            {
+                errors.Add($"RunSecret_Condition_Card.json {orphan} 에 대응하는 조건 줄이 없음");
+            }
+        }
+
+        private void LoadRewards(RunSecret_RewardRow[] rows, FormationDatabase formation, GrowthDatabase growth, List<string> errors)
+        {
+            List<RunSecret_RewardRow> sorted = new List<RunSecret_RewardRow>(Rows(rows));
+            sorted.Sort((a, b) => a.rewardIndex.CompareTo(b.rewardIndex));
+            foreach (RunSecret_RewardRow row in sorted)
+            {
+                RunSecret secret = GetSecret(row.secretId);
+                if (secret == null || FormationDatabase.TryParseEnum(row.op, out ERunOp op) == false || row.rewardIndex != secret.Rewards.Count)
+                {
+                    errors.Add($"RunSecret_Reward.json ({row.secretId}, {row.rewardIndex}) 가 알 수 없는 값이거나 0부터 연속이 아님");
+                    continue;
+                }
+                if (op == ERunOp.Coin || IsValidValue(op, row.value) == false || (op == ERunOp.TraitTier && row.value > TraitMaxTier))
+                {
+                    errors.Add($"RunSecret_Reward.json ({row.secretId}, {row.rewardIndex}) {op} {row.value} 는 쓸 수 없음");
+                }
+                IReadOnlyList<EMonster> members = formation.MonstersOf(secret.Race);
+                if (op == ERunOp.TraitTier && growth != null && (members.Count == 0 || growth.TraitOf(members[0]) == null))
+                {
+                    errors.Add($"RunSecret_Reward.json {row.secretId} 대상 {secret.Race} 에 MonsterTrait 행이 없음");
+                }
+                secret.Rewards.Add(new RunOp { Op = op, Value = row.value });
+            }
+            foreach (RunSecret secret in _secrets)
+            {
+                if (secret.Conditions.Count == 0 || secret.Rewards.Count == 0)
+                {
+                    errors.Add($"RunSecret {secret.Id} 는 조건과 보상이 각각 1행 이상이어야 함");
+                }
+            }
+        }
+    }
+}

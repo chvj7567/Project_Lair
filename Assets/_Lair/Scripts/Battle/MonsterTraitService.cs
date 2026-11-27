@@ -73,6 +73,30 @@ namespace Lair.Battle
 
         private float Param(EMonster species, string key) => _growth.TraitParam(species, TierOf(species), key);
 
+        //# 전투 중 단계 변경(런 숨은 능력). 그 종족의 기존 훅(구독 없는 원한 대상 훅 포함)을 버려 다음 구성에서 새로 만든다 — 호출부는 직후 필드 몬스터를 재구성한다.
+        public void SetTier(EMonster species, int tier)
+        {
+            int before = TierOf(species);
+            _tiers[species] = tier;
+            if (species == EMonster.Wisp && before <= 0 && tier > 0 && _heroAttacker != null)
+            {
+                _heroAttacker.OnDamageDealt += HandleHeroDamageDealt;
+            }
+            List<GameObject> stale = new List<GameObject>();
+            foreach (KeyValuePair<GameObject, Hook> pair in _hooks)
+            {
+                if (pair.Value.Species == species)
+                {
+                    Unsubscribe(pair.Value);
+                    stale.Add(pair.Key);
+                }
+            }
+            foreach (GameObject key in stale)
+            {
+                _hooks.Remove(key);
+            }
+        }
+
         //# 스폰·소급마다 호출 — 인스턴스당 구독은 1회(풀 재사용 인스턴스는 그대로 재사용). spawned = 새로 나온 몬스터(잔상 회피 충전).
         public void OnMonsterConfigured(GameObject monster, EMonster species, bool spawned)
         {
@@ -275,20 +299,25 @@ namespace Lair.Battle
             }
             foreach (Hook hook in _hooks.Values)
             {
-                if (hook.Health != null && hook.Died != null)
-                {
-                    hook.Health.OnDied -= hook.Died;
-                }
-                if (hook.Health != null && hook.Dodged != null)
-                {
-                    hook.Health.OnDodged -= hook.Dodged;
-                }
-                if (hook.Attacker != null && hook.Hit != null)
-                {
-                    hook.Attacker.OnHit -= hook.Hit;
-                }
+                Unsubscribe(hook);
             }
             _hooks.Clear();
+        }
+
+        private static void Unsubscribe(Hook hook)
+        {
+            if (hook.Health != null && hook.Died != null)
+            {
+                hook.Health.OnDied -= hook.Died;
+            }
+            if (hook.Health != null && hook.Dodged != null)
+            {
+                hook.Health.OnDodged -= hook.Dodged;
+            }
+            if (hook.Attacker != null && hook.Hit != null)
+            {
+                hook.Attacker.OnHit -= hook.Hit;
+            }
         }
     }
 }

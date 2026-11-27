@@ -31,10 +31,16 @@ namespace Lair.Battle
             _host = host;
         }
 
+        //# 재생 중이거나 대기 문구가 남아 있는가 — 런 카드 흐름이 배너 종료를 기다린다.
+        public bool IsBusy => _running || _pending.Count > 0;
+
         //# 스킬명 누적. idle 이고 host 있으면 코루틴 구동.
-        public void Enqueue(string skillName)
+        public void Enqueue(string skillName) => EnqueueMessage(Format(skillName));
+
+        //# 완성 문구를 그대로 재생한다(런 숨은 능력 알림). 스킬 컷인과 한 큐를 공유한다.
+        public void EnqueueMessage(string message)
         {
-            _pending.Enqueue(skillName);
+            _pending.Enqueue(message);
             if (_running == false && _host != null)
                 _host.StartCoroutine(RunQueueCo());
         }
@@ -60,10 +66,10 @@ namespace Lair.Battle
             CHMSound.Instance?.Play(EAudio.AcquireSkill);
             while (_pending.Count > 0)
             {
-                string name = _pending.Dequeue();
+                string message = _pending.Dequeue();
                 _shake?.Shake(ShakeDuration, ShakeMagnitude);
                 if (_banner != null)
-                    yield return _banner.PlayCo(Format(name));
+                    yield return _banner.PlayCo(message);
             }
             _pause?.Resume();
             _running = false;

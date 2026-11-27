@@ -24,6 +24,8 @@ namespace Lair.UI
         public IReadOnlyList<int> SpawnerDisplayOrder;
         //# 오른쪽 열(시너지·빌드)이 화면 오른쪽에서 차지하는 비율 통지 — 값이 바뀔 때만. null 이면 측정하지 않는다(Run).
         public System.Action<float> OnRightColumnChanged;
+        //# 런 — 액티브 카드·4축 시너지가 없어 카운트다운·빌드·시너지 패널을 숨긴다. 거짓(기본)이면 현행.
+        public bool IsRun;
     }
 
     //# CHMUI 로 띄워지는 HUD. UIArg 통해 ViewModel 주입받아 구독.
@@ -75,6 +77,9 @@ namespace Lair.UI
         private Vector2 _baseOffsetMax;
         private bool _hidBuild;
         private bool _hidSynergy;
+        private bool _runHidCountdown;
+        private bool _runHidBuild;
+        private bool _runHidSynergy;
         private readonly HudInsetFitter _insetFitter = new HudInsetFitter();
 
         private System.Action<float> _onRightColumnChanged;
@@ -218,6 +223,10 @@ namespace Lair.UI
                 _synergyPanel.Bind(vm, ba.HudLayout);
                 closeDisposable.Add(() => _synergyPanel.Unbind());
             }
+
+            _runHidCountdown = SetHidden(_activeCountdown != null ? _activeCountdown.gameObject : null, ba.IsRun, _runHidCountdown);
+            _runHidBuild = SetHidden(_buildPanel != null ? _buildPanel.gameObject : null, ba.IsRun, _runHidBuild);
+            _runHidSynergy = SetHidden(_synergyPanel != null ? _synergyPanel.gameObject : null, ba.IsRun, _runHidSynergy);
 
             //# 스포너 상태 패널 바인딩 (Close 시 자동 해제)
             if (_spawnerStatusPanel != null)

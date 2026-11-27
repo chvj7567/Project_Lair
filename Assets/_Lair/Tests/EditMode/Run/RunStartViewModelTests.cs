@@ -23,7 +23,7 @@ namespace Lair.Tests.EditMode
         [OneTimeSetUp]
         public void 출하_데이터를_한_번_로드한다()
         {
-            _db = RunTestKit.ShippedDb();
+            _db = RunTestKit.SixRaceDb();
             _formation = FormationTestKit.ShippedDb();
             _chapters = WorldMapTestSupport.FullDb();
             _heroSkills = WorldMapTestSupport.ShippedHeroSkills();

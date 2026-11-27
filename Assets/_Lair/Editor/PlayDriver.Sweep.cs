@@ -27,10 +27,11 @@ namespace Lair.EditorTools
             "TowerPopup:ChallengeButton",       //# 탑 도전 시작 — 전투 진입 + 탑 기록 오염
             "VillageHud:SortieButton",          //# 출격 — 3단계에서 의도적으로 수행
             "FormationPopup:SortieButton",      //# 편성 출격 — 3단계에서 의도적으로 수행
+            "RunStartPopup:StartButton",        //# 런 시작 — 전투 진입(출격은 3단계에서만)
         };
 
         private static readonly string[] HudTypes = { "VillageHud", "BattleHud", "ToastView", "SkillUnlockBanner" };
-        private static readonly string[] PriorityPopups = { "CardSelectionPopup", "ResultPopup" };
+        private static readonly string[] PriorityPopups = { "CardSelectionPopup", "RunCardSelectionPopup", "ResultPopup" };
         private static readonly string[] CloseNames = { "CloseButton", "Dim", "CancelButton" };
 
         private const string SceneLoading = "Loading";
@@ -318,7 +319,8 @@ namespace Lair.EditorTools
                 if (FindUI("ResultPopup") != null)
                     yield break;
 
-                GameObject card = FindUI("CardSelectionPopup");
+                //# 런 팝업은 PickButton 만 누른다 — 룰렛 대상·돌리기·다시 뽑기는 건드리지 않는다.
+                GameObject card = FindUI("CardSelectionPopup") ?? FindUI("RunCardSelectionPopup");
                 if (card != null)
                 {
                     yield return PickCard(card);

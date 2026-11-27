@@ -129,6 +129,7 @@ namespace Lair.Tests.UI
             "HeroSelectCell", "LordRewardCell", "QuestCell", "RankingCell", "RecordsStageCell", "RelicCell", "ShopItemCell",
             "WorldMapChapterTab", "WorldMapNode", "FormationSpeciesRow", "FormationNestTile", "TowerFloorCell", "CodexMonsterCell",
             "FormationFilterButton", "RunCardPanel", "RunCardSlotView", "RunRaceCard", "RunNestTile", "RunHeroSkillCell",
+            "RunCardSelectionPopup",
         };
 
         private Scene _village;
@@ -592,7 +593,7 @@ namespace Lair.Tests.UI
         public void T6_인벤토리_순회_UI_프리팹이_분류_목록과_정확히_일치한다()
         {
             HashSet<string> expected = new HashSet<string>(Inventory);
-            Assert.AreEqual(51, expected.Count, "분류 목록은 51개(EUI 24 + 보조 3 + 셀 24, RunCardPanel 은 팝업이 아닌 전투 우측 패널)");
+            Assert.AreEqual(52, expected.Count, "분류 목록은 52개(EUI 25 + 보조 3 + 셀 24, RunCardPanel 은 팝업이 아닌 전투 우측 패널)");
 
             HashSet<string> actual = new HashSet<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { UiDir }))

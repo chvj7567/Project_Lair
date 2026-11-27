@@ -10,6 +10,16 @@ namespace Lair.Data
     {
         public int pickCount;          //# 고를 종족 수(3)
         public int startStageLinear;   //# 런 첫 전투의 선형 스테이지 번호(1 = 1-1)
+        public float battleSeconds;        //# 전투 제한 시간
+        public float[] cardHpThresholds;   //# 전투 중 카드 제시 영웅 HP 비율(내림차순)
+        public int offerCount;             //# 한 번에 제시하는 카드 수
+        public int evolvePityOffer;        //# 이 번째 제시까지 변신이 없었으면 첫 칸을 변신으로 고정
+        public int[] growthCardCounts;     //# 성장 등급 2~5 에 필요한 보유 카드 수
+        public float heroHpBase;           //# 영웅 HP 배율 = base + step x (n-1)
+        public float heroHpStep;
+        public float heroPowerBase;
+        public float heroPowerStep;
+        public float bossHpMul;            //# 챕터 5번째 스테이지 HP 추가 배율
     }
 
     //# RunConfig_Nest.json — RunConfig 의 관계: 고른 순서(pickIndex) -> 둥지 번호(slot). 복합키 pickIndex+slot. 종족당 둥지 수는 pickIndex 별 행 수로 파생.
@@ -103,5 +113,6 @@ namespace Lair.Data
         public SoulSlot_SpinRow[] Spins;
         public Card_GradeScaleRow[] Scales;
         public Card_SpeciesAllRow[] SpeciesAll;
+        public RunCardDataSet Cards;
     }
 }

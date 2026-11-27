@@ -557,11 +557,18 @@ namespace Lair.Battle
                 Debug.LogError("[ChapterDatabaseLoader] 런 JSON 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 런 시작 비활성");
                 return;
             }
+            RunCardDataSet cardSet = await LoadRunCardDataAsync();
+            if (cardSet == null)
+            {
+                Debug.LogError("[ChapterDatabaseLoader] 런 카드 JSON 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 런 시작 비활성");
+                return;
+            }
             try
             {
                 RunDatabase.Current = RunDatabase.Build(
                     new RunDataSet
                     {
+                        Cards = cardSet,
                         Config = JsonUtility.FromJson<RunConfigRow>(configJson),
                         Nests = JsonArrayUtility.FromJsonArray<RunConfig_NestRow>(nestJson),
                         Hints = hintJson != null ? JsonArrayUtility.FromJsonArray<HeroArchetype_RunHintRow>(hintJson) : null,
@@ -573,13 +580,55 @@ namespace Lair.Battle
                         Scales = JsonArrayUtility.FromJsonArray<Card_GradeScaleRow>(scaleJson),
                         SpeciesAll = JsonArrayUtility.FromJsonArray<Card_SpeciesAllRow>(allJson),
                     },
-                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists, ChapterDatabase.Current, HeroSkillDatabase.Current);
+                    FormationDatabase.Current, CardDatabase.Current, NameKeyExists, ChapterDatabase.Current, HeroSkillDatabase.Current, GrowthDatabase.Current);
             }
             catch (System.Exception e)
             {
                 //# 검증 오류뿐 아니라 JSON 파싱 등 일반 예외도 폴백 — 챕터 로드는 성공 유지.
                 Debug.LogError($"[ChapterDatabaseLoader] {e.Message} — 런 시작 비활성");
                 RunDatabase.Current = null;
+            }
+        }
+
+        //# 런 카드·숨은 능력 JSON 13종 (run-roguelike-build §9.2) — 하나라도 없거나 파싱 실패면 null.
+        private static async Task<RunCardDataSet> LoadRunCardDataAsync()
+        {
+            EData[] keys =
+            {
+                EData.RunCardCategory, EData.RunCard, EData.RunCard_Species, EData.RunCard_Limit, EData.RunCard_Op, EData.RunCard_Op_Race,
+                EData.RunCard_ShotFx, EData.RunCard_IconRace, EData.RunCard_IconSymbol, EData.RunSecret, EData.RunSecret_Condition,
+                EData.RunSecret_Condition_Card, EData.RunSecret_Reward,
+            };
+            string[] json = new string[keys.Length];
+            for (int i = 0; i < keys.Length; ++i)
+            {
+                json[i] = await LoadTextAsync(keys[i]);
+                if (json[i] == null)
+                    return null;
+            }
+            try
+            {
+                return new RunCardDataSet
+                {
+                    Categories = JsonArrayUtility.FromJsonArray<RunCardCategoryRow>(json[0]),
+                    Cards = JsonArrayUtility.FromJsonArray<RunCardRow>(json[1]),
+                    Species = JsonArrayUtility.FromJsonArray<RunCard_SpeciesRow>(json[2]),
+                    Limits = JsonArrayUtility.FromJsonArray<RunCard_LimitRow>(json[3]),
+                    Ops = JsonArrayUtility.FromJsonArray<RunCard_OpRow>(json[4]),
+                    OpRaces = JsonArrayUtility.FromJsonArray<RunCard_Op_RaceRow>(json[5]),
+                    ShotFx = JsonArrayUtility.FromJsonArray<RunCard_ShotFxRow>(json[6]),
+                    IconRaces = JsonArrayUtility.FromJsonArray<RunCard_IconRaceRow>(json[7]),
+                    IconSymbols = JsonArrayUtility.FromJsonArray<RunCard_IconSymbolRow>(json[8]),
+                    Secrets = JsonArrayUtility.FromJsonArray<RunSecretRow>(json[9]),
+                    Conditions = JsonArrayUtility.FromJsonArray<RunSecret_ConditionRow>(json[10]),
+                    ConditionCards = JsonArrayUtility.FromJsonArray<RunSecret_Condition_CardRow>(json[11]),
+                    Rewards = JsonArrayUtility.FromJsonArray<RunSecret_RewardRow>(json[12]),
+                };
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[ChapterDatabaseLoader] 런 카드 JSON 파싱 실패: {e.Message}");
+                return null;
             }
         }
 

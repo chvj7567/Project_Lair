@@ -11,7 +11,9 @@ namespace Lair.Tests.EditMode
     public class RunDatabaseTests
     {
         private const string GroupDir = "Assets/AddressableAssetsData/AssetGroups";
-        private static readonly string[] JsonNames = { "RunConfig", "Race_Run", "SoulGrade", "SoulSlot", "SoulSlot_Spin", "Card_GradeScale", "Card_SpeciesAll", "RunConfig_Nest", "HeroArchetype_RunHint", "HeroSkill_Desc" };
+        private static readonly string[] JsonNames = { "RunConfig", "Race_Run", "SoulGrade", "SoulSlot", "SoulSlot_Spin", "Card_GradeScale", "Card_SpeciesAll", "RunConfig_Nest", "HeroArchetype_RunHint", "HeroSkill_Desc",
+            "RunCardCategory", "RunCard", "RunCard_Species", "RunCard_Limit", "RunCard_Op", "RunCard_Op_Race", "RunCard_ShotFx", "RunCard_IconRace",
+            "RunCard_IconSymbol", "RunSecret", "RunSecret_Condition", "RunSecret_Condition_Card", "RunSecret_Reward" };
 
         private static void AssertBuildFails(RunTestData data, params string[] expectedFragments)
         {
@@ -35,7 +37,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(1, data.Hints.Count);
             Assert.AreEqual(3, data.SkillDescs.Count);
             Assert.AreEqual(1, db.Config.startStageLinear);
-            Assert.AreEqual(6, data.Races.Count);
+            Assert.AreEqual(3, data.Races.Count);
             Assert.AreEqual(7, data.Grades.Count);
             Assert.AreEqual(2, data.Spins.Count);
             Assert.AreEqual(11, data.Scales.Count);
@@ -54,14 +56,14 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 후보_종족은_order_오름차순이고_출하값은_ERace_정의_순이다()
+        public void 후보_종족은_order_오름차순이고_출하값은_시험판_3종이다()
         {
             RunDatabase db = RunTestKit.ShippedDb();
 
-            CollectionAssert.AreEqual(RunTestKit.Order, db.Races.ToArray());
-            Assert.IsTrue(db.IsRunRace(ERace.Phantas));
-            Assert.IsFalse(db.IsRunRace((ERace)6));
-            Assert.AreEqual(1, db.OrderOf(ERace.Ignis));
+            CollectionAssert.AreEqual(new[] { ERace.Lemur, ERace.Nox, ERace.Hexia }, db.Races.ToArray());
+            Assert.IsTrue(db.IsRunRace(ERace.Hexia));
+            Assert.IsFalse(db.IsRunRace(ERace.Phantas));
+            Assert.AreEqual(2, db.OrderOf(ERace.Lemur));
             Assert.AreEqual(int.MaxValue, db.OrderOf((ERace)6));
         }
 
@@ -76,7 +78,7 @@ namespace Lair.Tests.EditMode
 
             RunDatabase db = data.Build();
 
-            CollectionAssert.AreEqual(RunTestKit.Order.Reverse().ToArray(), db.Races.ToArray());
+            CollectionAssert.AreEqual(new[] { ERace.Hexia, ERace.Nox, ERace.Lemur }, db.Races.ToArray());
         }
 
         [Test]
@@ -309,7 +311,7 @@ namespace Lair.Tests.EditMode
         public void 위반_Race_Run_행_수가_pickCount보다_적으면_실패한다()
         {
             RunTestData data = RunTestData.Shipped();
-            data.Races.RemoveRange(2, 4);
+            data.Races.RemoveAt(2);
 
             AssertBuildFails(data, "pickCount");
         }
@@ -319,10 +321,10 @@ namespace Lair.Tests.EditMode
         {
             RunTestData data = RunTestData.Shipped();
             data.Races.Add(new Race_RunRow { race = "Bogus", order = 20 });
-            data.Races.Add(new Race_RunRow { race = "Ignis", order = 21 });
+            data.Races.Add(new Race_RunRow { race = "Lemur", order = 21 });
             data.Races.Add(new Race_RunRow { race = "Phantas2", order = 6 });
 
-            AssertBuildFails(data, "'Bogus'", "race Ignis 중복", "'Phantas2'");
+            AssertBuildFails(data, "'Bogus'", "race Lemur 중복", "'Phantas2'");
         }
 
         [Test]
@@ -331,7 +333,7 @@ namespace Lair.Tests.EditMode
             RunTestData data = RunTestData.Shipped();
             data.Races[1].order = data.Races[0].order;
 
-            AssertBuildFails(data, "order 1 중복");
+            AssertBuildFails(data, "order 2 중복");
         }
 
         [Test]

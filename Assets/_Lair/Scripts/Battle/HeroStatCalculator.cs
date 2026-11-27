@@ -1,4 +1,5 @@
 using Lair.Data;
+using Lair.RunMode;
 
 namespace Lair.Battle
 {
@@ -40,6 +41,19 @@ namespace Lair.Battle
         {
             decimal hp = (decimal)anchorHp * (decimal)archetype.hpScale * (decimal)tower.hpMultiplier * floor.FloorHp / (decimal)floor.RuleFactor;
             decimal power = (decimal)anchorPower * (decimal)archetype.powerScale * (decimal)tower.powerMultiplier * floor.FloorPower;
+            return new HeroStats(
+                StageProgress.RoundHeroStat(hp),
+                StageProgress.RoundHeroStat(power),
+                archetype.range,
+                archetype.cooldown,
+                archetype.moveSpeed);
+        }
+
+        //# 런 스탯 (run-roguelike-build §6.2) — 앵커 x 직업 x 스테이지 번호 공식. Stage.json 배수는 쓰지 않고 곱 전체를 1회만 반올림.
+        public static HeroStats ComputeRun(int anchorHp, int anchorPower, HeroArchetypeRow archetype, RunConfigRow config, int stageLinear, bool isBoss)
+        {
+            decimal hp = (decimal)anchorHp * (decimal)archetype.hpScale * RunDifficulty.HeroHpMul(config, stageLinear, isBoss);
+            decimal power = (decimal)anchorPower * (decimal)archetype.powerScale * RunDifficulty.HeroPowerMul(config, stageLinear);
             return new HeroStats(
                 StageProgress.RoundHeroStat(hp),
                 StageProgress.RoundHeroStat(power),

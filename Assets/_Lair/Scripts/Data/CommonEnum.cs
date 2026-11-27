@@ -138,6 +138,7 @@
         DailyPopup,            //# 데일리(일일 도전) — 마을 HUD 데일리 타일이 여는 팝업 (daily-challenge §9.2). 값명 = 프리팹 파일명.
         RunStartPopup,         //# 런 시작 종족 편성 — 마을 HUD "런 시작" 버튼이 여는 팝업 (run-start-formation-soul-slot §3). 값명 = 프리팹 파일명.
         RunCardPanel,          //# Run 전투 오른쪽 카드 선택 패널 + 영혼 슬롯 (§6). 값명 = 프리팹 파일명.
+        RunCardSelectionPopup, //# 런 카드 선택 모달 — CardSelectionPopup 의 Prefab Variant (run-roguelike-build §6.6).
     }
 
     //# 몬스터 강화 전신 시트 세트(monster-tier-sheets §7.2) — 값명 = MonsterTierSheetSet SO 파일명 = Addressables 주소. <기준몬스터>T<티어>.
@@ -257,6 +258,20 @@
         RunConfig_Nest,
         HeroArchetype_RunHint,
         HeroSkill_Desc,
+        //# 카드로 키우는 런 JSON (run-roguelike-build §9) — append-only.
+        RunCardCategory,
+        RunCard,
+        RunCard_Species,
+        RunCard_Limit,
+        RunCard_Op,
+        RunCard_Op_Race,
+        RunCard_ShotFx,
+        RunCard_IconRace,
+        RunCard_IconSymbol,
+        RunSecret,
+        RunSecret_Condition,
+        RunSecret_Condition_Card,
+        RunSecret_Reward,
     }
 
     //# 재화 (monster-growth-currencies §1) — 값명 = Currency.currencyId = 아이콘 파일명. Soul=0 이라 기존 ShopItemDef 직렬화 기본값과 호환. append-only.
@@ -295,6 +310,53 @@
         Tower,
         Daily,
         Run,    //# 런 시작 종족 편성 모드 — 메모리 전용·메타 중립 (run-start-formation-soul-slot §5)
+    }
+
+    //# 런 카드 분류 — RunCard.category 값명 (run-roguelike-build §4.1).
+    public enum ERunCardCategory
+    {
+        Boost,
+        Evolve,
+        Combo,
+        Filler,
+    }
+
+    //# 런 카드 대상 방식 — RunCard.targetKind 값명 (§9.2).
+    public enum ERunTarget
+    {
+        EachSpecies,   //# 출전 몬스터마다 한 장
+        Species,       //# RunCard_Species 의 몬스터(전부 출전해야 후보)
+        Team,          //# 출전 전원
+    }
+
+    //# 런 카드·숨은 능력의 효과 한 줄 종류 — RunCard_Op.op 값명.
+    public enum ERunOp
+    {
+        HpMul,
+        PowerMul,
+        CooldownMul,
+        RangeMul,
+        MoveSpeedMul,
+        DamageTakenMul,
+        PeriodMul,
+        OutputAdd,
+        SizeMul,
+        TraitTier,     //# 숨은 능력 보상 전용
+        Coin,
+    }
+
+    //# 대상 몬스터가 없는 런 카드의 기호 아이콘 — RunCard_IconSymbol.symbol 값명.
+    public enum ERunCardSymbol
+    {
+        Shield,
+        Swords,
+        Coin,
+    }
+
+    //# 숨은 능력 조건 종류 — RunSecret_Condition.kind 값명. 새 종류는 append + RunSecretRules 분기.
+    public enum ERunSecretCondition
+    {
+        CardPickAtLeast,
     }
 
     //# 카드 등급 배율 적용 방식 — Card_GradeScale.mode 값명 (run-start-formation-soul-slot §7.2). Delta: 1 + (v-1) x mul / Linear: v x mul.

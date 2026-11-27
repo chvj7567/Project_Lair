@@ -2,6 +2,7 @@ using System;
 using ChvjUnityInfra;
 using Lair.Card;
 using Lair.Data;
+using Lair.RunMode;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -71,11 +72,18 @@ namespace Lair.UI
         private float? _restGlowAlpha;
         private float? _restBrightAlpha;
         private float? _restDimAlpha;
+        //# 런 줄 — 재바인딩 때 이전 클릭 리스너를 해제한다.
+        private readonly CompositeDisposable _runClick = new CompositeDisposable();
+        private bool _inputLocked;
 
         private void Awake() => CaptureRest();
 
         private void OnEnable()
         {
+            if (_inputLocked)
+            {
+                SetInteractable(true);
+            }
             CaptureRest();
             ResetVisual();
             if (_pointerRelay != null)
@@ -377,27 +385,79 @@ namespace Lair.UI
             UpdateBadge(pickCount);
         }
 
-        private void UpdateBadge(int pickCount)
+        //# 선택 버튼 입력 잠금(룰렛 회전 중 등).
+        public void SetInteractable(bool interactable)
+        {
+            _inputLocked = interactable == false;
+            if (_pickButton != null)
+            {
+                _pickButton.Interactable = interactable;
+            }
+        }
+
+        //# 런 카드 한 줄 (run-roguelike-build §6.6) — 대표 아이콘 1개를 축 아이콘 자리에, 분류는 색과 짧은 라벨만. 같은 줄에 다시 바인딩할 수 있다.
+        public void BindRun(RunCardViewData data, Sprite icon, Action onClick)
+        {
+            _runClick.Clear();
+            ResetVisual();
+            //# 선택 버튼 모양은 패시브 그대로, 색·라벨만 분류 값으로 덮는다.
+            SetKind(true);
+            Color color = ColorUtility.TryParseHtmlString(data.CategoryColorHex, out Color parsed) ? parsed : Color.white;
+            TintRgb(_kindTintImages, color);
+            if (_kindRing != null)
+            {
+                _kindRing.color = color;
+            }
+            if (_kindLabel != null)
+            {
+                _kindLabel.SetText(data.CategoryText);
+                _kindLabel.SetColor(color);
+            }
+            _nameText.SetText(data.NameText);
+            _descText.SetText(data.DescriptionText);
+            _border.color = color;
+
+            _hasAxis = false;
+            if (_axisIconRoot != null)
+            {
+                _axisIconRoot.SetActive(icon != null);
+            }
+            SetActiveAll(_axisTintImages, icon != null);
+            SetActiveAll(_axisGems, false);
+            TintRgb(_axisTintImages, color);
+            if (_axisIconImage != null)
+            {
+                _axisIconImage.sprite = icon;
+            }
+            if (_axisIconBorder != null)
+            {
+                _axisIconBorder.color = color;
+            }
+
+            bool badge = data.Category == ERunCardCategory.Boost && data.Stack > 0 && data.MaxStack > 0;
+            SetBadge(badge ? data.Stack + "/" + data.MaxStack : null);
+            _pickButton.OnClick(onClick, _runClick);
+        }
+
+        private void SetBadge(string text)
         {
             if (_countBadge == null)
                 return;
 
-            if (pickCount <= 0)
-            {
-                _countBadge.gameObject.SetActive(false);
-                if (_countBadgeBg != null)
-                {
-                    _countBadgeBg.SetActive(false);
-                }
-                return;
-            }
-
-            _countBadge.gameObject.SetActive(true);
+            _countBadge.gameObject.SetActive(text != null);
             if (_countBadgeBg != null)
             {
-                _countBadgeBg.SetActive(true);
+                _countBadgeBg.SetActive(text != null);
             }
-            _countBadge.SetText(pickCount + "/" + Lair.Card.CardPickCounter.Cap);
+            if (text != null)
+            {
+                _countBadge.SetText(text);
+            }
+        }
+
+        private void UpdateBadge(int pickCount)
+        {
+            SetBadge(pickCount > 0 ? pickCount + "/" + Lair.Card.CardPickCounter.Cap : null);
         }
     }
 }

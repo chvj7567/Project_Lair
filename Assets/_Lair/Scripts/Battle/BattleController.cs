@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 namespace Lair.Battle
 {
     //# 전투 씬 라이프사이클·스폰·VM 갱신·종료 처리.
-    public class BattleController : MonoBehaviour, ISpawnerHost
+    public class BattleController : MonoBehaviour, ISpawnerHost, IRunBattleEffects
     {
         //# Entry/march 시스템 단일 진실. 씬에 BattleZone GameObject 1개 배치 후 인스펙터 할당.
         //# 미할당 시 _heroSpawn fallback 동작 (안전 경로).
@@ -87,16 +87,15 @@ namespace Lair.Battle
         private BattleSpec _spec;
         //# 이번 판 EffectiveFormation (dungeon-formation §6.3) — 시작 시 1회 계산. null 이면 편성 기능 비활성(씬 인스펙터 배치 그대로).
         private EMonster?[] _formation;
-        //# Run 모드(run-start-formation-soul-slot) — 메모리 런 세션과 출전 종족(시작 시 6둥지에서 1회 스냅샷). 메타 보너스·유물·정산·기록은 쓰지 않는다. 비-Run 이면 전부 null/false.
+        //# Run 모드(run-roguelike-build) — 메모리 런 세션. 메타 보너스·유물·정산·기록은 쓰지 않는다. 비-Run 이면 전부 null/false/빈 값.
         private bool _isRun;
         private IRunSession _run;
-        private List<EMonster> _runSpecies;
-        private UIBase _runPanel;
-        private BattleHud _battleHud;
-        private RunCardPanel _runPanelView;
-        private int _runPickCount;
-        private string _runLastPickText = string.Empty;
-        private System.Threading.Tasks.TaskCompletionSource<bool> _runPickTcs;
+        private RunCardApplier _runApplier;
+        private int _runOfferIndex;   //# 이번 스테이지에서 연 카드 제시 순번(시드 입력)
+        //# 런 카드가 바꾼 기준 몬스터별 표시 크기 배율·발사 연출.
+        private readonly Dictionary<EMonster, float> _runSizeMul = new Dictionary<EMonster, float>();
+        private readonly Dictionary<EMonster, EVisual> _runShotFx = new Dictionary<EMonster, EVisual>();
+        private readonly HashSet<EMonster> _runShotFxMissingLogged = new HashSet<EMonster>();
         //# 유물(relics §6.1) — 전투 시작에 장착 유물을 1회 집계한 스냅샷. 판 도중 장착은 변하지 않는다. 유물 DB 미로드면 빈 스냅샷.
         private RelicBattleBonus _relicBonus = RelicBattleBonus.None;
         //# 유물 전투 효과(오라·개전 버프·잃은 HP 강화)는 BattleClock 시작(영웅 입장 완료) 시점에 1회만 개시한다.
@@ -230,17 +229,9 @@ namespace Lair.Battle
             _isRun = _spec.IsRun;
             if (_isRun)
             {
-                //# 런 편성 — 세션의 둥지 배정(풋내기·티어 0). 출전 종족은 이 시점에 고정해 카드 후보 판정이 라이브 스포너 상태에 흔들리지 않게 한다.
+                //# 런 편성 — 세션의 둥지 배정(전투 시작은 풋내기·티어 0).
                 _run = RunSession.Current;
                 _formation = RunNestLayout.ToFormation(_run.NestRace, FormationDatabase.Current);
-                _runSpecies = new List<EMonster>();
-                foreach (EMonster? deployed in _formation)
-                {
-                    if (deployed.HasValue)
-                    {
-                        _runSpecies.Add(deployed.Value);
-                    }
-                }
             }
             else
             {
@@ -258,9 +249,11 @@ namespace Lair.Battle
             //# 2. MVVM
             _model = new BattleStateModel();
             //# Slice C — BalanceConfig 의 런 길이 적용
-            _model.TotalSeconds = _balance.RunDuration;
+            //# 런은 제한 시간·카드 시점이 RunConfig 이고 액티브 트리거가 없다.
+            _model.TotalSeconds = _isRun ? RunDatabase.Current.Config.battleSeconds : _balance.RunDuration;
+            float[] passiveThresholds = _isRun ? RunDatabase.Current.Config.cardHpThresholds : _balance.PassiveThresholds;
             _vm = new BattleViewModel(_model);
-            _vm.BindTriggerThresholds(_balance.ActiveThresholds, _balance.PassiveThresholds);
+            _vm.BindTriggerThresholds(_isRun ? System.Array.Empty<float>() : _balance.ActiveThresholds, passiveThresholds);
             _hudLayout = new HudLayoutViewModel(new PlayerPrefsHudLayoutPrefs());
             MetaProfile heroProfile = MetaSession.GetOrLoad();
             _vm.SetHeroTitle(ComposeBattleTitle(heroProfile));
@@ -292,8 +285,16 @@ namespace Lair.Battle
             //# 유물 — 상점 배율 뒤에 같은 표면(_typeModifiers)에 곱연산 누적. 첫 스폰 지연 계산(이동속도 반영)보다 앞서야 한다(relics §6.1).
             ApplyRelicBonuses();
 
+            if (_isRun)
+            {
+                SetupRunServices();
+            }
+
             //# 스포너가 영웅 쪽으로 당겨진 만큼 첫 스폰만 늦춰 몬스터 도착 시각을 보존(scene-2d-conversion §3.5.4) — 메타 배율 반영 뒤 1회.
-            ApplyFirstSpawnDelays();
+            if (_isRun == false)
+            {
+                ApplyFirstSpawnDelays();
+            }
             //# 서두르는 둥지 — 이동 보정으로 정해진 첫 스폰 지연을 앞당긴다(상기 계산 뒤여야 함).
             ApplyRelicSpawnPrelude();
             //# 둥지 숙련 Lv1 — 서두르는 둥지(SpawnPrelude)와 같은 지점·같은 방식(0 하한, 봉인 해제 처리도 동일).
@@ -311,8 +312,9 @@ namespace Lair.Battle
                     ViewModel = _vm, HudLayout = _hudLayout, Spawners = _spawners, CardIcons = _cardIconById,
                     HeroPortrait = _stageVariantConfig != null ? _stageVariantConfig.GetStage(_spec.LinearStage).Portrait : null,
                     SpawnerDisplayOrder = _isRun && RunDatabase.Current != null ? RunNestLayout.DisplayOrder(RunDatabase.Current.NestMap) : null,
-                    //# 런이 아니면 HUD 오른쪽 열만큼 카메라 전장을 왼쪽에 맞춘다. 런은 카드 패널 OnDock 이 담당.
+                    //# 런이 아니면 HUD 오른쪽 열만큼 카메라 전장을 왼쪽에 맞춘다. 런은 전장 전체 폭.
                     OnRightColumnChanged = _isRun ? null : (System.Action<float>)ApplyCameraInset,
+                    IsRun = _isRun,
                 });
             if (this == null)
                 return;
@@ -321,23 +323,9 @@ namespace Lair.Battle
             {
                 CHMUI.Instance.SetRoot(_popupRoot);
             }
-            _battleHud = hudUI as BattleHud;
             if (hudUI == null)
             {
                 Debug.LogError("[BattleController] BattleHud UI 표시 실패(프리팹 로드/캔버스 확보 불가) — HUD 없이 부팅 계속");
-            }
-
-            //# 런 — 전투 시작 직후부터 오른쪽 열(영혼 슬롯·카드 영역)을 상시 연다. 전장·HUD 는 왼쪽에 맞춰진다.
-            if (_isRun)
-            {
-                _runPanel = await CHMUI.Instance.ShowUIAsync(EUI.RunCardPanel, new RunCardPanelArg
-                {
-                    OnDock = ApplyRunViewInset,
-                    IdleProvider = BuildRunIdleInfo,
-                });
-                if (this == null)
-                    return;
-                _runPanelView = _runPanel as RunCardPanel;
             }
 
             //# B1 — 일시정지 / 트리거 / 카드 풀
@@ -354,7 +342,7 @@ namespace Lair.Battle
             SetupSkillUnlockCutscene();
             if (_heroHealth != null)
             {
-                _passiveTriggers = new PassiveTriggerService(_heroHealth, _balance.PassiveThresholds);
+                _passiveTriggers = new PassiveTriggerService(_heroHealth, passiveThresholds);
                 _passiveTriggers.OnTriggered += idx =>
                 {
                     _vm?.MarkPassiveTriggered(idx);
@@ -429,13 +417,16 @@ namespace Lair.Battle
                 StartBattleClock();
             }
 
-            //# B2 — 30초 액티브 트리거 (BattleClock.OnTick 구독)
-            _activeTriggers = new ActiveTriggerService(_clock, _balance.ActiveThresholds);
-            _activeTriggers.OnTriggered += idx =>
+            //# B2 — 30초 액티브 트리거 (BattleClock.OnTick 구독). 런에는 없다.
+            if (_isRun == false)
             {
-                _queue.Enqueue(TriggerQueue.Source.Active, idx);
-                TryProcessNext();
-            };
+                _activeTriggers = new ActiveTriggerService(_clock, _balance.ActiveThresholds);
+                _activeTriggers.OnTriggered += idx =>
+                {
+                    _queue.Enqueue(TriggerQueue.Source.Active, idx);
+                    TryProcessNext();
+                };
+            }
 
             CardPool activePool = await CHMResource.Instance.LoadAsync<CardPool>(EData.CardPool_Active);
             if (this == null)
@@ -447,6 +438,13 @@ namespace Lair.Battle
                 _allCards.AddRange(activeCards);
                 //# 상태 아이콘 — 액티브 풀 스캔(8종 중 7종이 여기).
                 PopulateCardIcons(activeCards);
+            }
+
+            //# 런 — 전투 시작 카드(음수 인덱스). 첫 소환은 이 선택이 끝난 뒤다.
+            if (_isRun)
+            {
+                _queue.Enqueue(TriggerQueue.Source.Passive, RunStartTriggerIndex);
+                TryProcessNext();
             }
         }
 
@@ -965,13 +963,37 @@ namespace Lair.Battle
                 _plagueInstances[character.transform] = health;
             }
 
+            ApplyRunShotFx(character, species);
+
             //# 등급 연출 → 강화 시각(티어·발광·HP바) — 마을·로딩 쇼케이스와 같은 공유 함수(순서: sizeMul 확정 후 HP바 합성).
-            int level = _speciesLevels.TryGetValue(species, out int lv) ? lv : 0;
-            MonsterLookApplier.Apply(character, key, species, level, resetCurrent, _tierSheets, MonsterDisplayScale(species));
+            ApplyMonsterLook(character, key, resetCurrent);
 
             //# 특성 훅 — 스폰(resetCurrent) 이면 잔상 회피도 충전한다. 특성은 기준 몬스터 단위.
             _traits?.OnMonsterConfigured(character, species, resetCurrent);
             return health;
+        }
+
+        private void ApplyMonsterLook(GameObject character, EMonster key, bool configureGrade)
+        {
+            EMonster species = MonsterGrades.BaseOf(key);
+            int level = _speciesLevels.TryGetValue(species, out int lv) ? lv : 0;
+            float runSize = _runSizeMul.TryGetValue(species, out float mul) ? mul : 1f;
+            MonsterLookApplier.Apply(character, key, species, level, configureGrade, _tierSheets, MonsterDisplayScale(species) * runSize);
+        }
+
+        //# 발사 연출 켜짐/꺼짐을 구성마다 절대 대입 — 런에서 켠 풀 인스턴스가 다른 판에 남지 않게 모든 모드에서 부른다.
+        private void ApplyRunShotFx(GameObject character, EMonster species)
+        {
+            bool on = _runShotFx.TryGetValue(species, out EVisual fx);
+            RangedHitFx shot = character.GetComponent<RangedHitFx>();
+            if (shot != null)
+            {
+                shot.Configure(fx, on);
+            }
+            else if (on && _runShotFxMissingLogged.Add(species))
+            {
+                Debug.LogWarning($"[BattleController] {species} 프리팹에 RangedHitFx 없음 - 발사 연출 생략");
+            }
         }
 
         private static float MonsterDisplayScale(EMonster species)
@@ -1204,7 +1226,7 @@ namespace Lair.Battle
             {
                 //# 폴백 — 기존 3초 후 AI 활성화.
                 _ = EnableHeroAIAfterDelay(3f);
-                _spawnersActive = true;   //# zone 미할당 시 즉시 spawner 활성
+                _spawnersActive = _isRun == false;   //# zone 미할당 시 즉시 spawner 활성
             }
             return true;
         }
@@ -1347,8 +1369,8 @@ namespace Lair.Battle
                 }
             }
             //# 전투 시작 직후 스폰 개시 — 영웅 입장 완료를 기다리지 않고 첫 Tick 에 즉시 첫 스폰.
-            //# (clock 시작·영웅 AI 활성화는 HandleHeroReachedCenter 가 별도로 처리.)
-            _spawnersActive = true;
+            //# (clock 시작·영웅 AI 활성화는 HandleHeroReachedCenter 가 별도로 처리.) 런은 1번째 카드 뒤에 가동.
+            _spawnersActive = _isRun == false;
             //# VM 이 초기 스냅샷 폴링 + 이벤트 구독을 시작. Detach 는 OnDestroy 에서.
             _vm?.AttachSpawners(_spawners, this);
         }
@@ -1958,14 +1980,6 @@ namespace Lair.Battle
             _pause?.SetTargetScale(1f);
             //# 스테이지 규칙 전원 비활성 — 부수효과 원복 + FX 풀 반환(E-6). 결과 확정(_vm.EndBattle) 전 동기 실행.
             _ruleRunner?.Shutdown();
-            //# 런 카드 패널은 전투 종료까지 상주 — 닫고(카메라·HUD 인셋 복구) 선택 중이면 효과 미적용으로 푼다(조각은 소비된 채 둔다 — 런이 끝난다).
-            if (_runPanel != null)
-            {
-                _runPickTcs?.TrySetResult(false);
-                _runPanel.Close(reuse: false);
-                _runPanel = null;
-                _runPanelView = null;
-            }
 
             //# Slice C — 한 판 결과 기록 (생존 몬스터 수 집계)
             int aliveMonsters = 0;
@@ -2344,14 +2358,6 @@ namespace Lair.Battle
             return counter.IsCapped(id);
         }
 
-        //# Run 확장 — 3픽 캡 + 출전 종족 후보 판정(run-start-formation-soul-slot §5.3). runSpecies 가 null 이면 비-Run 이라 기존 규칙과 같다.
-        public static bool IsCardExcluded(CardPickCounter counter, ECardId id, IReadOnlyCollection<EMonster> runSpecies)
-        {
-            if (counter.IsCapped(id))
-                return true;
-            return runSpecies != null && RunCardRules.IsCandidate(id, runSpecies, FormationCardSpecies.Current, RunDatabase.Current) == false;
-        }
-
         private bool HasOccupiedNest(EMonster? species)
         {
             if (_spawners == null)
@@ -2482,6 +2488,15 @@ namespace Lair.Battle
                 if (_model.Result != BattleResult.None)
                     break;
 
+                //# 런 — CardData 덱을 쓰지 않는다. 선택·숨은 능력·재개까지 안에서 끝낸다.
+                if (_isRun)
+                {
+                    await ProcessRunSelection(entry);
+                    if (this == null)
+                        return;
+                    continue;
+                }
+
                 //# B2 — Source 에 따라 적절한 덱 선택. 덱 미로드면 해당 트리거 스킵.
                 CardDeck deck = entry.SourceType == TriggerQueue.Source.Passive ? _passiveDeck : _activeDeck;
                 if (deck == null)
@@ -2491,7 +2506,7 @@ namespace Lair.Battle
                 //# 시뮬레이션 전용 — 팝업/일시정지를 건너뛰고 즉시 픽. tcs 무한 대기 회피.
                 if (DebugAutoPicker != null)
                 {
-                    IReadOnlyList<CardData> simChoices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id, _runSpecies));
+                    IReadOnlyList<CardData> simChoices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id));
                     CardData picked = DebugAutoPicker(simChoices, entry.SourceType);
                     if (picked != null)
                     {
@@ -2506,7 +2521,7 @@ namespace Lair.Battle
                 }
 #endif
 
-                IReadOnlyList<CardData> choices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id, _runSpecies));
+                IReadOnlyList<CardData> choices = deck.Draw(3, id => IsCardExcluded(_pickCounter, id));
 #if UNITY_EDITOR
                 //# 디버그 — 지정 카드 강제 등장. 팝업 경로 한정 (시뮬 DebugAutoPicker 경로 비간섭) — 토글 OFF 면 내부 no-op.
                 if (_forcedCardDraw != null)
@@ -2520,15 +2535,6 @@ namespace Lair.Battle
                 _pause.Pause();
                 _vm.SetExitAvailable(false);
                 System.Threading.Tasks.TaskCompletionSource<bool> tcs = new System.Threading.Tasks.TaskCompletionSource<bool>();
-
-                //# 런 — 모달 CardSelectionPopup 대신 오른쪽 RunCardPanel(영혼 슬롯 포함). 재개까지 그 안에서 끝낸다.
-                if (_isRun)
-                {
-                    await ProcessRunSelection(entry, choices, tcs);
-                    if (this == null)
-                        return;
-                    continue;
-                }
 
                 SynergyVisualConfig synergyVisual = await LoadSynergyVisual();
                 CardSelectionArg arg = new CardSelectionArg
@@ -2572,64 +2578,205 @@ namespace Lair.Battle
             _processingQueue = false;
         }
 
-        //# 런 카드 선택 1회 — 슬롯 서비스·VM 을 만들어 RunCardPanel 을 띄우고 획득(또는 전투 종료)까지 기다린 뒤 재개한다. 패널 프리팹이 없으면(null) 그대로 재개 — 트리거만 소모된다.
-        private async Task ProcessRunSelection(TriggerQueue.Entry entry, IReadOnlyList<CardData> choices, System.Threading.Tasks.TaskCompletionSource<bool> tcs)
+        //# 전투 시작 카드의 트리거 인덱스 — HP 눈금이 아니다.
+        private const int RunStartTriggerIndex = -1;
+
+        //# 런 전투 시작 — 효과 적용기와 특성 서비스. 특성은 전 단계 0 으로 만들고 숨은 능력이 단계를 올린다(HasAny 와 무관하게 유지).
+        private void SetupRunServices()
         {
-            bool isPassive = entry.SourceType == TriggerQueue.Source.Passive;
-            List<ECardId> ids = new List<ECardId>();
-            foreach (CardData card in choices)
+            _runApplier = new RunCardApplier(this, _run, RunDatabase.Current, FormationDatabase.Current);
+            GrowthDatabase growth = GrowthDatabase.Current;
+            if (growth != null && growth.HasTraits && _heroHealth != null)
             {
-                ids.Add(card.Id);
+                _traits = new MonsterTraitService(growth, new Dictionary<EMonster, int>(), _heroHealth, _heroAuraRunner, _hero.GetComponent<MeleeAttacker>());
             }
-            RunDatabase runDb = RunDatabase.Current;
-            SoulSlotService slot = new SoulSlotService(_run, runDb, new SystemSoulRandom(), ids, isPassive);
-            RunCardPanelViewModel panelVm = new RunCardPanelViewModel(
-                slot, choices, runDb, LookupText, CardTargetNotice, (card, grade) => OnRunCardAcquired(card, grade, isPassive, tcs));
-            _runPickTcs = tcs;
-            if (_runPanelView != null)
+            else
             {
-                _runPanelView.BeginChoice(new RunCardPanelArg
+                Debug.LogError("[BattleController] 특성 데이터가 없어 런의 특성 보상을 적용할 수 없음");
+            }
+        }
+
+        //# 런의 첫 소환 — 1번째 카드(사거리·이동속도·주기·마릿수)가 반영된 뒤에 지연을 계산하고 스포너를 연다.
+        private void ActivateRunSpawners()
+        {
+            ApplyFirstSpawnDelays();
+            ApplyRelicSpawnPrelude();
+            ApplyNestFirstSpawnAdvance();
+            _spawnersActive = true;
+        }
+
+        //# 런 카드 선택 1회 — 정지 → (전투 시작이면 숨은 능력 판정) → 모달 팝업 → 숨은 능력 판정·배너 → 재개. 팝업 로드 실패는 트리거만 소모.
+        private async Task ProcessRunSelection(TriggerQueue.Entry entry)
+        {
+            //# 임계 통과와 처치가 같은 타격이면 선택창을 띄우지 않는다.
+            if (_heroHealth != null && _heroHealth.IsAlive == false)
+                return;
+            _pause.Pause();
+            _vm.SetExitAvailable(false);
+            //# 전투 시작 카드 — 제시 전에 시작 시점 조건을 판정한다.
+            if (entry.Index < 0)
+            {
+                await AwakenRunSecrets();
+            }
+            await WaitCutsceneIdle();
+            if (this == null)
+                return;
+
+            RunDatabase db = RunDatabase.Current;
+            RunCardPopupViewModel popupVm = new RunCardPopupViewModel(
+                _run, db, new SystemSoulRandom(), _runOfferIndex++, RunSubtitle(entry.Index, db.Config),
+                LookupText, RunSpeciesName, OnRunCardAcquired);
+            if (popupVm.ChoiceCount > 0)
+            {
+#if UNITY_EDITOR
+                if (DebugRunAutoPicker != null)
                 {
-                    ViewModel = panelVm,
-                    IsPassive = isPassive,
-                    TriggerHpPercent = PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, entry.Index),
-                    ActivePeriodSeconds = ActiveTriggerService.ResolvePeriodSeconds(_balance?.ActiveThresholds),
-                });
-                await tcs.Task;
-                if (this == null)
-                    return;
+                    List<RunCardViewData> cards = new List<RunCardViewData>();
+                    for (int i = 0; i < popupVm.ChoiceCount; ++i)
+                    {
+                        cards.Add(popupVm.Card(i));
+                    }
+                    popupVm.Acquire(DebugRunAutoPicker(cards));
+                }
+                else
+#endif
+                {
+                    //# 팝업의 닫힘 처리(CloseUI) 중에 다음 흐름이 끼어들지 않게 이어받기는 비동기로.
+                    System.Threading.Tasks.TaskCompletionSource<bool> closed =
+                        new System.Threading.Tasks.TaskCompletionSource<bool>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+                    UIBase popup = await CHMUI.Instance.ShowUIAsync(EUI.RunCardSelectionPopup,
+                        new RunCardSelectionArg { ViewModel = popupVm, OnClosed = () => closed.TrySetResult(true) });
+                    if (popup != null)
+                    {
+                        await closed.Task;
+                    }
+                    else
+                    {
+                        Debug.LogError("[BattleController] RunCardSelectionPopup 표시 실패 - 이번 카드 선택은 건너뛴다");
+                    }
+                }
             }
-            _runPickTcs = null;
-            panelVm.Detach();
-            //# 전투가 끝난 뒤(EndBattle 이 패널을 닫아 tcs 가 풀린 경우)에는 재개·종료 버튼 복구를 하지 않는다.
+            popupVm.Detach();
+            if (this == null)
+                return;
+
+            //# 배너가 끝날 때까지 정지를 유지 — 다음 카드 창·첫 소환·전투 프레임이 끼어들지 않는다. 마지막 카드의 발견 기록은 승패와 무관하게 남긴다.
+            await AwakenRunSecrets();
+            if (this == null)
+                return;
+            if (_spawnersActive == false)
+            {
+                ActivateRunSpawners();
+            }
             if (_model.Result != BattleResult.None)
                 return;
             _pause.Resume();
             _vm.SetExitAvailable(true);
         }
 
-        //# 대기 상태 패널 표시값 — 영혼 조각·다음 트리거·직전 획득. 0.25초마다 폴링된다.
-        private RunIdleInfo BuildRunIdleInfo()
+        //# 획득 확정(1회) — 획득 기록은 SoulSlotService 가 이미 남겼다.
+        private void OnRunCardAcquired(RunCardChoice choice, int grade)
         {
-            int passiveIndex = RunIdleTexts.NextPassiveIndex(_vm.PassiveTriggerTotal, _vm.IsPassiveTickAcquired);
-            int percent = passiveIndex >= 0 ? PassiveTriggerService.ResolveHpPercent(_balance?.PassiveThresholds, passiveIndex) : -1;
-            ActiveCountdown countdown = BattleViewModel.ComputeActiveCountdown(_vm.ActiveThresholds, _vm.ElapsedSeconds);
-            return new RunIdleInfo
-            {
-                SubtitleText = LookupText(RunStrings.IdleSubtitle),
-                TargetText = LookupText(RunStrings.IdleTarget),
-                ShardText = string.Format(LookupText(RunStrings.ShardLabel), _run != null ? _run.SoulShards : 0),
-                WaitText = RunIdleTexts.BuildWait(LookupText, percent, countdown.HasNext ? countdown.RemainingSeconds : -1f, _runPickCount, _runLastPickText),
-            };
+            _runApplier.ApplyCard(choice.Card, choice.Race, grade);
         }
 
-        //# Run 패널이 오른쪽을 덮는 동안 전장 카메라·HUD 를 왼쪽 영역에 맞춘다(fraction 0 = 복구). Run 전용 호출 경로.
-        private void ApplyRunViewInset(float fraction)
+        //# 숨은 능력 판정 → 기록·보상 적용 → 배너 2번(배너 미구성이면 생략). 배너가 끝날 때까지 기다린다.
+        private async Task AwakenRunSecrets()
         {
-            ApplyCameraInset(fraction);
-            if (_battleHud != null)
+            RunCardDatabase cards = RunDatabase.Current.Cards;
+            foreach (string secretId in RunSecretRules.FindNew(cards, _run))
             {
-                _battleHud.SetRightInset(fraction);
+                RunSecret secret = cards.GetSecret(secretId);
+                _run.MarkAwakened(secretId);
+                _runApplier.ApplySecret(secret);
+                if (_cutscene != null)
+                {
+                    _cutscene.EnqueueMessage(string.Format(LookupText(RunStrings.SecretBanner), RunSpeciesName(secret.Race), LookupText(secret.NameKey)));
+                    _cutscene.EnqueueMessage(LookupText(secret.DescKey));
+                }
+            }
+            await WaitCutsceneIdle();
+        }
+
+        //# 컷인(영웅 스킬·숨은 능력) 재생이 끝날 때까지 프레임 단위 대기 — 정지(timeScale 0) 중에도 돈다.
+        private async Task WaitCutsceneIdle()
+        {
+            while (this != null && _cutscene != null && _cutscene.IsBusy)
+            {
+                await Task.Yield();
+            }
+        }
+
+        private string RunSubtitle(int triggerIndex, RunConfigRow config)
+        {
+            string stage = StageProgress.ChapterOf(_spec.LinearStage) + "-" + _spec.StageIndex;
+            if (triggerIndex < 0)
+                return string.Format(LookupText(RunStrings.SubStart), stage);
+            return string.Format(LookupText(RunStrings.SubHp), stage, PassiveTriggerService.ResolveHpPercent(config.cardHpThresholds, triggerIndex));
+        }
+
+        //# 종족의 기준 몬스터 이름 — 등급이 올라도 카드 문구는 기존 이름.
+        private static string RunSpeciesName(ERace race)
+        {
+            IReadOnlyList<EMonster> members = FormationDatabase.Current.MonstersOf(race);
+            return members.Count > 0 ? SpeciesVisual.SpeciesName(members[0]) : race.ToString();
+        }
+
+        public void ScaleRunMonsterSize(EMonster species, float mul)
+        {
+            _runSizeMul[species] = (_runSizeMul.TryGetValue(species, out float current) ? current : 1f) * mul;
+            //# 필드 몬스터는 등급 연출(오라·후광)까지 새 크기로 다시 구성한다.
+            foreach (CharacterRegistry.Entry e in CharacterRegistry.Monsters)
+            {
+                if (e?.Health == null || e.Health.IsAlive == false || e.Transform == null)
+                    continue;
+                MonsterTag tag = e.Transform.GetComponent<MonsterTag>();
+                if (tag != null && MonsterGrades.SameSpecies(tag.Key, species))
+                {
+                    ApplyMonsterLook(e.Transform.gameObject, tag.Key, configureGrade: true);
+                }
+            }
+        }
+
+        public void SetRunShotFx(EMonster species, EVisual fx)
+        {
+            _runShotFx[species] = fx;
+            ReapplyAllMonsterStats();
+        }
+
+        public void SetRunTraitTier(EMonster species, int tier)
+        {
+            if (_traits == null)
+                return;
+            _traits.SetTier(species, tier);
+            ReapplyAllMonsterStats();
+        }
+
+        //# 런 전용 풀 워밍 — 이번 런에서 나올 수 있는 발사 연출과 2등급 몬스터.
+        private async Task PrewarmRunPools()
+        {
+            HashSet<EVisual> shots = new HashSet<EVisual>();
+            foreach (RunCard card in RunDatabase.Current.Cards.Cards)
+            {
+                if (card.ShotFx.HasValue && card.Races.Exists(race => _run.NestCountOf(race) > 0))
+                {
+                    shots.Add(card.ShotFx.Value);
+                }
+            }
+            foreach (EVisual shot in shots)
+            {
+                await WarmVisual(shot, 8);
+            }
+            foreach (ERace race in _run.SelectedRaces)
+            {
+                IReadOnlyList<EMonster> members = FormationDatabase.Current.MonstersOf(race);
+                if (members.Count < 2)
+                    continue;
+                GameObject prefab = await CHMResource.Instance.LoadAsync<GameObject>(members[1]);
+                if (prefab != null)
+                {
+                    CHMPool.Instance.CreatePool(prefab, count: 10);
+                }
             }
         }
 
@@ -2638,29 +2785,6 @@ namespace Lair.Battle
         {
             IBattleViewInset cameraInset = Camera.main != null ? Camera.main.GetComponent<IBattleViewInset>() : null;
             cameraInset?.SetRightInset(fraction);
-        }
-
-        //# 런 획득 확정(SoulSlotService 가 1회만 호출) — 픽 기록 + 등급 배율을 적용한 새 효과로 적용. 중립 등급·등급 영향 없는 카드는 원본 효과 그대로.
-        private void OnRunCardAcquired(CardData card, int grade, bool isPassive, System.Threading.Tasks.TaskCompletionSource<bool> tcs)
-        {
-            _recorder.RecordPick(card.Id);
-            _runPicks.Add(card.Id);
-            _pickCounter.RecordPick(card.Id);
-            _vm.AddPick(card, isPassive);
-            ++_runPickCount;
-            SoulGradeRow gradeRow = isPassive && RunDatabase.Current != null ? RunDatabase.Current.GradeRow(grade) : null;
-            _runLastPickText = gradeRow != null
-                ? string.Format(LookupText(RunStrings.LastPickGrade), card.DisplayName, LookupText(gradeRow.nameKey))
-                : string.Format(LookupText(RunStrings.LastPick), card.DisplayName);
-            ICardEffect effect = card.Effect;
-            RunDatabase runDb = RunDatabase.Current;
-            if (runDb != null && grade != runDb.Slot.neutralGrade && runDb.IsScalable(card.Id))
-            {
-                CardParams scaled = SoulGradeRules.ScaleParams(card.Id, card.BaseParams, grade, runDb);
-                effect = card.CreateEffectWith(scaled) ?? card.Effect;
-            }
-            ApplyCardEffect(card, effect);
-            tcs.TrySetResult(true);
         }
 
         //# 시너지 아이콘 SO — 카드 선택창 첫 오픈 시 1회 로드. 실패하면 경고 1회 후 아이콘 없이 진행.
@@ -2884,6 +3008,13 @@ namespace Lair.Battle
                 }
             }
 
+            if (_isRun)
+            {
+                await PrewarmRunPools();
+                if (this == null)
+                    return;
+            }
+
             //# 타격 피드백 FX — 동시 표시 상한 없음 → 스웜 최악 추정 floor 40 (기획서 §6).
             GameObject impact = await CHMResource.Instance.LoadAsync<GameObject>(EVisual.HitImpact);
             if (impact != null)
@@ -2969,6 +3100,9 @@ namespace Lair.Battle
         //# 시뮬레이션 전용 — 비-null 이면 카드 팝업 대신 호출되어 즉시 픽 결정.
         //# 인자: 제시된 3장, 트리거 출처. 반환: 고른 카드(null 이면 스킵).
         public System.Func<System.Collections.Generic.IReadOnlyList<CardData>, TriggerQueue.Source, CardData> DebugAutoPicker;
+
+        //# 런 시뮬레이션 전용 — 비-null 이면 런 카드 팝업 대신 호출해 고른 칸 인덱스를 받는다.
+        public System.Func<System.Collections.Generic.IReadOnlyList<RunCardViewData>, int> DebugRunAutoPicker;
 
         //# 패시브 카드 선택을 즉시 큐에 넣음.
         public void DebugForcePassiveTrigger()

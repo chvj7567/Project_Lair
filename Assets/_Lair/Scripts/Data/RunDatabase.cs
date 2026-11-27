@@ -9,6 +9,7 @@ namespace Lair.Data
     public sealed class RunDatabase
     {
         public const int ExpectedWeightSum = 100;
+        private const float FractionEpsilon = 0.0001f;
         private static readonly Regex HexColor = new Regex("^#[0-9a-fA-F]{6}$");
         private static readonly Dictionary<string, ECardGradeScaleMode> EmptyScales = new Dictionary<string, ECardGradeScaleMode>();
 
@@ -32,6 +33,8 @@ namespace Lair.Data
         }
 
         public RunConfigRow Config { get; }
+        //# 런 카드·숨은 능력 (run-roguelike-build §9).
+        public RunCardDatabase Cards { get; private set; }
         public SoulSlotRow Slot { get; }
 
         //# 고른 순서 -> 둥지 번호 표(RunConfig_Nest). 둥지 수 = 행 수.
@@ -91,7 +94,7 @@ namespace Lair.Data
         }
 
         //# formation·cards 는 FK 검증 대상(필수). stringExists 가 null 이면 Strings_Ko 존재 검사를 생략한다.
-        public static RunDatabase Build(RunDataSet data, FormationDatabase formation, CardDatabase cards, Func<int, bool> stringExists = null, ChapterDatabase chapters = null, HeroSkillDatabase heroSkills = null)
+        public static RunDatabase Build(RunDataSet data, FormationDatabase formation, CardDatabase cards, Func<int, bool> stringExists = null, ChapterDatabase chapters = null, HeroSkillDatabase heroSkills = null, GrowthDatabase growth = null)
         {
             if (data == null || data.Config == null || data.Slot == null)
                 throw new ChapterDataException("런 데이터(RunConfig/SoulSlot)가 비어 있음");
@@ -101,6 +104,8 @@ namespace Lair.Data
             List<string> errors = new List<string>();
             RunDatabase db = new RunDatabase(data.Config, data.Slot);
             db.LoadConfig(errors);
+            db.ValidateHpThresholds(chapters, heroSkills, errors);
+            db.Cards = RunCardDatabase.Load(data.Cards, formation, data.Config.offerCount, stringExists, growth, errors);
             db.LoadNests(data.Nests, errors);
             db.LoadRaces(data.Races, formation, errors);
             db.LoadGrades(data.Grades, stringExists, errors);
@@ -124,6 +129,71 @@ namespace Lair.Data
             if (Config.startStageLinear < 1)
             {
                 errors.Add("RunConfig startStageLinear 는 1 이상이어야 함");
+            }
+            if (Config.battleSeconds > 0f == false || Config.offerCount < 1 || Config.evolvePityOffer < 1)
+            {
+                errors.Add("RunConfig battleSeconds·offerCount·evolvePityOffer 는 0 보다 커야 함");
+            }
+            if (Config.heroHpBase > 0f == false || Config.heroPowerBase > 0f == false || Config.bossHpMul > 0f == false
+                || Config.heroHpStep < 0f || Config.heroPowerStep < 0f)
+            {
+                errors.Add("RunConfig 영웅 배율(base·bossHpMul)은 0 보다 크고 step 은 0 이상이어야 함");
+            }
+            int[] growth = Config.growthCardCounts;
+            bool growthOk = growth != null && growth.Length == MonsterGrades.MaxGrade - MonsterGrades.MinGrade;
+            for (int i = 0; growthOk && i < growth.Length; ++i)
+            {
+                growthOk = growth[i] > (i == 0 ? 0 : growth[i - 1]);
+            }
+            if (growthOk == false)
+            {
+                errors.Add("RunConfig growthCardCounts 는 4개의 양수 오름차순이어야 함");
+            }
+            float[] thresholds = Config.cardHpThresholds;
+            bool thresholdsOk = thresholds != null && thresholds.Length > 0;
+            for (int i = 0; thresholdsOk && i < thresholds.Length; ++i)
+            {
+                thresholdsOk = thresholds[i] > 0f && thresholds[i] < 1f && (i == 0 || thresholds[i] < thresholds[i - 1]);
+            }
+            if (thresholdsOk == false)
+            {
+                errors.Add("RunConfig cardHpThresholds 는 0~1 사이 내림차순이어야 함");
+            }
+        }
+
+        //# 카드 제시 시점은 영웅 스킬 해금 비율·보스 규칙 트리거와 겹치면 안 된다(§9.3). DB 가 없으면 그 대조만 생략.
+        private void ValidateHpThresholds(ChapterDatabase chapters, HeroSkillDatabase heroSkills, List<string> errors)
+        {
+            if (chapters == null)
+                return;
+            foreach (float threshold in Config.cardHpThresholds ?? Array.Empty<float>())
+            {
+                if (heroSkills != null)
+                {
+                    foreach (string heroId in chapters.HeroIds)
+                    {
+                        foreach (HeroSkillPhaseEntry phase in heroSkills.GetPhases(heroId))
+                        {
+                            if (Math.Abs(phase.HpFraction - threshold) < FractionEpsilon)
+                            {
+                                errors.Add($"RunConfig cardHpThresholds {threshold} 가 {heroId} 스킬 해금 비율과 겹침");
+                            }
+                        }
+                    }
+                }
+                foreach (ChapterRow chapter in chapters.Chapters)
+                {
+                    for (int stage = 1; stage <= Lair.Battle.StageProgress.StagesPerChapter; ++stage)
+                    {
+                        foreach (StageRuleData rule in chapters.GetRules(chapter.chapterId, stage))
+                        {
+                            if (rule.HasTrigger && Math.Abs(rule.TriggerHpFraction - threshold) < FractionEpsilon)
+                            {
+                                errors.Add($"RunConfig cardHpThresholds {threshold} 가 {chapter.chapterId}-{stage} 규칙 트리거와 겹침");
+                            }
+                        }
+                    }
+                }
             }
         }
 

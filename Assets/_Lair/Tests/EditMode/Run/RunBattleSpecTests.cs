@@ -15,7 +15,7 @@ namespace Lair.Tests.EditMode
             ChapterDatabase chapters = WorldMapTestSupport.ShippedDb();
             RunSession run = RunTestKit.SessionWith(3);
 
-            BattleSpec spec = BattleSpecResolver.ResolveRun(run, chapters);
+            BattleSpec spec = BattleSpecResolver.ResolveRun(run, chapters, RunTestKit.ShippedDb().Config);
 
             Assert.IsNotNull(spec);
             Assert.IsTrue(spec.IsRun);
@@ -27,6 +27,21 @@ namespace Lair.Tests.EditMode
             Assert.IsNotNull(spec.Hero);
             Assert.IsNotNull(spec.Stage);
             Assert.IsTrue(spec.CanComputeHeroStats);
+        }
+
+        [Test]
+        public void 런_영웅_스탯은_스테이지_번호_공식을_한_번만_반올림한다()
+        {
+            ChapterDatabase chapters = WorldMapTestSupport.ShippedDb();
+            RunConfigRow config = RunTestKit.ShippedDb().Config;
+
+            HeroStats first = BattleSpecResolver.ResolveRun(RunTestKit.SessionWith(3), chapters, config).ComputeHeroStats(4000, 50);
+            HeroStats last = HeroStatCalculator.ComputeRun(4000, 50, chapters.GetHero("Paladin"), config, 25, true);
+
+            Assert.AreEqual(2200, first.Hp);
+            Assert.AreEqual(35, first.Power);
+            Assert.AreEqual(15576, last.Hp);
+            Assert.AreEqual(71, last.Power);
         }
 
         [Test]

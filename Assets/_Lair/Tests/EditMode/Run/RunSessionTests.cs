@@ -14,7 +14,7 @@ namespace Lair.Tests.EditMode
         [OneTimeSetUp]
         public void 출하_런_데이터를_한_번_로드한다()
         {
-            _db = RunTestKit.ShippedDb();
+            _db = RunTestKit.SixRaceDb();
         }
 
         [SetUp]
@@ -41,7 +41,7 @@ namespace Lair.Tests.EditMode
             CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0, 0 }, session.NestTiers, "RS4 둥지 티어 전부 0");
             Assert.AreEqual(3, session.SoulShards);
             Assert.AreEqual(1, session.StageLinear);
-            Assert.AreEqual(0, session.PassivePicks.Count);
+            Assert.AreEqual(0, session.Picks.Count);
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace Lair.Tests.EditMode
         [Test]
         public void Start는_조각과_시작_스테이지를_JSON_값에서_읽는다()
         {
-            RunTestData data = RunTestData.Shipped();
+            RunTestData data = RunTestData.Shipped().UseSixRaces();
             data.Slot.startShards = 5;
             data.Config.startStageLinear = 3;
             RunDatabase db = data.Build();
@@ -121,14 +121,17 @@ namespace Lair.Tests.EditMode
         {
             RunSession session = RunTestKit.SessionWith(3);
 
-            session.RecordPick(ECardId.WispHpBoost, 3);
-            session.RecordPick(ECardId.WispHpBoost, 7);
-            session.RecordPick(ECardId.LingeringCurse, 4);
+            session.RecordPick("Boost_Hp", ERace.Nox, 3);
+            session.RecordPick("Boost_Hp", ERace.Nox, 7);
+            session.RecordPick("Filler_Hp", null, 4);
 
-            Assert.AreEqual(3, session.PassivePicks.Count);
-            Assert.AreEqual((ECardId.WispHpBoost, 3), session.PassivePicks[0]);
-            Assert.AreEqual((ECardId.WispHpBoost, 7), session.PassivePicks[1], "같은 카드 중복 획득은 별개 기록");
-            Assert.AreEqual((ECardId.LingeringCurse, 4), session.PassivePicks[2]);
+            Assert.AreEqual(3, session.Picks.Count);
+            Assert.AreEqual(3, session.Picks[0].Grade);
+            Assert.AreEqual(7, session.Picks[1].Grade, "같은 카드 중복 획득은 별개 기록");
+            Assert.AreEqual("Filler_Hp", session.Picks[2].CardId);
+            Assert.IsNull(session.Picks[2].Race);
+            Assert.AreEqual(2, session.PickCountOf("Boost_Hp", ERace.Nox));
+            Assert.AreEqual(2, session.CardCountOf(ERace.Nox), "채움은 보유 수에 세지 않는다");
         }
 
         [Test]
@@ -136,7 +139,7 @@ namespace Lair.Tests.EditMode
         {
             RunSession session = RunSession.Start(new[] { ERace.Phantas, ERace.Lemur, ERace.Hexia }, _db);
             session.TrySpendShards(2);
-            session.RecordPick(ECardId.HexRangeBoost, 5);
+            session.RecordPick("Boost_HexReach", ERace.Hexia, 5);
             ERace[] nestsBefore = new List<ERace>(session.NestRace).ToArray();
             ERace[] selectedBefore = new List<ERace>(session.SelectedRaces).ToArray();
             CollectionAssert.AreEqual(new[] { ERace.Phantas, ERace.Lemur, ERace.Hexia }, selectedBefore, "정렬되지 않은 원본 순서");
@@ -145,8 +148,9 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(2, session.StageLinear);
             Assert.AreEqual(1, session.SoulShards);
-            Assert.AreEqual(1, session.PassivePicks.Count);
-            Assert.AreEqual((ECardId.HexRangeBoost, 5), session.PassivePicks[0]);
+            Assert.AreEqual(1, session.Picks.Count);
+            Assert.AreEqual("Boost_HexReach", session.Picks[0].CardId);
+            Assert.AreEqual(5, session.Picks[0].Grade);
             CollectionAssert.AreEqual(nestsBefore, session.NestRace);
             CollectionAssert.AreEqual(selectedBefore, session.SelectedRaces);
             CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0, 0 }, session.NestTiers);

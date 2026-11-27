@@ -78,7 +78,7 @@ namespace Lair.RunMode
                     return _text(RunStrings.ActiveNoSlot);
                 if (_slot.Target.HasValue == false)
                     return _text(RunStrings.PickTarget);
-                return string.Format(_text(RunStrings.TargetLabel), NameOf(_slot.Target.Value));
+                return string.Format(_text(RunStrings.TargetLabel), _choices[_slot.Target.Value].DisplayName);
             }
         }
 
@@ -142,9 +142,9 @@ namespace Lair.RunMode
         {
             CardData card = _choices[index];
             bool enabled = _slot.IsEnabled;
-            bool targetable = _slot.IsTargetable(card.Id);
+            bool targetable = _slot.IsTargetable(index);
             bool pickable = _slot.State == ESoulSlotState.Idle || _slot.State == ESoulSlotState.Targeted;
-            int grade = _slot.GradeOf(card.Id);
+            int grade = _slot.GradeOf(index);
             SoulGradeRow gradeRow = _db.GradeRow(grade);
             string valueText = enabled && targetable ? BuildValueText(card, gradeRow) : string.Empty;
             int contextKey = string.IsNullOrEmpty(valueText) ? 0 : RunStrings.ScaledCardContext(card.Id);
@@ -160,9 +160,9 @@ namespace Lair.RunMode
                 GradeColorHex = gradeRow != null ? gradeRow.colorHex : "#e9e2d4",
                 ValueText = valueText,
                 TargetHintText = enabled && targetable == false ? _text(RunStrings.NotTargetable) : string.Empty,
-                IsTarget = _slot.Target.HasValue && _slot.Target.Value == card.Id,
+                IsTarget = _slot.Target == index,
                 CanTarget = targetable && pickable,
-                ShowTargetButton = enabled && (_slot.Target.HasValue == false || _slot.Target.Value != card.Id),   //# 이미 대상이면 TargetMarker 가 대신 표시
+                ShowTargetButton = enabled && _slot.Target != index,   //# 이미 대상이면 TargetMarker 가 대신 표시
                 CanAcquire = _slot.State != ESoulSlotState.Spinning && _slot.State != ESoulSlotState.Committed,
             };
         }
@@ -172,7 +172,7 @@ namespace Lair.RunMode
         {
             if (index < 0 || index >= _choices.Count)
                 return;
-            _slot.TryTarget(_choices[index].Id);
+            _slot.TryTarget(index);
         }
 
         public void Spin() => _slot.TrySpin();
@@ -185,7 +185,7 @@ namespace Lair.RunMode
             if (index < 0 || index >= _choices.Count)
                 return;
             CardData card = _choices[index];
-            if (_slot.TryCommit(card.Id, out int grade))
+            if (_slot.TryCommit(index, out int grade))
             {
                 _onAcquired?.Invoke(card, grade);
             }
@@ -198,16 +198,6 @@ namespace Lair.RunMode
         }
 
         private void RaiseChanged() => Changed?.Invoke();
-
-        private string NameOf(ECardId id)
-        {
-            foreach (CardData card in _choices)
-            {
-                if (card.Id == id)
-                    return card.DisplayName;
-            }
-            return id.ToString();
-        }
 
         //# 대표 수치 한 개(첫 Card_GradeScale 행)를 등급 배율로 환산해 사람이 읽는 줄로 만든다. Delta 는 변화율("HP +75%", "쿨다운 -30%"), Linear 는 "지속시간 +0.5초".
         private string BuildValueText(CardData card, SoulGradeRow gradeRow)

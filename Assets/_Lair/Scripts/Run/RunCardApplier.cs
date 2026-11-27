@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using Lair.Data;
+
+namespace Lair.RunMode
+{
+    //# 런 카드·숨은 능력의 효과를 전투 표면(IRunBattleEffects)에 옮긴다 (run-roguelike-build §11.4). 전투 1판당 1개.
+    public sealed class RunCardApplier
+    {
+        private readonly IRunBattleEffects _battle;
+        private readonly IRunSession _session;
+        private readonly RunDatabase _db;
+        private readonly FormationDatabase _formation;
+        //# 종족별로 지금 둥지에 반영한 성장 등급 — 전투 시작은 전부 풋내기.
+        private readonly Dictionary<ERace, int> _grades = new Dictionary<ERace, int>();
+
+        public RunCardApplier(IRunBattleEffects battle, IRunSession session, RunDatabase db, FormationDatabase formation)
+        {
+            _battle = battle;
+            _session = session;
+            _db = db;
+            _formation = formation;
+        }
+
+        //# 획득 기록(SoulSlotService)이 끝난 뒤에 호출한다 — 성장 등급이 이번 카드까지 센다.
+        public void ApplyCard(RunCard card, ERace? race, int grade)
+        {
+            bool scalable = card.Category == ERunCardCategory.Boost;
+            float effectMul = scalable ? _db.EffectMulOf(grade) : 1f;
+            IReadOnlyList<ERace> targets = race.HasValue ? new[] { race.Value }
+                : card.Target == ERunTarget.Team ? _session.SelectedRaces : (IReadOnlyList<ERace>)card.Races;
+
+            foreach (RunOp op in card.Ops)
+            {
+                float value = scalable ? RunCardScale.Apply(op.Value, effectMul) : op.Value;
+                if (op.Op == ERunOp.Coin)
+                {
+                    _session.AddCoins((int)Math.Round(value));
+                    continue;
+                }
+                foreach (ERace target in targets)
+                {
+                    if (op.OnlyRace.HasValue && op.OnlyRace.Value != target)
+                        continue;
+                    ApplyOp(target, op.Op, value);
+                }
+            }
+            if (card.ShotFx.HasValue)
+            {
+                foreach (ERace target in targets)
+                {
+                    if (TryBaseMonster(target, out EMonster monster))
+                    {
+                        _battle.SetRunShotFx(monster, card.ShotFx.Value);
+                    }
+                }
+            }
+            RefreshGrowth();
+        }
+
+        //# 숨은 능력 보상 — 보유 카드 수·성장 등급에는 넣지 않는다.
+        public void ApplySecret(RunSecret secret)
+        {
+            foreach (RunOp op in secret.Rewards)
+            {
+                ApplyOp(secret.Race, op.Op, op.Value);
+            }
+        }
+
+        private void ApplyOp(ERace race, ERunOp op, float value)
+        {
+            if (TryBaseMonster(race, out EMonster monster) == false)
+                return;
+            switch (op)
+            {
+                case ERunOp.HpMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.Hp, value); break;
+                case ERunOp.PowerMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.Power, value); break;
+                case ERunOp.CooldownMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.Cooldown, value); break;
+                case ERunOp.RangeMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.Range, value); break;
+                case ERunOp.MoveSpeedMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.MoveSpeed, value); break;
+                case ERunOp.DamageTakenMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.DamageTaken, value); break;
+                case ERunOp.PeriodMul: _battle.ScaleSpawnerPeriodForType(monster, value); break;
+                case ERunOp.OutputAdd:
+                    for (int i = 0; i < (int)Math.Round(value); ++i)
+                    {
+                        _battle.IncrementSpawnerOutput(monster);
+                    }
+                    break;
+                case ERunOp.SizeMul: _battle.ScaleRunMonsterSize(monster, value); break;
+                case ERunOp.TraitTier: _battle.SetRunTraitTier(monster, (int)Math.Round(value)); break;
+            }
+        }
+
+        //# 성장 등급이 오른 종족의 둥지 출력을 그 등급 몬스터로 바꾼다.
+        private void RefreshGrowth()
+        {
+            foreach (ERace race in _session.SelectedRaces)
+            {
+                int grade = RunGrowth.GradeOf(_session.CardCountOf(race), _db.Config.growthCardCounts);
+                int applied = _grades.TryGetValue(race, out int found) ? found : MonsterGrades.MinGrade;
+                if (grade == applied || TryBaseMonster(race, out EMonster monster) == false)
+                    continue;
+                IReadOnlyList<EMonster> members = _formation.MonstersOf(race);
+                _grades[race] = grade;
+                _battle.ReplaceSpawnerOutput(monster, members[Math.Min(grade, members.Count) - 1]);
+            }
+        }
+
+        private bool TryBaseMonster(ERace race, out EMonster monster)
+        {
+            IReadOnlyList<EMonster> members = _formation.MonstersOf(race);
+            monster = members.Count > 0 ? members[0] : default;
+            return members.Count > 0;
+        }
+    }
+}
