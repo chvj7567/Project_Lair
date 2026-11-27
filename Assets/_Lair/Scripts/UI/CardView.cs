@@ -129,7 +129,7 @@ namespace Lair.UI
 
         private float TargetHover => (_hovered || _pressed) ? 1f : 0f;
         private float TargetPress => _pressed ? 1f : 0f;
-        private float TargetDim => (_dimmed && _pressed == false) ? 1f : 0f;
+        private float TargetDim => (_inputLocked || (_dimmed && _pressed == false)) ? 1f : 0f;
 
         private bool IsAtTarget()
         {
@@ -385,7 +385,7 @@ namespace Lair.UI
             UpdateBadge(pickCount);
         }
 
-        //# 선택 버튼 입력 잠금(룰렛 회전 중 등).
+        //# 선택 버튼 입력 잠금(룰렛 회전 중 등) — 버튼에 비활성 표시가 없어 줄 전체를 어둡게 한다.
         public void SetInteractable(bool interactable)
         {
             _inputLocked = interactable == false;
@@ -393,6 +393,7 @@ namespace Lair.UI
             {
                 _pickButton.Interactable = interactable;
             }
+            OnStateChanged();
         }
 
         //# 런 카드 한 줄 (run-roguelike-build §6.6) — 대표 아이콘 1개를 축 아이콘 자리에, 분류는 색과 짧은 라벨만. 같은 줄에 다시 바인딩할 수 있다.

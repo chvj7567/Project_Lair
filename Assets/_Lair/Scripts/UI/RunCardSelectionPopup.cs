@@ -3,6 +3,7 @@ using System.Collections;
 using ChvjUnityInfra;
 using Lair.Data;
 using Lair.RunMode;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,6 +26,9 @@ namespace Lair.UI
         //# 부제 글로우·칩 틴트에서 제외하는 앞쪽 컬러 아트 수 — CardSelectionPopup 과 같은 프리팹 순서.
         private const int UntintedLeadingCount = 3;
         private static readonly Color ReelIdleColor = new Color32(0xE4, 0xD5, 0xF3, 0xFF);
+        //# 버튼 배경 전환이 없어 비활성은 라벨로 구별한다 — 룰렛 대상·다시 뽑기는 알파, 돌리기는 꺼진 배경(프리팹)에 맞춘 색.
+        private const float DisabledLabelAlpha = 0.45f;
+        private static readonly Color SpinDisabledLabelColor = new Color32(0xE4, 0xD5, 0xC0, 0xFF);
 
         [SerializeField] private CardView[] _slots = new CardView[3];
         [SerializeField] private CHText _subtitleText;
@@ -48,6 +52,28 @@ namespace Lair.UI
         private Coroutine _reelRoutine;
         private RectTransform _reelRect;
         private Vector2 _reelRestPosition;
+        //# 버튼 라벨과 프리팹 원래 색 — Awake 에서 1회 캐싱.
+        private TMP_Text[] _targetLabelTexts;
+        private Color[] _targetLabelColors;
+        private TMP_Text _spinLabel;
+        private Color _spinLabelColor;
+        private TMP_Text _rerollLabel;
+        private Color _rerollLabelColor;
+
+        private void Awake()
+        {
+            _targetLabelTexts = new TMP_Text[_targetLabels.Length];
+            _targetLabelColors = new Color[_targetLabels.Length];
+            for (int i = 0; i < _targetLabels.Length; ++i)
+            {
+                _targetLabelTexts[i] = _targetLabels[i] != null ? _targetLabels[i].GetComponent<TMP_Text>() : null;
+                _targetLabelColors[i] = _targetLabelTexts[i] != null ? _targetLabelTexts[i].color : Color.white;
+            }
+            _spinLabel = _spinButton != null ? _spinButton.GetComponentInChildren<TMP_Text>(true) : null;
+            _spinLabelColor = _spinLabel != null ? _spinLabel.color : Color.white;
+            _rerollLabel = _rerollButton != null ? _rerollButton.GetComponentInChildren<TMP_Text>(true) : null;
+            _rerollLabelColor = _rerollLabel != null ? _rerollLabel.color : Color.white;
+        }
 
         //# 3택1 강제 — ESC 로 닫히면 선택 대기가 풀리지 않는다.
         public override bool CanCloseByEsc => false;
@@ -150,11 +176,19 @@ namespace Lair.UI
             {
                 _spinButton.SetText(_vm.SpinButtonText);
                 _spinButton.Interactable = _vm.SpinInteractable;
+                if (_spinLabel != null)
+                {
+                    _spinLabel.color = _vm.SpinInteractable ? _spinLabelColor : SpinDisabledLabelColor;
+                }
             }
             if (_rerollButton != null)
             {
                 _rerollButton.SetText(_vm.RerollButtonText);
                 _rerollButton.Interactable = _vm.RerollInteractable;
+                if (_rerollLabel != null)
+                {
+                    _rerollLabel.color = WithEnabledAlpha(_rerollLabelColor, _vm.RerollInteractable);
+                }
             }
             if (_vm.IsSpinning)
             {
@@ -185,12 +219,26 @@ namespace Lair.UI
             if (show && index < _targetLabels.Length && _targetLabels[index] != null)
             {
                 _targetLabels[index].SetText(data.TargetButtonText);
-                //# 결과 공개 전에는 프리팹 글자색 유지 — 등급 색은 공개 뒤에만.
-                if (data.TargetColorHex != null)
+                //# 결과 공개 전에는 프리팹 글자색, 등급 색은 공개 뒤에만. 대상으로 고른 줄은 잠겨도 흐리게 하지 않는다.
+                if (_targetLabelTexts != null && index < _targetLabelTexts.Length && _targetLabelTexts[index] != null)
                 {
-                    _targetLabels[index].SetColor(ParseColor(data.TargetColorHex));
+                    Color color = data.TargetColorHex != null ? ParseColor(data.TargetColorHex) : _targetLabelColors[index];
+                    if (data.IsTarget)
+                    {
+                        color.a = 1f;
+                    }
+                    _targetLabelTexts[index].color = WithEnabledAlpha(color, data.CanTarget || data.IsTarget);
                 }
             }
+        }
+
+        private static Color WithEnabledAlpha(Color color, bool enabled)
+        {
+            if (enabled == false)
+            {
+                color.a = DisabledLabelAlpha;
+            }
+            return color;
         }
 
         private Sprite IconOf(RunCardViewData data)
