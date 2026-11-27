@@ -69,13 +69,12 @@ namespace Lair.UI
             BuildAndLayout();
         }
 
-        //# 모달 루트 강제 산정 후 Build. InitUI(prefab active)·OnEnable 양쪽에서 호출.
+        //# ScrollRect 가 Viewport 크기를 잡은 뒤 Build (첫 열림 폭 0 방지). 루트 리빌드는 하위로 재귀하지 않는다.
         private void BuildAndLayout()
         {
-            RectTransform rt = transform as RectTransform;
-            if (rt != null)
+            if (_scrollView != null)
             {
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_scrollView.transform as RectTransform);
             }
             Build();
         }
