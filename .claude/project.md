@@ -17,7 +17,7 @@
 
 - **concept_doc**: `docs/design/project_lair_concept.md`
 - **stage**: v0.3
-- **stage_goal**: 클라우드 계정·세이브·리더보드(서버 연동)가 재방문·기기이전·경쟁 동기를 강화하는가
+- **stage_goal**: 클라우드 계정·세이브·리더보드(서버 연동)가 재방문·기기이전·경쟁 동기를 강화하는가 / (2026-11-28 추가) 매 판 풋내기에서 카드·상점으로 몬스터를 키우는 런이 한 판 더 하고 싶게 만드는가 (`docs/design/run-roguelike-build.md` 시험판)
 - **concept_sections** — 컨셉서 § 단축키
   - **stage_scope**: 11 (단계 범위)
   - **balancing**: 8 (밸런싱 기준)
