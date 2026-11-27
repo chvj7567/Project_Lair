@@ -113,7 +113,7 @@ namespace Lair.Tests.UI
 
         private static readonly string[] BattlePopups =
         {
-            "ResultPopup", "CardSelectionPopup", "BuildModalPopup", "SynergyModalPopup",
+            "ResultPopup", "CardSelectionPopup", "BuildModalPopup", "SynergyModalPopup", "RunCardSelectionPopup",
         };
 
         private const string ConfirmPopup = "ConfirmPopup";
@@ -199,7 +199,7 @@ namespace Lair.Tests.UI
             yield return ConfirmPopup;
         }
 
-        //# 팝업이 뜨는 씬 종류 — 마을 13 / 배틀 4 / 공용 Confirm 은 둘 다.
+        //# 팝업이 뜨는 씬 종류 — 마을 14 / 배틀 5 / 공용 Confirm 은 둘 다.
         private static Kind[] KindsOf(string popup)
         {
             if (Array.IndexOf(VillagePopups, popup) >= 0)
@@ -693,7 +693,7 @@ namespace Lair.Tests.UI
         }
 
         [Test]
-        public void T9_Dim_순회_마을12_배틀4는_스트레치_800x400이고_Confirm은_4800x2800_이상이다()
+        public void T9_Dim_순회_마을13_배틀5는_스트레치_800x400이고_Confirm은_4800x2800_이상이다()
         {
             List<string> f = new List<string>();
             foreach (string n in AllPopups())
@@ -784,6 +784,30 @@ namespace Lair.Tests.UI
                 if (Contains(fr.Safe, r) == false)
                 {
                     f.Add(d.Name + " 글로우 " + r + " 가 안전영역 " + fr.Safe + " 밖");
+                }
+            }
+            AssertNone(f);
+        }
+
+        //# 런 카드 팝업은 본체 밖(오른쪽 대상 버튼·하단 슬롯 바)에도 위젯이 있어 직계 자식 전부를 본다.
+        [Test]
+        public void T10_런_카드_팝업의_본체_밖_위젯도_모든_비율에서_안전영역_안이다()
+        {
+            List<string> f = new List<string>();
+            foreach (Transform c in _popups["RunCardSelectionPopup"].transform)
+            {
+                RectTransform rt = (RectTransform)c;
+                if (IsStretch(rt) || IsDeco(rt) || rt.gameObject.activeSelf == false)
+                    continue;
+
+                foreach (Device d in Devices)
+                {
+                    Frame fr = ComputeFrame(d, Kind.Battle);
+                    Rect r = ResolveInParent(rt, fr.Safe);
+                    if (Contains(fr.Safe, r) == false)
+                    {
+                        f.Add(rt.name + " " + d.Name + " " + r + " 가 안전영역 " + fr.Safe + " 밖");
+                    }
                 }
             }
             AssertNone(f);
