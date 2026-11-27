@@ -1,6 +1,6 @@
 Shader "Lair/Monster2DSprite"
 {
-    //# scene-2d-conversion §1.6 — 2D 렌더러: flash(원화 × 정점색) × 도트 양자화 조명 + 발광. 기본 렌더러: 기존 무조명 그대로.
+    //# 두 렌더러 공통 무조명: flash(원화 × 정점색) + 발광. 2D 조명은 곱하지 않는다(원화 색 보존).
     //# 속성·키워드 계약(_FlashWhite·_FlashInvert·_EMISSION·_EmissionColor·_EmissionMask) 불변.
     Properties
     {
@@ -52,7 +52,6 @@ Shader "Lair/Monster2DSprite"
             float4 positionHCS : SV_POSITION;
             float2 uv : TEXCOORD0;
             float4 color : COLOR;
-            float3 positionVS : TEXCOORD1;
         };
 
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -74,7 +73,6 @@ Shader "Lair/Monster2DSprite"
             Varyings OUT;
             float3 positionWS = TransformObjectToWorld(IN.positionOS.xyz);
             OUT.positionHCS = TransformWorldToHClip(positionWS);
-            OUT.positionVS = TransformWorldToView(positionWS);
             OUT.uv = TRANSFORM_TEX(IN.uv, _MainTex);
             OUT.color = IN.color;
             return OUT;
@@ -130,49 +128,36 @@ Shader "Lair/Monster2DSprite"
             }
             return half4(rgb, alpha);
         }
+
+        half4 Frag(Varyings IN) : SV_Target
+        {
+            half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
+            half alpha = SilhouetteAlpha(tex.a) * IN.color.a;
+            return GradeLook(IN.uv, FlashRgb(tex, IN.color) + EmissionRgb(IN.uv, alpha), alpha, IN.color.a);
+        }
         ENDHLSL
 
         Pass
         {
+            //# 2D 렌더러용 — 원화 색 보존을 위해 2D 조명을 곱하지 않는다
             Tags { "LightMode" = "Universal2D" }
 
             HLSLPROGRAM
             #pragma vertex Vert
-            #pragma fragment FragLit
+            #pragma fragment Frag
             #pragma shader_feature_local _EMISSION
-            #pragma multi_compile USE_SHAPE_LIGHT_TYPE_0 __
-
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightVariables.hlsl"
-            TEXTURE2D(_ShapeLightTexture0); SAMPLER(sampler_ShapeLightTexture0);
-            half2 _ShapeLightBlendFactors0;
-            #include "Assets/_Lair/Art/Shaders/DotLightQuantize.hlsl"
-
-            half4 FragLit(Varyings IN) : SV_Target
-            {
-                half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
-                half alpha = SilhouetteAlpha(tex.a) * IN.color.a;
-                half3 rgb = FlashRgb(tex, IN.color) * DotLight(IN.positionVS) + EmissionRgb(IN.uv, alpha);
-                return GradeLook(IN.uv, rgb, alpha, IN.color.a);
-            }
             ENDHLSL
         }
 
         Pass
         {
-            //# 기본(Universal) 렌더러 카메라용 — 전환 전 셰이더와 같은 무조명 출력
+            //# 기본(Universal) 렌더러 카메라용
             Tags { "LightMode" = "UniversalForward" }
 
             HLSLPROGRAM
             #pragma vertex Vert
-            #pragma fragment FragUnlit
+            #pragma fragment Frag
             #pragma shader_feature_local _EMISSION
-
-            half4 FragUnlit(Varyings IN) : SV_Target
-            {
-                half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv);
-                half alpha = SilhouetteAlpha(tex.a) * IN.color.a;
-                return GradeLook(IN.uv, FlashRgb(tex, IN.color) + EmissionRgb(IN.uv, alpha), alpha, IN.color.a);
-            }
             ENDHLSL
         }
     }

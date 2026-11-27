@@ -54,7 +54,6 @@ namespace Lair.Tests.Character
             _visual2D = v2dGo.AddComponent<MonsterVisual2D>();
 
             _visual = _root.AddComponent<MonsterEnhancementVisual>();
-            _visual.SetEmissionByLevelForTest(new[] { 1.5f, 1.9f, 2.3f, 2.7f, 3.2f });
             _visual.SetHpBarForTest(_hpBar);
             _visual.SetHpBarHeightByTierForTest(HeightByTier);
             TestReflection.SetField(_visual, "_visual2D", _visual2D);

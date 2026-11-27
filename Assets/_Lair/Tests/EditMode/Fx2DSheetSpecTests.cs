@@ -198,6 +198,14 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(4f, mat.GetFloat("_ZTest"), 1e-6f);
         }
 
+        [Test]
+        public void Mat_Monster2D_Decor는_몸에_발광색을_더하지_않는다()
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Lair/Art/Materials/Mat_Monster2D_Decor.mat");
+            Assert.IsNotNull(mat);
+            Assert.IsFalse(mat.IsKeywordEnabled("_EMISSION"));
+        }
+
         //# scene-2d-conversion S3 — 서 있는 FX 는 2D 조명에 어두워지지 않게 몬스터 셰이더의 무조명 사본을 쓴다(속성 계약 동일).
         [Test]
         public void Mat_FX2D는_몬스터_셰이더의_무조명_사본을_쓴다()

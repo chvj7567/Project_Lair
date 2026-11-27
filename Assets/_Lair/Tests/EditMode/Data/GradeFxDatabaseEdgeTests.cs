@@ -353,7 +353,7 @@ namespace Lair.Tests.Data
         }
 
         [Test]
-        public void 실제_JSON_맥동은_군주_한_등급에만_있고_값이_기획서와_같다()
+        public void 실제_JSON_맥동은_군주_한_등급에만_있고_몸_밝기_채도를_바꾸지_않는다()
         {
             GradeFxDatabase db = BuildReal();
 
@@ -363,10 +363,10 @@ namespace Lair.Tests.Data
             }
             Grade_PulseRow pulse = db.SpecOf(EMonster.Wisp, 5).Pulse;
             Assert.IsNotNull(pulse);
-            Assert.AreEqual(1.15f, pulse.brightnessMin, 0.00001f);
-            Assert.AreEqual(1.45f, pulse.brightnessMax, 0.00001f);
-            Assert.AreEqual(1.5f, pulse.saturationMin, 0.00001f);
-            Assert.AreEqual(1.8f, pulse.saturationMax, 0.00001f);
+            Assert.AreEqual(1f, pulse.brightnessMin, 0.00001f);
+            Assert.AreEqual(1f, pulse.brightnessMax, 0.00001f);
+            Assert.AreEqual(1f, pulse.saturationMin, 0.00001f);
+            Assert.AreEqual(1f, pulse.saturationMax, 0.00001f);
             Assert.AreEqual(1.2f, pulse.periodSec, 0.00001f);
         }
 

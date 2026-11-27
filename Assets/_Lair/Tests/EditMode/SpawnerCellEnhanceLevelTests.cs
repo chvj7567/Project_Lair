@@ -74,15 +74,15 @@ namespace Lair.Tests.EditMode
         }
 
         //# 정상 — Lv5(만렙): 발광 α0.90(종족색 RGB)·배지 "Lv 5"·스케일 1.10.
-        //# 아이콘 틴트 base 는 항상 흰색(도감 원본 동작 불변, 기획서 §11) — baseIconColor 를 흰색 아닌 색으로 줘도 Lerp(white,glow,0.64).
+        //# 강화 상태 아이콘은 원본 색 — baseIconColor 를 흰색 아닌 색으로 줘도 흰색.
         [Test]
-        public void Lv5는_발광α0_90_배지Lv5_스케일1_10_틴트는_white기준Lerp다()
+        public void Lv5는_발광α0_90_배지Lv5_스케일1_10_아이콘은_흰색이다()
         {
             Image icon = MakeImage("icon");
             Image glow = MakeImage("glow");
             CHText badge = MakeBadge();
             RectTransform iconRect = icon.rectTransform;
-            Color baseColor = new Color(0.1f, 0.2f, 0.3f, 1f);   //# 흰색 아님 — Design A 락(base 로 틴트하면 실패)
+            Color baseColor = new Color(0.1f, 0.2f, 0.3f, 1f);   //# 흰색 아님 — base 가 새면 실패
 
             EnhanceLevelVisual.Apply(5, EMonster.Wisp, icon, glow, badge, iconRect, baseColor);
 
@@ -96,8 +96,7 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(badge.gameObject.activeSelf, "Lv5 배지 on");
             Assert.AreEqual(1.10f, iconRect.localScale.x, 1e-4f, "Lv5 스케일 1.10");
 
-            Color expectedTint = Color.Lerp(Color.white, speciesGlow, 0.64f);
-            AssertColorApprox(expectedTint, icon.color, "Lv5 틴트 Lerp(white,glow,0.64)");
+            AssertColorApprox(Color.white, icon.color, "Lv5 아이콘 원본 색");
         }
 
         //# 엣지 — 변조 레벨: 만렙 초과(99)는 Clamp→5, 음수(-3)는 Clamp→0(off). 인덱싱 throw 없음.

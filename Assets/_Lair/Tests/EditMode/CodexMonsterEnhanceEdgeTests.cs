@@ -58,26 +58,23 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 세_매핑배열은_모두_길이6이다()
+        public void 두_매핑배열은_모두_길이6이다()
         {
-            Assert.AreEqual(ExpectedLen, EnhanceLevelVisual.IconTintByLevel.Length);
             Assert.AreEqual(ExpectedLen, EnhanceLevelVisual.GlowOverlayAlphaByLevel.Length);
             Assert.AreEqual(ExpectedLen, EnhanceLevelVisual.ScaleByLevel.Length);
         }
 
         [Test]
-        public void 세_매핑배열은_레벨에_따라_단조_비감소한다()
+        public void 두_매핑배열은_레벨에_따라_단조_비감소한다()
         {
-            AssertMonotonicNonDecreasing(EnhanceLevelVisual.IconTintByLevel, "IconTint");
             AssertMonotonicNonDecreasing(EnhanceLevelVisual.GlowOverlayAlphaByLevel, "GlowAlpha");
             AssertMonotonicNonDecreasing(EnhanceLevelVisual.ScaleByLevel, "Scale");
         }
 
-        //# Lv0 = 강화 없음 항등: 틴트 0(원본색), 발광 0(불투명 오버레이 없음), 스케일 1(원본 크기).
+        //# Lv0 = 강화 없음 항등: 발광 0(불투명 오버레이 없음), 스케일 1(원본 크기).
         [Test]
         public void Lv0은_강화없음_항등값이다()
         {
-            Assert.AreEqual(0f, EnhanceLevelVisual.IconTintByLevel[0], 1e-4f, "Lv0 틴트=0(원본색)");
             Assert.AreEqual(0f, EnhanceLevelVisual.GlowOverlayAlphaByLevel[0], 1e-4f, "Lv0 발광α=0");
             Assert.AreEqual(1f, EnhanceLevelVisual.ScaleByLevel[0], 1e-4f, "Lv0 스케일=1(원본)");
         }
@@ -86,7 +83,6 @@ namespace Lair.Tests.EditMode
         [Test]
         public void Lv5는_각_배열의_상한_최댓값이다()
         {
-            AssertLastIsMax(EnhanceLevelVisual.IconTintByLevel, "IconTint");
             AssertLastIsMax(EnhanceLevelVisual.GlowOverlayAlphaByLevel, "GlowAlpha");
             AssertLastIsMax(EnhanceLevelVisual.ScaleByLevel, "Scale");
         }

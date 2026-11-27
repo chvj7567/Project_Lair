@@ -9,7 +9,7 @@ namespace Lair.Tests.EditMode
 {
     //# 도감 셀 View 회귀 — CodexCell.Bind 후 _icon.color 를 (Unlocked / Icon유무 / 레벨) 케이스별로 단언.
     //# 리팩터가 재구성한 seam(base 색 계산 → EnhanceLevelVisual.Apply 라우팅)을 정적 추론이 아닌 실행으로 박제.
-    //#  - 미해금 → SilhouetteColor(실루엣) / 해금+실아이콘 → white / 해금+색칩 lv0 → TintColor / 해금+색칩 lv>0 → Lerp(white,glow,tint[lv])
+    //#  - 미해금 → SilhouetteColor(실루엣) / 해금+실아이콘 → white / 해금+색칩 lv0 → TintColor / 해금+색칩 lv>0 → white
     //# 데이터 계약(TintColor 값·Unlocked·배열)은 CodexMonsterEnhance*Tests 담당 — 본 스위트는 View 픽셀 라우팅만.
     public class CodexCellIconColorTests
     {
@@ -125,10 +125,9 @@ namespace Lair.Tests.EditMode
             AssertColorApprox(tint, icon.color, "해금 색칩 lv0 종색");
         }
 
-        //# 케이스 4 — 해금 + 색칩 lv>0 → lit → 틴트가 Lerp(white, glow, tint[lv]) 로 이동(base 는 버려짐).
-        //# 틴트 base 는 항상 흰색(도감 원본 동작 불변, §11) — 색칩 종색으로 Lerp 하지 않음(Design A 락).
+        //# 케이스 4 — 해금 + 색칩 lv>0 → lit → 흰색(원본 색, base 는 버려짐).
         [Test]
-        public void 해금_색칩_lv3_셀은_아이콘색이_white기준_glow_Lerp다()
+        public void 해금_색칩_lv3_셀은_아이콘색이_흰색이다()
         {
             Image icon;
             CodexCell cell = MakeCellWithIcon(out icon);
@@ -144,9 +143,7 @@ namespace Lair.Tests.EditMode
                 TintColor = SpawnerStatusCell.SpeciesColor(EMonster.Hex),   //# base 는 버려짐 — 이 값이 안 나와야 정상
             });
 
-            Color glow = SpeciesVisual.SpeciesGlowColor(EMonster.Hex);
-            Color expected = Color.Lerp(Color.white, glow, EnhanceLevelVisual.IconTintByLevel[lv]);
-            AssertColorApprox(expected, icon.color, "해금 색칩 lv3 Lerp(white,glow,tint[3])");
+            AssertColorApprox(Color.white, icon.color, "해금 색칩 lv3 원본 색");
         }
     }
 }

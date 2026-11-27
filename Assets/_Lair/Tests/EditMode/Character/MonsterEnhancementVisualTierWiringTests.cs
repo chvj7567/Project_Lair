@@ -1,7 +1,6 @@
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Lair.Character;
 using Lair.Data;
 
@@ -16,7 +15,6 @@ namespace Lair.Tests.Character
         [TearDown]
         public void TearDown()
         {
-            LogAssert.ignoreFailingMessages = false;
             if (_root != null) Object.DestroyImmediate(_root);
         }
 
@@ -43,7 +41,6 @@ namespace Lair.Tests.Character
             hpBar = hpBarGo.AddComponent<MonsterHpBar>();
 
             MonsterEnhancementVisual visual = _root.AddComponent<MonsterEnhancementVisual>();
-            visual.SetEmissionByLevelForTest(new[] { 1.5f, 1.9f, 2.3f, 2.7f, 3.2f });
             visual.SetTierOverlayForTest(overlay);
             visual.SetHpBarForTest(hpBar);
             visual.SetHpBarHeightByTierForTest(new[] { 0.747f, 0.809f, 0.872f, 0.934f });
@@ -63,7 +60,7 @@ namespace Lair.Tests.Character
 
         //# 엣지 — 풀 재사용(OnEnable 재호출) 시 두 채널 모두 레벨 0(티어0·HP바 티어0 높이)으로 리셋된다.
         [Test]
-        public void 풀재사용_OnEnable에서_세채널_모두_레벨0으로_리셋된다()
+        public void 풀재사용_OnEnable에서_두채널_모두_레벨0으로_리셋된다()
         {
             MonsterEnhancementVisual visual = NewVisual(out MonsterTierOverlay overlay, out MonsterHpBar hpBar);
             visual.ApplyLevel(5, EMonster.Wisp);
@@ -75,59 +72,7 @@ namespace Lair.Tests.Character
             Assert.AreEqual(0.747f, hpBar.transform.localPosition.y, 0.0001f, "리셋 후 티어0 HP바 높이");
         }
 
-        //# ───────── 이하 test-engineer 보강분 — ② 3채널(발광 포함) 동시 적용·리셋 + 레벨 전 구간 매핑 + 클램프/null 안전 ─────────
-
-        //# 기존 NewVisual(2채널) 에 실제 Renderer+Material 을 더해 발광까지 포함한 3채널 조립을 만든다.
-        private MonsterEnhancementVisual NewVisualWithRenderer(out Renderer rd, out MonsterTierOverlay overlay,
-            out MonsterHpBar hpBar, out Material mat)
-        {
-            //# production ApplyEmission 이 renderer.material 을 쓰므로 EditMode 에선 에러 로그가 남는다 — 이 경로에서만 허용.
-            LogAssert.ignoreFailingMessages = true;
-            MonsterEnhancementVisual visual = NewVisual(out overlay, out hpBar);
-
-            GameObject bodyGo = new GameObject("Body");
-            bodyGo.transform.SetParent(_root.transform, false);
-            rd = bodyGo.AddComponent<MeshRenderer>();
-            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            rd.sharedMaterial = mat;
-            visual.SetRenderersForTest(new[] { rd });
-
-            return visual;
-        }
-
-        [Test]
-        public void Lv5은_발광_티어_HP바_세채널을_동시에_적용한다()
-        {
-            MonsterEnhancementVisual visual = NewVisualWithRenderer(out Renderer rd, out MonsterTierOverlay overlay,
-                out MonsterHpBar hpBar, out Material mat);
-
-            visual.ApplyLevel(5, EMonster.Wisp);
-
-            Assert.IsTrue(rd.sharedMaterial.IsKeywordEnabled("_EMISSION"), "Lv5 발광 on");
-            Assert.Greater(rd.sharedMaterial.GetColor("_EmissionColor").maxColorComponent, 0f, "Lv5 발광 세기 > 0");
-            Assert.AreEqual(3, overlay.CurrentTierForTest, "Lv5 → 티어[0,1,1,2,2,3][5]=3");
-            Assert.AreEqual(0.934f, hpBar.transform.localPosition.y, 0.0001f, "Lv5 → 티어3 HP바 높이");
-
-            Object.DestroyImmediate(mat);
-        }
-
-        //# ② 핵심 — 풀 재사용 시 발광·티어·HP바 3채널이 "전부 동시에" 레벨0 으로 리셋된다.
-        [Test]
-        public void 풀재사용시_발광채널도_티어_HP바와_함께_동시에_리셋된다()
-        {
-            MonsterEnhancementVisual visual = NewVisualWithRenderer(out Renderer rd, out MonsterTierOverlay overlay,
-                out MonsterHpBar hpBar, out Material mat);
-            visual.ApplyLevel(5, EMonster.Wisp);
-            Assert.IsTrue(rd.sharedMaterial.IsKeywordEnabled("_EMISSION"), "리셋 전 발광 on 확인");
-
-            InvokeOnEnable(visual);   //# 풀 재사용 OnEnable → 3채널 모두 레벨0 리셋
-
-            Assert.IsFalse(rd.sharedMaterial.IsKeywordEnabled("_EMISSION"), "리셋 후 발광 off");
-            Assert.AreEqual(0, overlay.CurrentTierForTest, "리셋 후 티어 0");
-            Assert.AreEqual(0.747f, hpBar.transform.localPosition.y, 0.0001f, "리셋 후 티어0 HP바 높이");
-
-            Object.DestroyImmediate(mat);
-        }
+        //# ───────── 이하 test-engineer 보강분 — 레벨 전 구간 매핑 + 클램프/null 안전 ─────────
 
         //# 레벨 0~5 전 구간이 기획서 §6.3.1 표(티어[0,1,1,2,2,3])와 일치하는지 데이터 주도로 검증.
         [TestCase(0, 0)]
@@ -173,7 +118,6 @@ namespace Lair.Tests.Character
         {
             GameObject go = new GameObject("MonsterRootOnly");
             MonsterEnhancementVisual visual = go.AddComponent<MonsterEnhancementVisual>();
-            visual.SetEmissionByLevelForTest(new[] { 1.5f, 1.9f, 2.3f, 2.7f, 3.2f });
 
             Assert.DoesNotThrow(() => visual.ApplyLevel(5, EMonster.Wisp));
 

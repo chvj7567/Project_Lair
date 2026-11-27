@@ -11,14 +11,11 @@ namespace Lair.Tests.EditMode
     //# 4채널 시각 적용(CodexCell.Bind)의 실제 픽셀 표현은 프리팹 배선 후 육안(§7.2) 담당.
     public class CodexMonsterEnhanceLevelTests
     {
-        //# 배열 핀 — 레벨→틴트/발광α/스케일 곡선이 기획서 §9 SoT 값과 정확히 일치(전사 오타 방어).
-        //# 육안·컴파일러가 못 잡는 유일한 검증(main 눈은 Lv3 0.40 vs 0.42 구분 불가).
+        //# 배열 핀 — 레벨→발광α/스케일 곡선이 기획서 §9 SoT 값과 정확히 일치(전사 오타 방어).
+        //# 육안·컴파일러가 못 잡는 유일한 검증.
         [Test]
         public void 레벨_시각매핑_상수는_기획서_SoT와_일치한다()
         {
-            CollectionAssert.AreEqual(
-                new[] { 0.00f, 0.16f, 0.28f, 0.40f, 0.52f, 0.64f },
-                EnhanceLevelVisual.IconTintByLevel);
             CollectionAssert.AreEqual(
                 new[] { 0.00f, 0.25f, 0.42f, 0.58f, 0.74f, 0.90f },
                 EnhanceLevelVisual.GlowOverlayAlphaByLevel);
