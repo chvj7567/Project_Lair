@@ -221,7 +221,7 @@
 3. **변신 보장**: 런의 1~3번째 제시에 변신이 한 번도 없었으면 4번째 제시(`evolvePityOffer` 4)의 첫 칸을 자격 있는 변신 중에서(1번 가중치) 고정한다. 어느 몬스터의 어느 갈래인지는 무작위다. 자격 있는 변신이 하나도 없으면(변신이 없는 몬스터만 출전) 그 칸은 1번의 일반 추첨으로 채운다.
    - **합류 보장**: 새로 영입한 몬스터가 있으면 다음 전투의 첫 제시에 몬스터마다 `joinGuaranteeCount`(1) 칸을 그 몬스터의 강화·변신 카드(분류 가중치)로 고정한다. 순서는 변신 보장이 1번 칸, 합류 보장이 그 뒤 칸을 영입한 순서대로 쓰며, 칸이 모자라면 먼저 영입한 몬스터부터다. 그 제시를 마치면 보장은 소멸한다.
 4. 난수 시드 = `runSeed ^ (stageLinear×10007) ^ (offerIndexInStage×101) ^ (rerollCount×7)`. 같은 상태면 같은 3장이 나온다.
-5. **다시 뽑기**: 다시 뽑기권 1장을 써서 `rerollCount` 를 1 올리고 3장을 다시 뽑는다. 영혼 슬롯을 한 번이라도 돌린 제시에서는 쓸 수 없다. 변신 보장 칸도 다시 뽑힌다(보장은 해당 제시에 계속 적용).
+5. **다시 뽑기**: 다시 뽑기권 1장을 써서 `rerollCount` 를 1 올리고 3장을 다시 뽑는다. 영혼 슬롯을 한 번이라도 돌린 제시에서는 쓸 수 없다. 변신 보장 칸도 다시 뽑힌다(보장은 해당 제시에 계속 적용). "변신이 제시됐다"는 기록은 그 제시에서 카드를 획득할 때 남기며, **다시 뽑기 전에 한 번이라도 변신이 보였으면 마지막 3장에 없어도 제시된 것으로 친다**(`RunCardPopupViewModel`, 테스트로 고정).
 6. 건너뛰기는 없다. 3장 중 1장을 반드시 획득한다.
 
 #### 등장 확률 검산
@@ -518,10 +518,10 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 | 분류 표시 | 줄의 장식 색(`_kindTintImages`)과 짧은 라벨("강화"·"변신"·"조합"·"채움")만 분류 색으로 바꾼다. 줄 모양·크기는 모든 분류가 같다 |
 | 선택 버튼 모양 | 기존 패시브 버튼 그대로(`SetKind(true)` 후 분류 색·라벨을 덮는다) |
 | 일러스트 | 쓰지 않는다(`ArtSlot`·`CardArt` 비활성 유지) |
-| `SoulSlotService` | 상태 머신·비용·확률 불변. 카드 식별자만 `ECardId` → 문자열 `cardId` |
-| `RunCardPanelViewModel` | `RunCardPopupViewModel` 로 이름 변경, 입력을 `RunCardViewData` 로, 다시 뽑기 추가 |
-| `RunCardPanel` 의 릴 연출 | `RunCardSelectionPopup` 으로 옮긴다(unscaled time 유지) |
-| `RunCardPanel`·`RunCardSlotView`·대기 상태 표시(`RunIdleTexts`, `BuildRunIdleInfo`)·`BattleHud.SetRightInset`·`ApplyRunViewInset` | 런 호출 제거. 참조 0 확인 후 삭제 **제안**(사용자 승인). 단 챕터 HUD 가 쓰는 `RunCardPanel.ComputeDockFraction` 은 먼저 `BattleHud` 로 옮기고, `BattleCamera.SetRightInset` 은 챕터가 쓰므로 남긴다 |
+| `SoulSlotService` | 상태 머신·비용·확률 불변. 대상 식별자는 `ECardId` 가 아니라 **제시 칸 인덱스**(0~2)다(`TryTarget(index)`·`TryCommit(index)`). 칸마다 `SoulChoice`(cardId, 몬스터, 등급 영향 여부)를 받고 획득 기록에는 cardId·몬스터·등급을 남긴다 |
+| `RunCardPopupViewModel` | 신규 클래스(입력 `RunCardViewData`, 다시 뽑기 포함). 옛 `RunCardPanelViewModel` 은 이름을 바꾸지 않고 남아 있으며 인덱스 방식 `ISoulSlotService` 를 쓴다 |
+| `RunCardPanel` 의 릴 연출 | `RunCardSelectionPopup` 에 같은 방식으로 구현(unscaled time) |
+| `RunCardPanel`·`RunCardSlotView`·`RunCardPanelViewModel`·`BattleHud.SetRightInset` | 런 호출은 제거됐고 파일은 남아 있다. 참조 0 확인 후 삭제 **제안**(사용자 승인). 챕터 HUD 가 아직 `RunCardPanel.ComputeDockFraction` 을 부르므로 삭제 전에 `BattleHud` 로 옮기고, `BattleCamera.SetRightInset` 은 챕터가 쓰므로 남긴다 |
 
 #### 대표 아이콘(줄마다 1개, 신규 아트 0)
 
@@ -546,17 +546,22 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 |---|---|---|
 | 제목 명패 / 부제 칩 | 상속. y 80~128 / y 132~162. 부제 "1-2 · 전투 시작" / "1-2 · 영웅 HP 60% 도달" | 22 / 14 |
 | 카드 줄 `CardView_0~2` | 상속. x 200~1080, y 174~286 / 298~410 / 422~534 | - |
-| 대표 아이콘(줄 기준) | x 30~94, y 16~80 | - |
-| 분류 라벨 / "N/3" 배지(줄 기준) | x 124~208 / x 216~288, y 14~38 | 15 |
-| 이름(줄 기준) | x 124~604, y 37~61 | 22(하한 16) |
-| 설명(줄 기준) | x 128~638, y 64.5~107.5. Variant 에서 폭 694 → 510 과 함께 `anchoredPosition.x` 475 → 383(둘 다 바꿔야 x 128~638, 폭만 줄이면 선택 버튼 아래로 들어간다), 2줄 | 16(하한 11) |
+| 대표 아이콘(줄 기준) | 틀 x 30~94, y 16~80(64x64), 안쪽 그림 42x42 | - |
+| 분류 라벨 / "N/3" 배지(줄 기준) | x 124~208 / x 216~288, y 15~39 | 15 |
+| 이름(줄 기준) | x 124~604, y 36~64 | 22(자동 16~22) |
+| 설명(줄 기준) | x 128~638, y 63.5~98.5. Variant 값: 510x35, `anchoredPosition` (383, -81) | 자동 11~14(원본 설정 상속, Variant 는 글자 크기를 바꾸지 않음) |
 | 선택 버튼(줄 기준) | x 650~850, y 28~84 | 22 |
-| 룰렛 대상 버튼 x3(줄 밖 오른쪽) | x 1096~1232, y 208~252 / 332~376 / 456~500 | 14 |
+| 룰렛 대상 버튼 x3(줄 밖 오른쪽) | x 1096~1232, y 208~252 / 332~376 / 456~500 (136x44) | 14(자동 11~14) |
 | 영혼 슬롯 바(기존 칩 자리) | x 200~1080, y 548~620 | - |
-| 조각 수 / 안내 | x 212~412, 조각 y 556~576, 안내 y 580~612(2줄) | 16 / 12 |
-| 릴 | x 424~624, y 556~612 | 20 |
-| [돌리기 · 조각 1개] / [한 번 더 · 조각 2개] | x 636~856, y 560~608 | 16 |
-| [다시 뽑기 (남은 수)] | x 868~1068, y 560~608 | 16 |
+| 조각 수 / 안내 | x 212~412, 조각 y 556~576, 안내 y 578~614(2줄) | 16 / 12 |
+| 릴 | x 424~624, y 556~612 | 20(자동 14~20) |
+| [돌리기 · 조각 1개] / [한 번 더 · 조각 2개] | x 636~846, y 560~608 (210x48) | 18(자동 11~18) |
+| [다시 뽑기 (남은 수)] | x 858~1068, y 560~608 (210x48) | 16(자동 11~16) |
+
+버튼 모양:
+- 배경은 돌리기 `CommonUIBtnGold`, 룰렛 대상·다시 뽑기 `CommonUIBtn`. 비활성은 배경을 `CommonUIBtnOff` 로 바꾸고 라벨 색도 바꾼다(룰렛 대상·다시 뽑기는 알파 0.45, 돌리기는 `#E4D5C0`). 대상으로 고른 줄의 라벨은 흐리게 하지 않는다.
+- 룰렛 대상 강조는 버튼이 아니라 **그 카드 줄 전체의 금색 틀**(`CardSelectFrame`, 줄 크기 stretch)이다.
+- **크기 예외**: `CommonUIBtn` 계열을 136x44(룰렛 대상)·210x48(돌리기·다시 뽑기)로 서로 다르게 쓴다. 줄 밖 오른쪽에 남는 화면 폭과 영혼 슬롯 바 880 폭에 맞춘 예외다.
 
 검산: 눌린 줄(1.02배, 오른쪽 6px)의 오른쪽 끝 = 640+6+880×1.02/2 = 1094.8 < 1096. 3번째 줄의 눌림 아래 끝 = 534+112×0.01 = 535.1 < 548. 룰렛 버튼 세로 중심 = 줄 중심 230 / 354 / 478. 전투 캔버스는 Expand 방식(`Battle.unity` `m_ScreenMatchMode` 1, 팝업 루트 중앙 1280x720)이라 논리 화면이 항상 1280x720 이상이고, 줄 밖 버튼(x 1232 까지)은 어떤 화면 비율에서도 화면 안이다.
 
@@ -565,13 +570,13 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 | 상황 | 동작 |
 |---|---|
 | 1번째 제시(전투 시작) | §6.4 의 1~5번 뒤에 트리거를 큐에 넣어 같은 팝업을 연다. **첫 소환은 이 선택이 끝난 뒤다.** 정지만으로는 막히지 않는다(`BattleController.Update` 는 정지 중에도 `Spawner.Tick(0)` 을 부르고, 첫 소환 지연이 0 인 둥지는 그 호출에서 소환한다). 런은 1번째 카드를 획득한 뒤에 첫 소환 지연 계산(`ApplyFirstSpawnDelays`)과 스포너 가동(`_spawnersActive`)을 실행한다 |
-| 룰렛 대상 버튼 | 강화 카드 줄 옆에만 보인다. "룰렛 대상" → 지정하면 "대상" 강조 → 결과 공개 후 등급 이름(등급 색). 그 외 분류는 버튼이 없고, 안내에 "강화 카드에만 룰렛을 걸 수 있어요" |
-| 회전 중 | 카드 선택·대상·다시 뽑기 입력 잠금 |
+| 룰렛 대상 버튼 | 강화 카드 줄 옆에만 보인다. "룰렛 대상" → 지정하면 라벨 "대상" + 그 줄 금색 틀 → 결과 공개 후 등급 이름(등급 색). 그 외 분류는 버튼이 없다. 안내는 최대 2줄: 강화 카드가 있으면 슬롯 상태 한 줄, 다른 분류가 섞여 있으면 "강화 카드에만" 제한 한 줄 |
+| 회전 중 | 카드 선택·대상·다시 뽑기 입력 잠금(카드 줄은 어둡게) |
 | 결과 공개 | 대상 줄의 설명 수치와 버튼의 등급 이름 갱신 |
 | 다시 뽑기 | 팝업을 닫지 않고 3장을 교체. 회전 후이거나 남은 수 0 이면 비활성 |
 | 카드 누름 | 획득 1회(`SoulSlotService` 확정 가드) → `Close(reuse: false)` → `Resume()` |
 | ESC·뒤로 | 팝업은 닫히지 않고, 전투 나가기 버튼은 선택 중 비활성(현행) |
-| 선택 중 승패 | 정지 상태라 발생하지 않는다. 기존 `EndBattle` 의 런 패널 강제 닫기는 필요 없어진다 |
+| 선택 중 승패 | 정지 상태라 발생하지 않는다. 기존 `EndBattle` 의 런 패널 강제 닫기는 없다. 단 카드 임계 통과와 처치가 같은 타격이면 선택창을 띄우지 않고, 창을 여는 비동기 구간에 전투가 끝나면 바로 닫는다 |
 | 팝업 로드 실패 | 오류 로그 후 재개(트리거만 소모, 현행과 같음) |
 
 ## 7. 마을 해금(슬라이스 4)
@@ -737,7 +742,8 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 - `RunSecretRules.FindNew(db, session)` — 새로 충족한 `secretId` 목록(데이터 행 순서, 이미 깨어난 것·출전하지 않은 몬스터 제외, §4.8)
 - `RunShop`(§5, 영입 추첨 포함)
 - `RunGrowth.JoinCards(activeCardCounts, min)`(§5.4), `RunSpeciesBonusRules.Resolve(db, activeRaceCount)`(§5.5)
-- `RunCardPopupViewModel`(§6.6): 제시 3장·영혼 슬롯 상태·다시 뽑기·획득 확정. 카드 한 장의 표시값은 `RunCardViewData`(cardId, 이름, 설명, 분류, 분류 색, 대상 몬스터, 보유 중첩, 중첩 상한, 등급 이름·색, 대상 지정 가능·지정됨, 대표 아이콘 = 몬스터 `ERace` 이거나 `ERunCardSymbol`)
+- `RunCardPopupViewModel`(§6.6): 제시 3장·영혼 슬롯 상태·다시 뽑기·획득 확정. 카드 한 장의 표시값은 `RunCardViewData`(cardId, 이름, 설명, 분류·분류 글자·분류 색, 대상 몬스터, 보유 중첩, 중첩 상한, 대표 아이콘 = 몬스터 `ERace` 이거나 `ERunCardSymbol`, 대상 버튼 표시·가능·지정·글자·색, 획득 가능)
+- 슬라이스 1 의 `IRunSession` 에는 제시 횟수 `OfferCount`·`CountOffer()`(변신 보장 판정)와 `AddRerolls(int)` 가 더 있다
 
 ### 11.4 기존 코드 연결점
 
@@ -751,7 +757,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 | `MonsterTraitService` | 런 전투 시작에 전 몬스터 단계 0 으로 생성하고 `HasAny` 가 거짓이어도 폐기하지 않는다(현재 생성 위치 `ApplyMetaBonuses` 는 런이 건너뛴다, §3.1). 런은 단계 표를 `RunSession.AwakenedSecrets` 의 `TraitTier` 보상에서 만든다. 전투 중 발견을 위해 `SetTier(species, tier)` + 필드 몬스터 재구성 추가. 단계가 0 에서 양수가 될 때는 지금 생성자에서만 하는 구독(도깨비불 가시 껍질의 영웅 `OnDamageDealt`)도 `SetTier` 가 수행한다(빠지면 데이터로 추가한 그 능력이 조용히 동작하지 않는다) |
 | 숨은 능력 | `BattleController`(Run)가 §4.8 판정 시점에 `RunSecretRules.FindNew` 호출 → `MarkAwakened` → 배너 → 보상을 `RunCardApplier` 와 같은 경로로 적용. 성장 등급·카드 수에는 넣지 않는다 |
 | `SkillUnlockCutsceneController` | 완성 문구를 그대로 재생하는 `EnqueueMessage(string)` 추가(기존 `Enqueue` 불변)와 재생 종료를 기다릴 수단 추가. 런 전투에서 배너 핸들을 영웅 스킬 컷인과 한 큐로 공유 |
-| 영혼 슬롯 | `SoulSlotService` 의 카드 식별자를 `ECardId` → 문자열 `cardId` 로, `RunCardPanelViewModel` 을 `RunCardPopupViewModel`(입력 `RunCardViewData`)로 교체 |
+| 영혼 슬롯 | `SoulSlotService` 의 대상 식별자를 `ECardId` → 제시 칸 인덱스로(획득 기록은 문자열 `cardId`·몬스터·등급), `RunCardPopupViewModel`(입력 `RunCardViewData`) 신규. 옛 `RunCardPanelViewModel` 은 남아 있다(§6.6) |
 | 카드 선택 호출 | 런은 `_isRun` 분기에서 `EUI.RunCardSelectionPopup` 을 띄우고 완료를 기다린 뒤 `Resume()`. `RunCardPanel` 상주 열기, `ApplyRunViewInset`, `_runPickTcs` 강제 해제 호출 제거. 챕터·탑·데일리 분기는 수정하지 않는다 |
 | 첫 소환 순서(런) | 1번째 카드 획득 후에 `ApplyFirstSpawnDelays` 와 `_spawnersActive` 가동(§6.6). 다른 모드의 시작 순서는 불변 |
 | `BattleHud` | `BattleHudArg` 에 런 표시값 1개 추가: 참이면 액티브 카운트다운·빌드 패널·시너지 패널 숨김. 거짓(기본)이면 현행. 런은 `OnRightColumnChanged` 를 넘기지 않는다(현행 코드와 같음) |
@@ -767,7 +773,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 
 - `RunShopPopup.prefab`, 셀 `RunShopItemCell.prefab`(둥지 선택은 기존 `RunNestTile.prefab` 재사용) → `Assets/_Lair/Art/UI/`, Addressable. 팝업 크기 1136×640.
 - JSON 19개 = `EData` 값명. SO 신규 0. 신규 아트 0. 상점 팝업은 영입 칸(몬스터 아이콘 배열 6)과 일반 칸 2종의 셀 모양을 쓴다.
-- `RunCardSelectionPopup.prefab`: `CardSelectionPopup.prefab`(가로 3줄)의 Prefab Variant, Addressable. 배치는 §6.6 좌표. 줄 구조는 상속하고 설명 폭만 줄인다. 추가 위젯은 줄 밖 오른쪽의 룰렛 대상 버튼 3, 영혼 슬롯 바(조각 수·안내·릴·돌리기), 다시 뽑기 버튼. 아이콘 배열(몬스터 6·기호 3) 배선. 스프라이트는 기존 `CardSelect*`·`CommonUI*` 재사용.
+- `RunCardSelectionPopup.prefab`: `CardSelectionPopup.prefab`(가로 3줄)의 Prefab Variant, Addressable. 배치는 §6.6 좌표. 줄 구조는 상속하고 설명·이름·분류 칩 좌표와 아이콘 안쪽 크기만 조정한다. 추가 위젯은 줄 밖 오른쪽의 룰렛 대상 버튼 3, 영혼 슬롯 바(조각 수·안내·릴·돌리기), 다시 뽑기 버튼. 아이콘 배열(몬스터 6·기호 3) 배선. 스프라이트는 기존 `CardSelect*`·`CommonUI*` 재사용.
 - 전투 HUD 프리팹은 수정하지 않는다.
 
 ## 12. 검증 게이트
