@@ -1,7 +1,10 @@
 [
   {
+    "_skillId": "영웅 스킬 ID",
     "skillId": "DashStrike",
+    "_paramKey": "스킬 파라미터 이름",
     "paramKey": "damage",
+    "_value": "정수 의미 값(damage·tickCount 등)도 float 로 저장하고 읽을 때 반올림",
     "value": 80
   },
   {

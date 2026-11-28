@@ -1,11 +1,18 @@
 [
   {
+    "_scene": "씬(Village/Loading)",
     "scene": "Village",
+    "_monster": "쇼케이스에 세우는 몬스터",
     "monster": "Wisp",
+    "_behavior": "행동(Stand 대기 / Wander 배회)",
     "behavior": "Wander",
+    "_speedDots": "이동 속도(도트/초)",
     "speedDots": 26,
+    "_flying": "공중 몬스터 여부",
     "flying": false,
+    "_startFacingLeft": "처음에 왼쪽을 보는지",
     "startFacingLeft": false,
+    "_orderBase": "그리기 순서 기준값",
     "orderBase": 0
   },
   {

@@ -1,16 +1,28 @@
 [
   {
+    "_heroId": "영웅 ID",
     "heroId": "Assassin",
+    "_huntRadius": "사냥감을 찾는 반경",
     "huntRadius": 9.0,
+    "_retargetScoreMul": "목표 교체에 필요한 점수 배율",
     "retargetScoreMul": 1.5,
+    "_strikeWindowSec": "연속 공격 허용 시간(초)",
     "strikeWindowSec": 2.8,
+    "_crowdCount": "포위로 판정하는 몬스터 수",
     "crowdCount": 3,
+    "_crowdRadius": "포위 판정 반경",
     "crowdRadius": 2.0,
+    "_slipDistance": "빠져나가는 이동 거리",
     "slipDistance": 3.5,
+    "_slipDurationSec": "빠져나가는 데 걸리는 시간(초)",
     "slipDurationSec": 0.2,
+    "_slipInvulnSec": "빠져나가는 동안 무적 시간(초)",
     "slipInvulnSec": 0.2,
+    "_slipCooldownSec": "빠져나가기 재사용 대기(초)",
     "slipCooldownSec": 5.0,
+    "_minDwellSec": "목표를 바꾸기 전 최소 유지 시간(초)",
     "minDwellSec": 0.4,
+    "_arenaSoftRadius": "투기장 중심에서 벗어나지 않으려는 반경",
     "arenaSoftRadius": 7.0
   }
 ]

@@ -1,11 +1,18 @@
 [
   {
+    "_heroId": "영웅 ID",
     "heroId": "Berserker",
+    "_huntRadius": "사냥감을 찾는 반경",
     "huntRadius": 10.0,
+    "_clusterRadius": "몬스터 무리로 보는 반경",
     "clusterRadius": 2.2,
+    "_retargetCountMargin": "목표를 바꾸는 데 필요한 무리 수 차이",
     "retargetCountMargin": 2,
+    "_retargetIntervalSec": "목표 재탐색 간격(초)",
     "retargetIntervalSec": 1.0,
+    "_minDwellSec": "목표를 바꾸기 전 최소 유지 시간(초)",
     "minDwellSec": 0.4,
+    "_arenaSoftRadius": "투기장 중심에서 벗어나지 않으려는 반경",
     "arenaSoftRadius": 7.0
   }
 ]

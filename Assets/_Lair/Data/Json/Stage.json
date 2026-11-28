@@ -1,12 +1,20 @@
 [
   {
+    "_chapterId": "챕터 번호",
     "chapterId": 1,
+    "_stageIndex": "챕터 안 스테이지 번호(1~5)",
     "stageIndex": 1,
+    "_nameKey": "스테이지 이름 문구 ID",
     "nameKey": 1101,
+    "_hpMultiplier": "영웅 HP 배율",
     "hpMultiplier": 1.0,
+    "_powerMultiplier": "영웅 공격력 배율",
     "powerMultiplier": 1.0,
+    "_targetClearSec": "목표 클리어 시간(초)",
     "targetClearSec": 130,
+    "_heroScale": "영웅 외형 — 크기 배율(> 0)과 강화 외형 티어(0~4). 25행 전부 값을 갖는 필수 1:1 이라 관계 데이터 없이 직접 필드.",
     "heroScale": 1.0,
+    "_heroTier": "영웅 외형 단계",
     "heroTier": 0
   },
   {

@@ -1,12 +1,20 @@
 [
   {
+    "_heroId": "영웅 ID",
     "heroId": "Archer",
+    "_triggerDist": "이 거리보다 가까우면 물러난다",
     "triggerDist": 3.0,
+    "_resumeDist": "이 거리가 되면 다시 공격한다",
     "resumeDist": 4.5,
+    "_threatRadius": "위협으로 보는 반경",
     "threatRadius": 4.0,
+    "_arenaSoftRadius": "투기장 중심에서 벗어나지 않으려는 반경",
     "arenaSoftRadius": 7.0,
+    "_corneredCheckSec": "몰렸는지 확인하는 간격(초)",
     "corneredCheckSec": 0.5,
+    "_corneredMinMove": "몰림 판정 최소 이동 거리",
     "corneredMinMove": 0.3,
+    "_minDwellSec": "행동을 바꾸기 전 최소 유지 시간(초)",
     "minDwellSec": 0.4
   }
 ]

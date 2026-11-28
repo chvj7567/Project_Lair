@@ -1,7 +1,11 @@
 {
+  "_heroHp": "영웅 HP 앵커",
   "heroHp": 4000,
+  "_heroPower": "영웅 공격력 앵커",
   "heroPower": 50,
+  "_runDuration": "한 판 길이(초)",
   "runDuration": 300,
+  "_passiveThresholds": "패시브 카드 3택1 을 여는 영웅 HP 비율 (내림차순)",
   "passiveThresholds": [
     0.9,
     0.8,
@@ -13,6 +17,7 @@
     0.2,
     0.1
   ],
+  "_activeThresholds": "액티브 카드 3택1 을 여는 경과 초 (오름차순)",
   "activeThresholds": [
     30,
     90,
