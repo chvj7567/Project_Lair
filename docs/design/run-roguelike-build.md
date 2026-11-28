@@ -219,10 +219,9 @@
 
 1. 칸마다: 아직 이번 제시에 없는 자격 후보가 있는 분류들 중 §4.1 가중치로 분류를 뽑고, 그 분류 안에서 **대상 몬스터의 둥지 수를 가중치로** 1장을 뽑는다(조합은 두 몬스터 둥지 수의 평균, 채움은 균등). 후보는 출전 몬스터의 카드뿐이다.
 2. 3장은 서로 다르다(같은 템플릿의 다른 몬스터는 다른 카드다).
-3. **변신 보장**: 런의 1~3번째 제시에 변신이 한 번도 없었으면 4번째 제시(`evolvePityOffer` 4)의 첫 칸을 자격 있는 변신 중에서(1번 가중치) 고정한다. 어느 몬스터의 어느 갈래인지는 무작위다. 자격 있는 변신이 하나도 없으면(변신이 없는 몬스터만 출전) 그 칸은 1번의 일반 추첨으로 채운다.
-   - **합류 보장**: 새로 영입한 몬스터가 있으면 다음 전투의 첫 제시에 몬스터마다 `joinGuaranteeCount`(1) 칸을 그 몬스터의 강화·변신 카드(분류 가중치)로 고정한다. 순서는 변신 보장이 1번 칸, 합류 보장이 그 뒤 칸을 영입한 순서대로 쓰며, 칸이 모자라면 먼저 영입한 몬스터부터다. 그 제시를 마치면 보장은 소멸한다.
+3. **합류 보장**(변신은 1번의 분류 가중치로만 나오며 고정 칸이 없다): 새로 영입한 몬스터가 있으면 다음 전투의 첫 제시에 몬스터마다 `joinGuaranteeCount`(1) 칸을 그 몬스터의 강화·변신 카드(분류 가중치)로 고정한다. 칸은 첫 칸부터 영입한 순서대로 쓰며, 칸이 모자라면 먼저 영입한 몬스터부터다. 그 제시를 마치면 보장은 소멸한다.
 4. 난수 시드 = `runSeed ^ (stageLinear×10007) ^ (offerIndexInStage×101) ^ (rerollCount×7)`. 같은 상태면 같은 3장이 나온다.
-5. **다시 뽑기**: 다시 뽑기권 1장을 써서 `rerollCount` 를 1 올리고 3장을 다시 뽑는다. 영혼 슬롯을 한 번이라도 돌린 제시에서는 쓸 수 없다. 변신 보장 칸도 다시 뽑힌다(보장은 해당 제시에 계속 적용). "변신이 제시됐다"는 기록은 그 제시에서 카드를 획득할 때 남기며, **다시 뽑기 전에 한 번이라도 변신이 보였으면 마지막 3장에 없어도 제시된 것으로 친다**(`RunCardPopupViewModel`, 테스트로 고정).
+5. **다시 뽑기**: 다시 뽑기권 1장을 써서 `rerollCount` 를 1 올리고 3장을 다시 뽑는다. 영혼 슬롯을 한 번이라도 돌린 제시에서는 쓸 수 없다. 합류 보장 칸도 다시 뽑힌다(보장은 해당 제시에 계속 적용). "변신이 제시됐다"는 기록은 두지 않는다.
 6. 건너뛰기는 없다. 3장 중 1장을 반드시 획득한다.
 
 #### 등장 확률 검산
@@ -230,7 +229,7 @@
 - 강화 카드는 몬스터마다 4종(공통 3 + 고유 1)이라 둥지 6곳의 가중치 합은 출전 종류 수와 무관하게 4×6 = 24 다. 둥지 k 곳인 몬스터의 특정 강화 카드가 한 제시에 나올 확률 = 3칸 × 강화 비중 × k/24.
 - k=2: 1번째 제시(강화만) 0.25, 이후(강화 비중 0.75) 0.19. k=1: 0.125 / 0.094. 둥지가 늘면 그 몬스터 카드가 그만큼 자주 나오고, 종류가 늘어도 둥지 2곳 몬스터의 확률은 줄지 않는다(출전 위주 유지).
 - 새로 영입한 몬스터(보통 둥지 1곳)는 확률이 낮으므로 합류 보장이 첫 카드를 챙긴다.
-- 변신 보장은 4번째 제시에 그대로 걸린다. 시험판의 6종은 모두 변신이 있고 1~3번째 제시에서 카드를 받으므로 자격 있는 변신이 있다(변신 없는 몬스터를 나중에 추가해도 3번의 일반 추첨으로 넘어간다).
+- 변신은 순수 확률이다(보장 없음). 1번째 제시(전투 시작)는 카드 0장이라 변신 자격이 없고, 2번째 제시부터 한 칸이 변신일 확률은 20/(60+20) = 0.25(조합 자격이 생기면 20/88 = 0.227). 한 제시에 변신이 하나라도 보일 확률 = 1−(1−0.25)^3 = 0.578(0.227이면 0.538). 시험판 9회 제시 중 변신을 볼 수 있는 제시는 2~9번째 8회이므로 한 번도 못 볼 확률 = (1−0.578)^8 = 0.422^8 ≈ 0.001, 보수적으로 0.462^8 ≈ 0.002, 칸 확률 0.20 으로 낮춰 잡아도 0.512^8 ≈ 0.005. 즉 약 0.1~0.5%(200~1,000판에 1판). 변신을 보고도 안 고르는 경우는 별개다. RQ 로 실측한다(§15).
 
 ### 4.6 성장 등급(눈에 보이는 성장)
 
@@ -525,7 +524,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 |---|---|
 | 파일 | 로컬 별도 파일 `run_save.json`. `MetaProfile`·클라우드에 넣지 않는다 |
 | 저장 시점 | 상점 진입, 상점 구매·새로고침마다, 전투 시작 직전 |
-| 내용 | 버전, runSeed, stageLinear, phase(Shop/Battle), 선택 몬스터 순서, 둥지 6곳(몬스터·증원·가속), 획득 카드(cardId·몬스터·등급), 엽전, 조각, 다시 뽑기권, 상점 진열·구매 여부·새로고침 횟수, `EvolveOffered`, 깨어난 숨은 능력 ID, `ShopSkipStreak`, 몬스터별 합류 보정·합류 보장 대기 |
+| 내용 | 버전, runSeed, stageLinear, phase(Shop/Battle), 선택 몬스터 순서, 둥지 6곳(몬스터·증원·가속), 획득 카드(cardId·몬스터·등급), 엽전, 조각, 다시 뽑기권, 상점 진열·구매 여부·새로고침 횟수, 깨어난 숨은 능력 ID, `ShopSkipStreak`, 몬스터별 합류 보정·합류 보장 대기 |
 | 이어하기 | 마을 [런 시작] 이 [이어하기]/[새 런] 을 보여 준다. 전투 중 종료는 **그 전투를 처음부터**, 카드 제시는 같은 시드라 같은 카드 |
 | 삭제 | 패배·클리어·포기 |
 | 손상 | 읽기 실패 시 파일을 `run_save.bad` 로 옮기고 새 런 안내 1회 |
@@ -722,7 +721,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 
 | JSON(= `EData` 값명) | 키 | 필드 | 시험판 값 |
 |---|---|---|---|
-| `RunConfig` | - | 기존 `pickCount`, `startStageLinear` + `battleSeconds`, `cardHpThresholds`(float[]), `offerCount`, `evolvePityOffer`, `growthCardCounts`(int[]), `joinCardsMin`, `joinGuaranteeCount`, `heroHpBase`, `heroHpStep`, `heroPowerBase`, `heroPowerStep`, `bossHpMul` | 3, 1, 150, [1.0,0.6,0.25], 3, 4, [2,4,6,8], 1, 1, 0.55, 0.10, 0.70, 0.04, 1.2 |
+| `RunConfig` | - | 기존 `pickCount`, `startStageLinear` + `battleSeconds`, `cardHpThresholds`(float[]), `offerCount`, `growthCardCounts`(int[]), `joinCardsMin`, `joinGuaranteeCount`, `heroHpBase`, `heroHpStep`, `heroPowerBase`, `heroPowerStep`, `bossHpMul` | 3, 1, 150, [1.0,0.6,0.25], 3, [2,4,6,8], 1, 1, 0.55, 0.10, 0.70, 0.04, 1.2 |
 | `RunConfig_StageCap` | - | `lastStageLinear` | 3 |
 | `RunCardCategory` | `category` | `category`, `offerWeight`, `minSpeciesCards` | §4.1 표 4행 |
 | `RunCard` | `cardId` | `cardId`(string), `category`, `targetKind`(`EachSpecies`/`Species`/`Team`), `nameKey`, `descKey` | 30행 |
@@ -806,7 +805,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 
 ### 11.2 Interface(`Run/CommonInterface.cs`)
 
-- `IRunSession` 확장: 읽기 `RunSeed`, `Coins`, `Rerolls`, `NestOutputBonus`, `NestHasteCount`, `Picks`(cardId·race·grade), `EvolveOffered`(변신이 한 번이라도 제시됐는가, §4.5 보장 판정) / 쓰기 `MarkEvolveOffered()`, `RecordPick(string cardId, ERace? race, int grade)`(`race` null = `Team`·조합), `TrySpendCoins(int)`, `AddCoins(int)`, `TryUseReroll()`, `RecruitNest(int slot, ERace race)`(처음 합류면 합류 보정 계산·보장 대기 등록), `ConsumeJoinGuarantees()`, `AdvanceStage()`; 읽기 `CardCountOf(ERace)`(보정 포함), `PickCountOf(ERace)`(실제 획득), `NestCountOf(ERace)`, `ActiveRaceCount`, `PendingJoinRaces`; 숨은 능력용 읽기 `AwakenedSecrets`, `ShopSkipStreak` / 쓰기 `MarkAwakened(string secretId)`, `CloseShopVisit(bool boughtAnything)`(구매 0건이면 `ShopSkipStreak` +1, 아니면 0. 새로고침은 구매가 아니다); 티어용 읽기 `TierOf(ERace)`(0~3, 기본 0) / 쓰기 `AdvanceTier(ERace race)`(현재 티어 +1, 3 이면 거절. 몬스터의 둥지가 0곳이어도 값은 보존)
+- `IRunSession` 확장: 읽기 `RunSeed`, `Coins`, `Rerolls`, `NestOutputBonus`, `NestHasteCount`, `Picks`(cardId·race·grade), 쓰기 `RecordPick(string cardId, ERace? race, int grade)`(`race` null = `Team`·조합), `TrySpendCoins(int)`, `AddCoins(int)`, `TryUseReroll()`, `RecruitNest(int slot, ERace race)`(처음 합류면 합류 보정 계산·보장 대기 등록), `ConsumeJoinGuarantees()`, `AdvanceStage()`; 읽기 `CardCountOf(ERace)`(보정 포함), `PickCountOf(ERace)`(실제 획득), `NestCountOf(ERace)`, `ActiveRaceCount`, `PendingJoinRaces`; 숨은 능력용 읽기 `AwakenedSecrets`, `ShopSkipStreak` / 쓰기 `MarkAwakened(string secretId)`, `CloseShopVisit(bool boughtAnything)`(구매 0건이면 `ShopSkipStreak` +1, 아니면 0. 새로고침은 구매가 아니다); 티어용 읽기 `TierOf(ERace)`(0~3, 기본 0) / 쓰기 `AdvanceTier(ERace race)`(현재 티어 +1, 3 이면 거절. 몬스터의 둥지가 0곳이어도 값은 보존)
 - `IRunShop`: `Items`, `Recruits`, `TryBuy(int index, int nestSlot, ERace? race)`, `TryBuyTier(int index)`(`TierUp` 칸 전용: 둥지 선택 없음, 가격 = 그 칸의 몬스터가 가진 다음 티어의 `RunShopItem_TierPrice`, 성공 시 `AdvanceTier` + 엽전 한 번 차감), `TryRecruit(int index, int nestSlot)`, `TryRefresh()`, `RefreshCost`, `Close()`(`CloseShopVisit` 호출)
 
 ### 11.3 순수 로직(Unity 비의존, EditMode 대상)
@@ -820,7 +819,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 - `RunShop`(§5, 영입 추첨 포함)
 - `RunGrowth.JoinCards(activeCardCounts, min)`(§5.4), `RunSpeciesBonusRules.Resolve(db, activeRaceCount)`(§5.5)
 - `RunCardPopupViewModel`(§6.6): 제시 3장·영혼 슬롯 상태·다시 뽑기·획득 확정. 카드 한 장의 표시값은 `RunCardViewData`(cardId, 이름, 설명, 분류·분류 글자·분류 색, 대상 몬스터, 보유 중첩, 중첩 상한, 대표 아이콘 = 몬스터 `ERace` 이거나 `ERunCardSymbol`, 대상 버튼 표시·가능·지정·글자·색, 획득 가능)
-- 슬라이스 1 의 `IRunSession` 에는 제시 횟수 `OfferCount`·`CountOffer()`(변신 보장 판정)와 `AddRerolls(int)` 가 더 있다
+- 슬라이스 1 의 `IRunSession` 에는 `AddRerolls(int)` 가 더 있다(제시 횟수 `OfferCount`·`CountOffer()` 는 쓰지 않는다)
 
 ### 11.4 기존 코드 연결점
 
@@ -863,7 +862,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | RB1 | 데이터 검증 | §9.3 위반 각각 예외 |
 | RB2 | 제시 규칙 | 시작 20조합 × 무작위 영입을 섞은 시드 10,000런 × 9제시에서 자격 없는 카드(비출전 몬스터 포함) 0, 중복 0, 항상 3장. 특정 강화 카드 등장 빈도가 둥지 수에 비례(§4.5 산식 ±1.5%p, 100,000제시). 어떤 시작 조합도 조합 카드가 1개 이상 존재 |
 | RB3 | 갈래 배타 | 변신 획득 후 같은 몬스터의 다른 변신 제시 0 |
-| RB4 | 변신 보장 | 10,000런 전부 4번째 제시까지 변신 1회 이상 |
+| RB4 | 변신 순수 확률 | 보장 없음 확인: 시드 10,000개의 2번째 제시 칸당 변신 비율 0.25±0.02(조합 자격 전), 제시 1회째 변신 0 |
 | RB5 | 시드 결정성 | 같은 상태 두 번 호출 = 같은 3장·같은 상점 진열 |
 | RB6 | 인계 | 2번째 전투 시작의 몬스터 배율·둥지 마릿수·주기·등급 = 1번째 종료 + 상점 구매분. 엽전 재지급 0 |
 | RB7 | 등급 슬롯 | 강화만 배율 적용, 7등급 모두 결과 > 0 |
@@ -875,7 +874,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | RB13 | 숨은 능력 판정 | 6개 각각 조건 경계 직전 0회·충족 시 1회, 두 번 깨어나지 않음, 출전하지 않은 몬스터는 0. 카드 1장→2장, 도깨비불 둥지 2→3, 3번째 전투 시작의 사신 카드 0장/1장·둥지 2/1(합류 보정은 0장 판정에 영향 없음), 상점 연속 지나감 1회/2회(중간 구매 시 초기화, 새로고침만 한 방문은 지나감). 보상은 즉시 적용·다음 전투 재적용 1회, 보유 카드 수·성장 등급·조합 자격 불변. 전투 중 가시 껍질 발견 시 반사 동작 |
 | RB14 | 미발견 흔적 0·연출 순서 | 숨은 능력이 하나도 깨어나지 않은 런에서 런 시작·카드 팝업·상점·HUD·결과창의 모든 글자에 `RunSecret.nameKey`·`descKey` 문구 0건, 잠금 칸·진행도·"발견" 구역 0, 카드 제시·상점 상품에 숨은 능력 0. 발견 시 배너 2번이 끝난 뒤에 다음 카드 창·첫 소환 |
 | RB16 | 티어 강화 상품 | ① 모든 출전 몬스터가 T3 면 `TierUp` 이 진열 추첨에서 빠지고, 둥지 0곳 몬스터는 대상이 아니며, 한 방문 `TierUp` 칸 ≤ 1. ② 가격 = 그 몬스터의 다음 티어 가격(T0→T1 150, T1→T2 260, T2→T3 200), 단계 건너뛰기 없음, 연타에도 엽전 차감 1회·티어 +1 1회, 잔액 부족 시 구매 거절·잔액 불변. ③ 같은 몬스터의 모든 둥지·모든 등급이 같은 티어(영입으로 둥지 증가·성장 등급 상승 후에도 유지). ④ 구매 후 다음 전투 시작에서 그 (몬스터, 티어) 시트가 로드되고 전투 종료 시 해제되며 HP·공격 배율이 정확히 ×1.3924/×1.93877776/×2.2877577568 로 1회만 적용(재적용 중복 0, 구매 안 한 몬스터 불변). ⑤ 둥지가 0곳이 된 몬스터의 티어가 보존되고 재영입 시 복원, 처음 합류 몬스터는 T0 이며 합류 보정이 티어를 올리지 않음. ⑥ 티어 구매는 보유 카드 수·성장 등급·숨은 능력 조건에 영향 0, 구매 1건으로 `ShopSkipStreak` 초기화. ⑦ 런 전후 `MetaProfile.ShopLevels` 동일(비오염), 챕터 상점 티어·소울 비용 불변. ⑧ 로드 검증: 가격 이중·누락·`EnhanceTier` 와 `tier` 불일치 예외 |
-| RB15 | 영입·합류·보너스 | 영입 2칸 서로 다른 몬스터, 가중치 3:1 빈도, 가격 80·연타 1회, 같은 몬스터 둥지 선택 불가, 둥지 증원·가속 유지, 합류 보정 1회(재합류 0), 다음 첫 제시에 보장 카드·변신 보장과 겹치면 칸 순서 준수, 둥지 0곳 몬스터는 후보·보너스 제외·재영입 시 카드·등급·변신·숨은 능력 복원, 종류 3/4/5/6 의 배율과 전투 시작 1회 적용 |
+| RB15 | 영입·합류·보너스 | 영입 2칸 서로 다른 몬스터, 가중치 3:1 빈도, 가격 80·연타 1회, 같은 몬스터 둥지 선택 불가, 둥지 증원·가속 유지, 합류 보정 1회(재합류 0), 다음 첫 제시에 보장 카드가 첫 칸부터 영입 순서대로 채워짐, 둥지 0곳 몬스터는 후보·보너스 제외·재영입 시 카드·등급·변신·숨은 능력 복원, 종류 3/4/5/6 의 배율과 전투 시작 1회 적용 |
 
 ### 12.2 qa-simulator(기존 `BalanceSimulationTest` 에 런 모드·카드 강제 선택·영입·상점 정책을 넣는 작업이 선행)
 
@@ -960,6 +959,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 영웅 1명(기사)이라 갈래 상성 검증 부족 | 슬라이스 3 에서 균형 붕괴 | 5영웅 헤드리스 비교를 슬라이스 3 선행 |
 | 난이도 시작값이 측정 없는 추정 | 첫 판이 너무 쉽거나 어려움 | `RunConfig` 수치만 조정, RQ1·RQ2 |
 | 3종 런의 카드 40~42회 상한 | 전체 런 후반이 채움 반복 | 슬라이스 3 진입 조건: 3종 런 비채움 상한 75회 이상 |
+| 변신을 못 보는 판 가능성(보장 폐지, 9회 제시 중 한 번도 못 볼 확률 약 0.1~0.5%) | 변신 중심 빌드·핵심 예시(낫 던지기) 체험 실패 | RQ 로 확인: 시험판 판 중 변신을 한 번도 못 본 판 비율 1% 이하(RQ3 시뮬 부산물로 집계). 초과 시 `RunCard` 변신 가중치 20 을 올린다 |
 | 증원·변신·영입으로 동시 몬스터 증가(전역 캡 없음, 환령이 가장 위험) | 프레임 저하 | 증원 둥지당 1, RQ6 |
 | 콘텐츠가 두 배(6종: 카드 30행·변신 12·숨은 능력 6) | 시험판 지연, 수치 조정 부담 | 슬라이스 1·2 는 3종 콘텐츠로 루프 확인 후 2B |
 | 집중과 다양의 한쪽이 정답 | H1·H2 실패 | RQ9·RQ10, `RunSpeciesBonus` 수치만 조정. 보너스 근거는 변신·조합을 뺀 산술 |
