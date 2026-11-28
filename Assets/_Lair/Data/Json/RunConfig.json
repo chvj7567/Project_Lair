@@ -5,8 +5,9 @@
   "startStageLinear": 1,
   "_battleSeconds": "전투 제한 시간(초). 못 잡으면 패배",
   "battleSeconds": 150,
-  "_cardHpThresholds": "전투 중 카드 선택창이 뜨는 영웅 HP 비율(내림차순). 전투 시작 때 1번은 따로 자동 제시",
+  "_cardHpThresholds": "전투 중 카드 선택창이 뜨는 영웅 HP 비율. 첫 값 1.0 = 전투 시작 시 제시(고정), 이후 값 = 그 영웅 HP 비율에서 제시(내림차순)",
   "cardHpThresholds": [
+    1.0,
     0.6,
     0.25
   ],

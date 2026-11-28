@@ -153,11 +153,14 @@ namespace Lair.Data
             bool thresholdsOk = thresholds != null && thresholds.Length > 0;
             for (int i = 0; thresholdsOk && i < thresholds.Length; ++i)
             {
-                thresholdsOk = thresholds[i] > 0f && thresholds[i] < 1f && (i == 0 || thresholds[i] < thresholds[i - 1]);
+                //# 첫 값 1.0 = 전투 시작 제시(고정), 나머지는 0<v<1 내림차순.
+                thresholdsOk = i == 0
+                    ? Math.Abs(thresholds[0] - 1f) < FractionEpsilon
+                    : thresholds[i] > 0f && thresholds[i] < thresholds[i - 1];
             }
             if (thresholdsOk == false)
             {
-                errors.Add("RunConfig cardHpThresholds 는 0~1 사이 내림차순이어야 함");
+                errors.Add("RunConfig cardHpThresholds 는 첫 값 1.0(전투 시작) 뒤로 0~1 사이 내림차순이어야 함");
             }
         }
 
@@ -166,8 +169,10 @@ namespace Lair.Data
         {
             if (chapters == null)
                 return;
-            foreach (float threshold in Config.cardHpThresholds ?? Array.Empty<float>())
+            float[] cardThresholds = Config.cardHpThresholds ?? Array.Empty<float>();
+            for (int t = 1; t < cardThresholds.Length; ++t)
             {
+                float threshold = cardThresholds[t];
                 if (heroSkills != null)
                 {
                     foreach (string heroId in chapters.HeroIds)

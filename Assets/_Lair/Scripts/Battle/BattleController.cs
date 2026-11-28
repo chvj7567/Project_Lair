@@ -251,7 +251,15 @@ namespace Lair.Battle
             //# Slice C — BalanceConfig 의 런 길이 적용
             //# 런은 제한 시간·카드 시점이 RunConfig 이고 액티브 트리거가 없다.
             _model.TotalSeconds = _isRun ? RunDatabase.Current.Config.battleSeconds : _balance.RunDuration;
-            float[] passiveThresholds = _isRun ? RunDatabase.Current.Config.cardHpThresholds : _balance.PassiveThresholds;
+            //# 런은 cardHpThresholds[0](=1.0)이 전투 시작 제시라 HP 구간(트리거 서비스·보스 바 눈금)은 나머지만 쓴다. 큐 인덱스는 설정 배열 기준(HP 구간 = 서비스 인덱스 + 1).
+            int runTriggerOffset = _isRun ? 1 : 0;
+            float[] passiveThresholds = _isRun ? null : _balance.PassiveThresholds;
+            if (_isRun)
+            {
+                float[] cardThresholds = RunDatabase.Current.Config.cardHpThresholds;
+                passiveThresholds = new float[cardThresholds.Length - runTriggerOffset];
+                System.Array.Copy(cardThresholds, runTriggerOffset, passiveThresholds, 0, passiveThresholds.Length);
+            }
             _vm = new BattleViewModel(_model);
             _vm.BindTriggerThresholds(_isRun ? System.Array.Empty<float>() : _balance.ActiveThresholds, passiveThresholds);
             //# 런은 시작 카드를 고르기 전까지 나가기를 잠근다 — HUD 표시 뒤 카드 풀을 읽는 동안의 틈. 첫 선택 뒤 재개 때 풀린다.
@@ -351,7 +359,7 @@ namespace Lair.Battle
                 _passiveTriggers.OnTriggered += idx =>
                 {
                     _vm?.MarkPassiveTriggered(idx);
-                    _queue.Enqueue(TriggerQueue.Source.Passive, idx);
+                    _queue.Enqueue(TriggerQueue.Source.Passive, idx + runTriggerOffset);
                     TryProcessNext();
                 };
             }
@@ -445,7 +453,7 @@ namespace Lair.Battle
                 PopulateCardIcons(activeCards);
             }
 
-            //# 런 — 전투 시작 카드(음수 인덱스). 첫 소환은 이 선택이 끝난 뒤다.
+            //# 런 — 전투 시작 카드(설정 배열 0번 = 1.0). 첫 소환은 이 선택이 끝난 뒤다.
             if (_isRun)
             {
                 _queue.Enqueue(TriggerQueue.Source.Passive, RunStartTriggerIndex);
@@ -2583,8 +2591,8 @@ namespace Lair.Battle
             _processingQueue = false;
         }
 
-        //# 전투 시작 카드의 트리거 인덱스 — HP 눈금이 아니다.
-        private const int RunStartTriggerIndex = -1;
+        //# 전투 시작 카드의 트리거 인덱스 — cardHpThresholds[0](1.0 고정)에 대응.
+        private const int RunStartTriggerIndex = 0;
 
         //# 런 전투 시작 — 효과 적용기와 특성 서비스. 특성은 전 단계 0 으로 만들고 숨은 능력이 단계를 올린다(HasAny 와 무관하게 유지).
         private void SetupRunServices()
@@ -2619,7 +2627,7 @@ namespace Lair.Battle
             _pause.Pause();
             _vm.SetExitAvailable(false);
             //# 전투 시작 카드 — 제시 전에 시작 시점 조건을 판정한다.
-            if (entry.Index < 0)
+            if (entry.Index == RunStartTriggerIndex)
             {
                 await AwakenRunSecrets();
             }
@@ -2725,7 +2733,7 @@ namespace Lair.Battle
         private string RunSubtitle(int triggerIndex, RunConfigRow config)
         {
             string stage = StageProgress.ChapterOf(_spec.LinearStage) + "-" + _spec.StageIndex;
-            if (triggerIndex < 0)
+            if (triggerIndex == RunStartTriggerIndex)
                 return string.Format(LookupText(RunStrings.SubStart), stage);
             return string.Format(LookupText(RunStrings.SubHp), stage, PassiveTriggerService.ResolveHpPercent(config.cardHpThresholds, triggerIndex));
         }
