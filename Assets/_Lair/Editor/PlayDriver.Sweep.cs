@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
+using Lair.Meta;
+using Lair.Net;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,12 +20,11 @@ namespace Lair.EditorTools
         //# 네트워크·파괴·출격 동작 deny-list — 키 = "소속 팝업 타입:버튼 오브젝트명". 근거는 각 줄 주석.
         private static readonly string[] DenyKeys =
         {
-            "CloudPopup:RestoreButton",         //# 클라우드 복원 — 네트워크 + 로컬 세이브 덮어쓰기
+            "CloudPopup:RestoreButton",         //# 클라우드 복원 — 로컬 세이브 덮어쓰기 (오프라인 스텁에 더한 2차 방어)
             "CloudPopup:ConflictRestoreButton", //# 충돌 복원 — 위와 동일
             "CloudPopup:ConflictLaterButton",   //# 충돌 보류 — 클라우드 동기 상태 변경
-            "CloudPopup:NameConfirmButton",     //# 표시명 변경 — Firestore 쓰기
-            "ConfirmPopup:ConfirmButton",       //# 복원/전투 포기/유물 제작 확정 — 되돌릴 수 없음 (Cancel 로 닫는다)
-            "RelicPopup:CraftButton",           //# 유물 제작 — 조각을 소모하는 되돌릴 수 없는 확정 (relic-rework §12.6)
+            "CloudPopup:NameConfirmButton",     //# 표시명 변경 — 서버 쓰기 경로 (오프라인 스텁에 더한 2차 방어)
+            "ConfirmPopup:ConfirmButton",       //# 복원/전투 포기/유물 제작(RelicPopup/PrimaryButton → 확인 팝업) 확정 — 되돌릴 수 없음 (Cancel 로 닫는다)
             "DailyPopup:StartButton",           //# 데일리 판 시작 — 전투 진입(출격은 3단계에서만) + 데일리 기록 오염
             "TowerPopup:ChallengeButton",       //# 탑 도전 시작 — 전투 진입 + 탑 기록 오염
             "VillageHud:SortieButton",          //# 출격 — 3단계에서 의도적으로 수행
@@ -72,6 +74,7 @@ namespace Lair.EditorTools
         private static readonly List<string> ErrMsgs = new List<string>();
         private static readonly HashSet<string> BattleDone = new HashSet<string>();
         private static readonly Stack<IEnumerator> Routine = new Stack<IEnumerator>();
+        private static OfflineApiClient _netStub;
 
         private static double Now => EditorApplication.timeSinceStartup;
 
@@ -99,6 +102,8 @@ namespace Lair.EditorTools
             _targetScale = 1f;
             _startTime = Now;
             BackupSave();
+            _netStub = new OfflineApiClient();
+            InstallNetStub();
             Application.logMessageReceived += OnLog;
             EditorApplication.update += Tick;
             Routine.Push(Sweep());
@@ -119,6 +124,10 @@ namespace Lair.EditorTools
         {
             if (_running == false)
             {
+                //# Play 중 복원은 오프라인 스텁까지 해제한다 — Edit 모드 진입 시 자동 복원에 맡긴다.
+                if (Application.isPlaying)
+                    return "NOT RUNNING (save restores on Edit mode)";
+
                 RestoreSave();
                 return "NOT RUNNING (save restored if pending)";
             }
@@ -991,6 +1000,13 @@ namespace Lair.EditorTools
                 return;
             }
 
+            //# 스위프 시작 전에 진행 중이던 EnsureNetworkAsync 가 실클라이언트로 덮을 수 있다.
+            if (MetaSession.Api != _netStub)
+            {
+                InstallNetStub();
+                Record("FAIL", "net > 실서버 클라이언트가 설치됨 -> 스텁 재설치, 서버 쓰기 0 보장 불가");
+            }
+
             if (Now - _startTime > TimeLimitSec)
             {
                 Record("FAIL", $"전체 소요 상한 {TimeLimitSec:F0}초 초과 (phase={_phase})");
@@ -1052,6 +1068,7 @@ namespace Lair.EditorTools
                 sb.AppendLine($"state={(_running ? "RUNNING" : "DONE")} phase={_phase} reason={_endReason} elapsed={elapsed:F0}s");
                 sb.AppendLine($"총 클릭 {total} / PASS {_pass} / FAIL {_fail} / SKIP {_skip}");
                 sb.AppendLine("save: 시작 시 Temp/PlayDriverSaveBackup 백업, 종료(EnteredEditMode) 시 복원");
+                sb.AppendLine("net: 오프라인 스텁 — 차단한 쓰기 " + (_netStub == null ? "-" : _netStub.BlockedSummary));
                 sb.AppendLine($"FAIL 목록 ({Fails.Count}):");
                 foreach (string f in Fails)
                 {
@@ -1106,26 +1123,94 @@ namespace Lair.EditorTools
                     File.Delete(SavePath);
 
                 Directory.Delete(BackupDir, true);
-                ResetMetaSession();
                 Debug.Log("[PlayDriver] 세이브 복원 완료: " + SavePath);
             }
             catch (Exception e)
             {
                 Debug.LogWarning("[PlayDriver] 세이브 복원 실패 (Temp/PlayDriverSaveBackup 수동 복사 필요): " + e.Message);
             }
+            finally
+            {
+                ResetMetaSession();
+            }
         }
 
-        //# 도메인 리로드 비활성 시 정적 MetaSession 이 복원 전 프로필을 들고 있지 않게 비운다 (리플렉션 — 에디터 어셈블리 비참조).
+        //# 도메인 리로드 비활성 시 정적 MetaSession 에 복원 전 프로필·오프라인 스텁이 남지 않게 비운다 (Edit 모드 전용).
         private static void ResetMetaSession()
         {
-            Type t = Type.GetType("Lair.Meta.MetaSession, Lair");
-            if (t == null)
-                return;
+            MetaSession.Profile = null;
+            MetaSession.Store = null;
+            MetaSession.Api = null;
+            MetaSession.Cloud = null;
+            MetaSession.Ranking = null;
+        }
 
-            System.Reflection.FieldInfo profile = t.GetField("Profile");
-            System.Reflection.FieldInfo store = t.GetField("Store");
-            profile?.SetValue(null, null);
-            store?.SetValue(null, null);
+        //# ---------------- 오프라인 서버 스텁 ----------------
+
+        //# Play 중에는 원래 클라이언트로 되돌리지 않는다 — Finish 뒤에도 전투의 async 제출이 남을 수 있다.
+        private static void InstallNetStub()
+        {
+            MetaSession.Api = _netStub;
+            MetaSession.Cloud = new CloudSaveService(_netStub);
+            MetaSession.Ranking = new RankingClient(_netStub);
+        }
+
+        //# 서버를 전혀 호출하지 않는 클라이언트 — 쓰기는 세기만 하고 실패로 돌려주며, 읽기는 비어 있다.
+        private sealed class OfflineApiClient : ILairApiClient
+        {
+            private int _putSave;
+            private int _submitScore;
+            private int _submitStage;
+            private int _submitDaily;
+            private int _displayName;
+
+            public string BlockedSummary =>
+                $"PutSave={_putSave} SubmitScore={_submitScore} SubmitStage={_submitStage} SubmitDaily={_submitDaily} DisplayName={_displayName}";
+
+            public Task<CloudSaveResult> PutSaveAsync(MetaProfile profile, string clientUpdatedAt)
+            {
+                _putSave++;
+                return Task.FromResult(CloudSaveResult.Failed);
+            }
+
+            public Task<bool> SubmitScoreAsync(int clearTimeMs, string hero, string displayName)
+            {
+                _submitScore++;
+                return Task.FromResult(false);
+            }
+
+            public Task<bool> SubmitStageScoreAsync(int stage, int clearTimeMs, string hero, string displayName)
+            {
+                _submitStage++;
+                return Task.FromResult(false);
+            }
+
+            public Task<bool> SubmitDailyScoreAsync(int day, int score, string hero, string comboKey, string displayName)
+            {
+                _submitDaily++;
+                return Task.FromResult(false);
+            }
+
+            public Task<DisplayNameResult> ChangeDisplayNameAsync(string displayName)
+            {
+                _displayName++;
+                return Task.FromResult(DisplayNameResult.Of(DisplayNameStatus.Offline));
+            }
+
+            public Task<bool> AuthenticateAsync() => Task.FromResult(true);
+            public Task<SaveResponseBody> GetSaveAsync() => Task.FromResult<SaveResponseBody>(null);
+            public Task<List<RankingRowDto>> GetTopAsync(int top) => EmptyRows();
+            public Task<List<RankingRowDto>> GetMyRankAsync() => EmptyRows();
+            public Task<List<RankingRowDto>> GetStageTopAsync(int stage, int top) => EmptyRows();
+            public Task<List<RankingRowDto>> GetMyStageRankAsync(int stage) => EmptyRows();
+            public Task<List<RankingRowDto>> GetDailyTopAsync(int day, int top) => EmptyRows();
+            public Task<List<RankingRowDto>> GetMyDailyRankAsync(int day) => EmptyRows();
+
+            //# 로컬 시각으로 성공 응답 — 실패로 두면 데일리 팝업이 오프라인 상태가 돼 스위프 범위가 줄어든다.
+            public Task<ServerTimeResult> GetServerTimeAsync() =>
+                Task.FromResult(new ServerTimeResult(true, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+
+            private static Task<List<RankingRowDto>> EmptyRows() => Task.FromResult(new List<RankingRowDto>());
         }
 
         [InitializeOnLoadMethod]
