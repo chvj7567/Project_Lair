@@ -65,6 +65,7 @@ namespace Lair.Character
                 LogMissingContext();
                 return;
             }
+            HeroSkillFx.Follow(_auraFx, berserker.HeroTransform);
             //# TimeStop·사망 중엔 시전도 지속 시간도 멈춘다.
             if (berserker.IsHeroActive == false)
                 return;
@@ -94,7 +95,7 @@ namespace Lair.Character
             berserker.MultiplyHeroAttackCooldown(_data.AttackCooldownMul);
             berserker.MultiplyHeroDamageTaken(_data.DamageTakenMul);
             //# 루프 FX — 영웅을 따라다니고 지속이 끝나면 EndFrenzy 가 풀에 반환한다. 풀/프리팹이 없으면 null(FX 만 생략).
-            _auraFx = HeroSkillFx.SpawnAttached(Lair.Data.EVisual.HeroBloodFrenzyFx, berserker.HeroTransform, Vector3.zero, 1f);
+            _auraFx = HeroSkillFx.SpawnFollowing(Lair.Data.EVisual.HeroBloodFrenzyFx, berserker.HeroTransform);
         }
 
         public void OnDeactivate()

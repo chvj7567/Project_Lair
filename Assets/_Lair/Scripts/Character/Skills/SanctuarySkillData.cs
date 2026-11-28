@@ -69,6 +69,8 @@ namespace Lair.Character
                 return;
             }
 
+            HeroSkillFx.Follow(_fx, paladin.HeroTransform);
+
             //# 성역은 월드 지속 효과라 영웅 정지 중에도 시간이 흐르고, 시전만 영웅이 행동 가능할 때 한다.
             _cooldownRemain -= dt;
             if (_zoneRemain > 0f)
@@ -100,8 +102,8 @@ namespace Lair.Character
             _cooldownRemain = _data.Cooldown;
             paladin.MultiplyHeroDamageTaken(_data.DamageTakenMul);
             paladin.ApplyMonsterSlowZone(_zoneCenter, _data.Radius, _data.MonsterSpeedMul, 1f, 0f);
-            //# 루프 FX(반경 2.6 이 프리팹에 구워짐, 스케일 1) - 영웅에 부착, EndZone 이 풀에 반환. 풀/프리팹이 없으면 null(FX 만 생략).
-            _fx = HeroSkillFx.SpawnAttached(Lair.Data.EVisual.HeroSanctuaryFx, paladin.HeroTransform, Vector3.zero, 1f);
+            //# 루프 FX(반경 2.6 이 프리팹에 구워짐, 스케일 1) - 영웅 추종, EndZone 이 풀에 반환. 풀/프리팹이 없으면 null(FX 만 생략).
+            _fx = HeroSkillFx.SpawnFollowing(Lair.Data.EVisual.HeroSanctuaryFx, paladin.HeroTransform);
         }
 
         public void OnDeactivate()
