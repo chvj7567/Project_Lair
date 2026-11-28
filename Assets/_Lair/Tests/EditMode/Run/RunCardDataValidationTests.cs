@@ -86,6 +86,8 @@ namespace Lair.Tests.EditMode
             yield return Case("성장_임계값_비오름차순", "growthCardCounts", d => d.Config.growthCardCounts = new[] { 2, 4, 4, 8 });
             yield return Case("카드_시점_오름차순", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 0.25f, 0.6f });
             yield return Case("카드_시점_첫값이_1.0이_아님", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 0.6f, 0.25f });
+            yield return Case("카드_시점_0이하", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 0f });
+            yield return Case("카드_시점_음수", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, -0.1f });
             yield return Case("카드_시점_1.0_중복", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 1f, 0.25f });
             yield return Case("카드_시점_없음", "cardHpThresholds", d => d.Config.cardHpThresholds = new float[0]);
             yield return Case("카드_시점이_스킬_해금과_겹침", "스킬 해금 비율", d => d.Config.cardHpThresholds = new[] { 1f, 0.85f, 0.25f });
