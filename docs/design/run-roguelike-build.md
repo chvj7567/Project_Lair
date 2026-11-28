@@ -480,7 +480,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 |---|---|
 | 전장 카메라·HUD 폭 | 전체 폭. 런은 카메라·HUD 인셋을 호출하지 않는다 |
 | 타이머 | `battleSeconds` 150초에서 감소 |
-| 영웅 HP 바 눈금 | `cardHpThresholds` 2개(60%·25%) |
+| 영웅 HP 바 눈금 | `cardHpThresholds` 의 첫 값(1.0 = 시작 제시)을 뺀 2개(60%·25%) |
 | 액티브 카운트다운 | 숨김(런에 액티브 카드 없음) |
 | 오른쪽 열(빌드·시너지 패널) | 숨김. 4축 시너지가 없고 빌드 패널은 `CardData` 기준이다. 런용 보유 카드 표시는 후속 |
 | 2배속 토글 | 숨김(런은 유물 미적용, 현행 규칙) |
@@ -648,7 +648,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 
 | JSON(= `EData` 값명) | 키 | 필드 | 시험판 값 |
 |---|---|---|---|
-| `RunConfig` | - | 기존 `pickCount`, `startStageLinear` + `battleSeconds`, `cardHpThresholds`(float[]), `offerCount`, `evolvePityOffer`, `growthCardCounts`(int[]), `joinCardsMin`, `joinGuaranteeCount`, `heroHpBase`, `heroHpStep`, `heroPowerBase`, `heroPowerStep`, `bossHpMul` | 3, 1, 150, [0.6,0.25], 3, 4, [2,4,6,8], 1, 1, 0.55, 0.10, 0.70, 0.04, 1.2 |
+| `RunConfig` | - | 기존 `pickCount`, `startStageLinear` + `battleSeconds`, `cardHpThresholds`(float[]), `offerCount`, `evolvePityOffer`, `growthCardCounts`(int[]), `joinCardsMin`, `joinGuaranteeCount`, `heroHpBase`, `heroHpStep`, `heroPowerBase`, `heroPowerStep`, `bossHpMul` | 3, 1, 150, [1.0,0.6,0.25], 3, 4, [2,4,6,8], 1, 1, 0.55, 0.10, 0.70, 0.04, 1.2 |
 | `RunConfig_StageCap` | - | `lastStageLinear` | 3 |
 | `RunCardCategory` | `category` | `category`, `offerWeight`, `minSpeciesCards` | §4.1 표 4행 |
 | `RunCard` | `cardId` | `cardId`(string), `category`, `targetKind`(`EachSpecies`/`Species`/`Team`), `nameKey`, `descKey` | 30행 |
@@ -684,8 +684,8 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 - 배율 효과 값 > 0, `OutputAdd`·`TraitTier`·`Coin` 은 양의 정수. `TraitTier` 는 `RunSecret_Reward` 에서만 쓰고(카드 효과 줄에 있으면 예외) ≤ 3, 대상 몬스터에 `MonsterTrait` 행 존재.
 - 숨은 능력: `secretId` 유일, 조건·보상 각각 1행 이상(index 0부터 연속), `CardPickAtLeast` 줄은 `RunSecret_Condition_Card` 필수·그 외 종류는 행 없음, 가리킨 카드가 그 몬스터를 대상으로 할 수 있어야 함, `SpeciesCardsAtMost` 값 ≥ 0·그 외 ≥ 1, 보상에 `Coin` 불가.
 - `Boost` 카드의 효과 줄은 배율 종류만(영혼 슬롯 적용식 전제).
-- `cardHpThresholds` 내림차순 0~1, `growthCardCounts` 4개 오름차순.
-- `cardHpThresholds` 는 영웅 스킬 해금 비율(`HeroArchetype_Skill`: 0.85·0.65·0.45)·`Stage_Rule_Trigger.hpFraction`(0.75·0.55·0.35)과 겹치면 예외(허용 오차 0.0001, 기존 `ChapterDatabase` 검증과 같음). 기존 검증은 `BalanceConfig.passiveThresholds` 만 보므로 런 값은 런 로더가 검사한다. 0.6·0.25 는 통과한다. 1-4 봉인 해제값(`unlockHpFraction` 0.6, 규칙 수치)은 2번째 카드와 같은 시점이며, 해제 후 `TriggerQueue` 가 카드를 여는 동작을 그대로 둔다(시험판에는 1-4 없음).
+- `cardHpThresholds` 의 첫 값은 반드시 1.0(전투 시작 제시, 아니면 검증 에러), 이후 값은 내림차순 0<v<1(영웅 HP 비율 제시). `growthCardCounts` 4개 오름차순. 제시 횟수 = 배열 길이 = 3.
+- `cardHpThresholds` 의 HP 비율 값(첫 값 1.0 제외)은 영웅 스킬 해금 비율(`HeroArchetype_Skill`: 0.85·0.65·0.45)·`Stage_Rule_Trigger.hpFraction`(0.75·0.55·0.35)과 겹치면 예외(허용 오차 0.0001, 기존 `ChapterDatabase` 검증과 같음). 기존 검증은 `BalanceConfig.passiveThresholds` 만 보므로 런 값은 런 로더가 검사한다. 0.6·0.25 는 통과한다. 1-4 봉인 해제값(`unlockHpFraction` 0.6, 규칙 수치)은 2번째 카드와 같은 시점이며, 해제 후 `TriggerQueue` 가 카드를 여는 동작을 그대로 둔다(시험판에는 1-4 없음).
 - `RunShop.generalSlotCount` ≤ `RunShopItem` 행 수, `recruitSlotCount` ≤ `Race_Run` 행 수(0 이면 영입 없음), 영입 가중치·가격 > 0. `RunSpeciesBonus` 는 `speciesCount` 유일, 시작 선택 수 초과, 배율 ≥ 1.
 - `PoisonDamageMul`·`PoisonStackAdd` 는 독을 거는 몬스터(역병귀) 대상 효과 줄에만 쓸 수 있고, `PoisonStackAdd` 는 양의 정수다.
 - 대표 아이콘이 정확히 하나로 정해져야 한다: `Species` 대상 2행 이상 = `RunCard_IconRace` 필수(값은 그 카드의 대상 중 하나), `Team` = `RunCard_IconSymbol` 필수, 그 외 카드는 두 표에 행이 없어야 한다.
@@ -750,7 +750,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 | 위치 | 할 일 |
 |---|---|
 | `BattleSpecResolver.ResolveRun` / `BattleSpec.ComputeHeroStats` | 런은 §6.2 공식 사용. 다음 번호가 없거나 상한 초과면 런 클리어 |
-| `BattleController`(Run) | 제한 `battleSeconds`, 액티브 트리거 없음, 카드 트리거 = 시작 1회 + `cardHpThresholds`, §6.4 시작 순서, 4축 시너지·`CardPickCounter` 미사용 |
+| `BattleController`(Run) | 제한 `battleSeconds`, 액티브 트리거 없음, 카드 트리거 = `cardHpThresholds`(인덱스 0 = 1.0 시작 제시, 1 이상 = HP 구간), §6.4 시작 순서, 4축 시너지·`CardPickCounter` 미사용 |
 | 효과 적용기(신규 `RunCardApplier`) | 수치 7종(`HpMul`·`PowerMul`·`CooldownMul`·`RangeMul`·`MoveSpeedMul`·`DamageTakenMul`·`PoisonDamageMul`) → `RegisterMonsterTypeBuff`(필드 소급 포함), `PoisonStackAdd` → 기존 `AddPlagueToxinMaxStack`, 종류 보너스 → 출전 몬스터에 HP·공격 `RegisterMonsterTypeBuff`, `PeriodMul` → 대상 둥지 `Spawner.ScalePeriod`, `OutputAdd` → `IncrementSpawnerOutput`, 성장 등급 → `ReplaceSpawnerOutput` |
 | `SizeMul` | `ApplyMonsterStatsCore` 가 넘기는 `displayScale` 에 런 크기 배율을 곱한다. `MonsterGradeVisual` 이 1 미만 값과 필드 재적용을 그대로 처리하는지 확인. 시험판의 크기 변화는 **보이는 것만** 바꾼다. 콜라이더·`CollisionDistanceOf` 는 그대로이며 대가는 수치로 표현한다 |
 | 발사 연출 | 도깨비불·사신·저주술사·역병귀 프리팹(등급 Variant 상속)에 `RangedHitFx` 를 비활성으로 두고 `fx` 키를 설정하는 메서드 추가. 몬스터 구성 때마다 켜짐/꺼짐을 절대 대입(풀 재사용 누수 방지). `RangedHitFx` 는 영웅용으로 작성돼 있어 몬스터 적용을 먼저 확인 |
@@ -761,7 +761,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 | 카드 선택 호출 | 런은 `_isRun` 분기에서 `EUI.RunCardSelectionPopup` 을 띄우고 완료를 기다린 뒤 `Resume()`. `RunCardPanel` 상주 열기, `ApplyRunViewInset`, `_runPickTcs` 강제 해제 호출 제거. 챕터·탑·데일리 분기는 수정하지 않는다 |
 | 첫 소환 순서(런) | 1번째 카드 획득 후에 `ApplyFirstSpawnDelays` 와 `_spawnersActive` 가동(§6.6). 다른 모드의 시작 순서는 불변 |
 | `BattleHud` | `BattleHudArg` 에 런 표시값 1개 추가: 참이면 액티브 카운트다운·빌드 패널·시너지 패널 숨김. 거짓(기본)이면 현행. 런은 `OnRightColumnChanged` 를 넘기지 않는다(현행 코드와 같음) |
-| `BattleViewModel` | 런은 `BindTriggerThresholds` 에 빈 액티브 배열과 `cardHpThresholds` 를 넘긴다. 런 카드는 `AddPick(CardData)` 를 부르지 않는다 |
+| `BattleViewModel` | 런은 `BindTriggerThresholds` 에 빈 액티브 배열과 `cardHpThresholds` 에서 첫 값(1.0)을 뺀 배열만 넘긴다(1.0 이 피격으로 발화하지 않게 함, 큐 인덱스 = 서비스 인덱스 + 1). 런 카드는 `AddPick(CardData)` 를 부르지 않는다 |
 | `CardView` | §6.6 의 추가 메서드 2개(`BindRun`, `SetInteractable`). 기존 `Bind`·`SetKind`·`SetAxisIcon` 은 불변 |
 | 디버그·도구 | 런 시뮬레이션용 선택 함수(`RunCardViewData` 3장 → 1장) 추가. `PlayDriver.Sweep` 이 런을 순회할 때는 `RunCardSelectionPopup` 의 `PickButton` 을 처리하고, 다시 뽑기·룰렛 버튼은 누르지 않는다 |
 | 기존 테스트 | `RunPcLayoutTests`·`RunCardPanelViewModelTests` 등 오른쪽 패널을 단언하는 테스트는 새 구성에 맞춰 교체 |
