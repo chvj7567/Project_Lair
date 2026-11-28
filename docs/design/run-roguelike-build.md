@@ -49,6 +49,7 @@
 | 영웅 HP 0 | 승리 → 상점(마지막 스테이지면 런 클리어) |
 | 150초 경과 | 패배 → 런 종료 |
 
+- 위 표는 기본값 `cardHpThresholds` [1.0, 0.6, 0.25] 기준이다. 값은 자유(0<v<=1, 엄격 내림차순)이며 1.0 이면 전투 시작 제시, 0.9 같은 값이면 시작에 나오지 않고 영웅 HP 90% 이하에서 제시한다. 1.0 이 없으면 시작 제시 없이 시작하고 첫 소환·나가기 잠금은 전투 시작 시점에 바로 해제한다. 제시 횟수 = 배열 길이.
 - 목표 처치 시간: 중앙값 80~115초(게이트 RQ2).
 - 런에서는 시간 트리거 액티브 카드가 없다. 시한 효과는 전투 사이에 이어지는 "성장"과 맞지 않는다.
 - 겹침은 기존 `TriggerQueue` + 완전 정지(`PauseService`)를 그대로 쓴다. 카드 선택은 전장 위에 뜨는 모달 팝업이다(§6.6). 제한 시간·자동 선택은 없다.
@@ -454,7 +455,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 3. 둥지별 상점 강화(증원 → 가속)
 4. 스테이지 규칙 활성
 5. 숨은 능력 판정(§4.8). 새로 깨어나면 연출 후 보상 적용
-6. 1번째 카드 제시
+6. 시작 카드 제시(`cardHpThresholds` 에 1.0 이 있을 때만. 없으면 건너뛰고 첫 소환·나가기 잠금을 바로 해제)
 
 필드 몬스터·영웅 HP·시한 효과는 이어지지 않는다.
 
@@ -480,7 +481,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 |---|---|
 | 전장 카메라·HUD 폭 | 전체 폭. 런은 카메라·HUD 인셋을 호출하지 않는다 |
 | 타이머 | `battleSeconds` 150초에서 감소 |
-| 영웅 HP 바 눈금 | `cardHpThresholds` 의 첫 값(1.0 = 시작 제시)을 뺀 2개(60%·25%) |
+| 영웅 HP 바 눈금 | `cardHpThresholds` 에서 1.0 을 뺀 값(기본 2개: 60%·25%) |
 | 액티브 카운트다운 | 숨김(런에 액티브 카드 없음) |
 | 오른쪽 열(빌드·시너지 패널) | 숨김. 4축 시너지가 없고 빌드 패널은 `CardData` 기준이다. 런용 보유 카드 표시는 후속 |
 | 2배속 토글 | 숨김(런은 유물 미적용, 현행 규칙) |
@@ -569,7 +570,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 
 | 상황 | 동작 |
 |---|---|
-| 1번째 제시(전투 시작) | §6.4 의 1~5번 뒤에 트리거를 큐에 넣어 같은 팝업을 연다. **첫 소환은 이 선택이 끝난 뒤다.** 정지만으로는 막히지 않는다(`BattleController.Update` 는 정지 중에도 `Spawner.Tick(0)` 을 부르고, 첫 소환 지연이 0 인 둥지는 그 호출에서 소환한다). 런은 1번째 카드를 획득한 뒤에 첫 소환 지연 계산(`ApplyFirstSpawnDelays`)과 스포너 가동(`_spawnersActive`)을 실행한다 |
+| 시작 제시(`cardHpThresholds` 에 1.0 이 있을 때, 전투 시작) | §6.4 의 1~5번 뒤에 트리거를 큐에 넣어 같은 팝업을 연다. 1.0 이 없으면 이 행은 없고 첫 소환·나가기 잠금 해제가 전투 시작 시점에 바로 일어난다. **1.0 이 있으면 첫 소환은 이 선택이 끝난 뒤다.** 정지만으로는 막히지 않는다(`BattleController.Update` 는 정지 중에도 `Spawner.Tick(0)` 을 부르고, 첫 소환 지연이 0 인 둥지는 그 호출에서 소환한다). 런은 시작 카드를 획득한 뒤(1.0 이 없으면 전투 시작 시점에) 첫 소환 지연 계산(`ApplyFirstSpawnDelays`)과 스포너 가동(`_spawnersActive`)을 실행한다 |
 | 룰렛 대상 버튼 | 강화 카드 줄 옆에만 보인다. "룰렛 대상" → 지정하면 라벨 "대상" + 그 줄 금색 틀 → 결과 공개 후 등급 이름(등급 색). 그 외 분류는 버튼이 없다. 안내는 최대 2줄: 강화 카드가 있으면 슬롯 상태 한 줄, 다른 분류가 섞여 있으면 "강화 카드에만" 제한 한 줄 |
 | 회전 중 | 카드 선택·대상·다시 뽑기 입력 잠금(카드 줄은 어둡게) |
 | 결과 공개 | 대상 줄의 설명 수치와 버튼의 등급 이름 갱신 |
@@ -684,8 +685,8 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 - 배율 효과 값 > 0, `OutputAdd`·`TraitTier`·`Coin` 은 양의 정수. `TraitTier` 는 `RunSecret_Reward` 에서만 쓰고(카드 효과 줄에 있으면 예외) ≤ 3, 대상 몬스터에 `MonsterTrait` 행 존재.
 - 숨은 능력: `secretId` 유일, 조건·보상 각각 1행 이상(index 0부터 연속), `CardPickAtLeast` 줄은 `RunSecret_Condition_Card` 필수·그 외 종류는 행 없음, 가리킨 카드가 그 몬스터를 대상으로 할 수 있어야 함, `SpeciesCardsAtMost` 값 ≥ 0·그 외 ≥ 1, 보상에 `Coin` 불가.
 - `Boost` 카드의 효과 줄은 배율 종류만(영혼 슬롯 적용식 전제).
-- `cardHpThresholds` 의 첫 값은 반드시 1.0(전투 시작 제시, 아니면 검증 에러), 이후 값은 내림차순 0<v<1(영웅 HP 비율 제시). `growthCardCounts` 4개 오름차순. 제시 횟수 = 배열 길이 = 3.
-- `cardHpThresholds` 의 HP 비율 값(첫 값 1.0 제외)은 영웅 스킬 해금 비율(`HeroArchetype_Skill`: 0.85·0.65·0.45)·`Stage_Rule_Trigger.hpFraction`(0.75·0.55·0.35)과 겹치면 예외(허용 오차 0.0001, 기존 `ChapterDatabase` 검증과 같음). 기존 검증은 `BalanceConfig.passiveThresholds` 만 보므로 런 값은 런 로더가 검사한다. 0.6·0.25 는 통과한다. 1-4 봉인 해제값(`unlockHpFraction` 0.6, 규칙 수치)은 2번째 카드와 같은 시점이며, 해제 후 `TriggerQueue` 가 카드를 여는 동작을 그대로 둔다(시험판에는 1-4 없음).
+- `cardHpThresholds` 는 자유 값이다. 각 값 0<v<=1, 엄격 내림차순(1.0 은 맨 앞에 최대 1회, 위반 시 검증 에러). 1.0 = 전투 시작 제시, 그 외 값 = 영웅 HP 비율 이하에서 제시. `growthCardCounts` 4개 오름차순. 제시 횟수 = 배열 길이(기본값 3).
+- `cardHpThresholds` 의 HP 비율 값(1.0 제외)은 영웅 스킬 해금 비율(`HeroArchetype_Skill`: 0.85·0.65·0.45)·`Stage_Rule_Trigger.hpFraction`(0.75·0.55·0.35)과 겹치면 예외(허용 오차 0.0001, 기존 `ChapterDatabase` 검증과 같음). 기존 검증은 `BalanceConfig.passiveThresholds` 만 보므로 런 값은 런 로더가 검사한다. 0.6·0.25 는 통과한다. 1-4 봉인 해제값(`unlockHpFraction` 0.6, 규칙 수치)은 2번째 카드와 같은 시점이며, 해제 후 `TriggerQueue` 가 카드를 여는 동작을 그대로 둔다(시험판에는 1-4 없음).
 - `RunShop.generalSlotCount` ≤ `RunShopItem` 행 수, `recruitSlotCount` ≤ `Race_Run` 행 수(0 이면 영입 없음), 영입 가중치·가격 > 0. `RunSpeciesBonus` 는 `speciesCount` 유일, 시작 선택 수 초과, 배율 ≥ 1.
 - `PoisonDamageMul`·`PoisonStackAdd` 는 독을 거는 몬스터(역병귀) 대상 효과 줄에만 쓸 수 있고, `PoisonStackAdd` 는 양의 정수다.
 - 대표 아이콘이 정확히 하나로 정해져야 한다: `Species` 대상 2행 이상 = `RunCard_IconRace` 필수(값은 그 카드의 대상 중 하나), `Team` = `RunCard_IconSymbol` 필수, 그 외 카드는 두 표에 행이 없어야 한다.
@@ -750,7 +751,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 | 위치 | 할 일 |
 |---|---|
 | `BattleSpecResolver.ResolveRun` / `BattleSpec.ComputeHeroStats` | 런은 §6.2 공식 사용. 다음 번호가 없거나 상한 초과면 런 클리어 |
-| `BattleController`(Run) | 제한 `battleSeconds`, 액티브 트리거 없음, 카드 트리거 = `cardHpThresholds`(인덱스 0 = 1.0 시작 제시, 1 이상 = HP 구간), §6.4 시작 순서, 4축 시너지·`CardPickCounter` 미사용 |
+| `BattleController`(Run) | 제한 `battleSeconds`, 액티브 트리거 없음, 카드 트리거 = `cardHpThresholds`(1.0 이면 시작 제시, 그 외 = HP 구간), §6.4 시작 순서, 4축 시너지·`CardPickCounter` 미사용 |
 | 효과 적용기(신규 `RunCardApplier`) | 수치 7종(`HpMul`·`PowerMul`·`CooldownMul`·`RangeMul`·`MoveSpeedMul`·`DamageTakenMul`·`PoisonDamageMul`) → `RegisterMonsterTypeBuff`(필드 소급 포함), `PoisonStackAdd` → 기존 `AddPlagueToxinMaxStack`, 종류 보너스 → 출전 몬스터에 HP·공격 `RegisterMonsterTypeBuff`, `PeriodMul` → 대상 둥지 `Spawner.ScalePeriod`, `OutputAdd` → `IncrementSpawnerOutput`, 성장 등급 → `ReplaceSpawnerOutput` |
 | `SizeMul` | `ApplyMonsterStatsCore` 가 넘기는 `displayScale` 에 런 크기 배율을 곱한다. `MonsterGradeVisual` 이 1 미만 값과 필드 재적용을 그대로 처리하는지 확인. 시험판의 크기 변화는 **보이는 것만** 바꾼다. 콜라이더·`CollisionDistanceOf` 는 그대로이며 대가는 수치로 표현한다 |
 | 발사 연출 | 도깨비불·사신·저주술사·역병귀 프리팹(등급 Variant 상속)에 `RangedHitFx` 를 비활성으로 두고 `fx` 키를 설정하는 메서드 추가. 몬스터 구성 때마다 켜짐/꺼짐을 절대 대입(풀 재사용 누수 방지). `RangedHitFx` 는 영웅용으로 작성돼 있어 몬스터 적용을 먼저 확인 |
@@ -759,9 +760,9 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 | `SkillUnlockCutsceneController` | 완성 문구를 그대로 재생하는 `EnqueueMessage(string)` 추가(기존 `Enqueue` 불변)와 재생 종료를 기다릴 수단 추가. 런 전투에서 배너 핸들을 영웅 스킬 컷인과 한 큐로 공유 |
 | 영혼 슬롯 | `SoulSlotService` 의 대상 식별자를 `ECardId` → 제시 칸 인덱스로(획득 기록은 문자열 `cardId`·몬스터·등급), `RunCardPopupViewModel`(입력 `RunCardViewData`) 신규. 옛 `RunCardPanelViewModel` 은 남아 있다(§6.6) |
 | 카드 선택 호출 | 런은 `_isRun` 분기에서 `EUI.RunCardSelectionPopup` 을 띄우고 완료를 기다린 뒤 `Resume()`. `RunCardPanel` 상주 열기, `ApplyRunViewInset`, `_runPickTcs` 강제 해제 호출 제거. 챕터·탑·데일리 분기는 수정하지 않는다 |
-| 첫 소환 순서(런) | 1번째 카드 획득 후에 `ApplyFirstSpawnDelays` 와 `_spawnersActive` 가동(§6.6). 다른 모드의 시작 순서는 불변 |
+| 첫 소환 순서(런) | 시작 카드(1.0 이 있을 때) 획득 후에, 없으면 전투 시작 시점에 `ApplyFirstSpawnDelays` 와 `_spawnersActive` 가동(§6.6). 다른 모드의 시작 순서는 불변 |
 | `BattleHud` | `BattleHudArg` 에 런 표시값 1개 추가: 참이면 액티브 카운트다운·빌드 패널·시너지 패널 숨김. 거짓(기본)이면 현행. 런은 `OnRightColumnChanged` 를 넘기지 않는다(현행 코드와 같음) |
-| `BattleViewModel` | 런은 `BindTriggerThresholds` 에 빈 액티브 배열과 `cardHpThresholds` 에서 첫 값(1.0)을 뺀 배열만 넘긴다(1.0 이 피격으로 발화하지 않게 함, 큐 인덱스 = 서비스 인덱스 + 1). 런 카드는 `AddPick(CardData)` 를 부르지 않는다 |
+| `BattleViewModel` | 런은 `BindTriggerThresholds` 에 빈 액티브 배열과 `cardHpThresholds` 에서 1.0 을 뺀 배열만 넘긴다(1.0 이 피격으로 발화하지 않게 함, 큐 인덱스 = 서비스 인덱스 + (1.0 이 있으면 1, 없으면 0)). 런 카드는 `AddPick(CardData)` 를 부르지 않는다 |
 | `CardView` | §6.6 의 추가 메서드 2개(`BindRun`, `SetInteractable`). 기존 `Bind`·`SetKind`·`SetAxisIcon` 은 불변 |
 | 디버그·도구 | 런 시뮬레이션용 선택 함수(`RunCardViewData` 3장 → 1장) 추가. `PlayDriver.Sweep` 이 런을 순회할 때는 `RunCardSelectionPopup` 의 `PickButton` 을 처리하고, 다시 뽑기·룰렛 버튼은 누르지 않는다 |
 | 기존 테스트 | `RunPcLayoutTests`·`RunCardPanelViewModelTests` 등 오른쪽 패널을 단언하는 테스트는 새 구성에 맞춰 교체 |
@@ -793,7 +794,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품)
 | RB9 | 연장 | `RunConfig_StageCap` 없는 테스트 데이터에 챕터 1행 + 스테이지 5행을 더하면 런이 이어짐 |
 | RB10 | 비오염·회귀 | 런 전후 `MetaProfile` 동일, 챕터·탑·데일리 카드 흐름 불변 |
 | RB11 | 기존 팝업 불변 | `CardSelectionPopup.cs`·`CardSelectionPopup.prefab` 변경 0, 챕터·탑·데일리는 `EUI.CardSelectionPopup` 을 띄우고 HUD 의 카운트다운·빌드·시너지 패널이 보인다. 기존 카드 선택 테스트 통과 |
-| RB12 | 런 팝업 흐름 | 선택 중 `timeScale` 0·시계 정지, 30초를 기다려도 자동 선택 없음, ESC 로 안 닫힘, 같은 프레임 연타에도 획득 1회·조각 차감 1회, 회전 중 선택·다시 뽑기 거절, 획득 후 `timeScale` 복구. 다시 뽑기로 줄을 다시 바인딩한 뒤 한 번 누르면 새 카드 1장만 획득(옛 리스너 호출 0). 룰렛 대상 버튼을 눌러도 카드가 획득되지 않음. 1번째 카드를 획득하기 전에는 필드 몬스터 0(10초 대기 후 확인), 획득 후 첫 소환에 그 카드 효과 반영 |
+| RB12 | 런 팝업 흐름 | 선택 중 `timeScale` 0·시계 정지, 30초를 기다려도 자동 선택 없음, ESC 로 안 닫힘, 같은 프레임 연타에도 획득 1회·조각 차감 1회, 회전 중 선택·다시 뽑기 거절, 획득 후 `timeScale` 복구. 다시 뽑기로 줄을 다시 바인딩한 뒤 한 번 누르면 새 카드 1장만 획득(옛 리스너 호출 0). 룰렛 대상 버튼을 눌러도 카드가 획득되지 않음. `cardHpThresholds` 에 1.0 이 있으면 시작 카드를 획득하기 전에는 필드 몬스터 0(10초 대기 후 확인), 획득 후 첫 소환에 그 카드 효과 반영. 1.0 을 뺀 값(예: [0.9,0.5])이면 시작에 카드 없이 바로 첫 소환, 0.9 에서 제시. 값 검증(0 이하·1 초과·비내림차순·1.0 중복·1.0 이 맨 앞 아님)은 에러 |
 | RB13 | 숨은 능력 판정 | 6개 각각 조건 경계 직전 0회·충족 시 1회, 두 번 깨어나지 않음, 출전하지 않은 몬스터는 0. 카드 1장→2장, 도깨비불 둥지 2→3, 3번째 전투 시작의 사신 카드 0장/1장·둥지 2/1(합류 보정은 0장 판정에 영향 없음), 상점 연속 지나감 1회/2회(중간 구매 시 초기화, 새로고침만 한 방문은 지나감). 보상은 즉시 적용·다음 전투 재적용 1회, 보유 카드 수·성장 등급·조합 자격 불변. 전투 중 가시 껍질 발견 시 반사 동작 |
 | RB14 | 미발견 흔적 0·연출 순서 | 숨은 능력이 하나도 깨어나지 않은 런에서 런 시작·카드 팝업·상점·HUD·결과창의 모든 글자에 `RunSecret.nameKey`·`descKey` 문구 0건, 잠금 칸·진행도·"발견" 구역 0, 카드 제시·상점 상품에 숨은 능력 0. 발견 시 배너 2번이 끝난 뒤에 다음 카드 창·첫 소환 |
 | RB15 | 영입·합류·보너스 | 영입 2칸 서로 다른 몬스터, 가중치 3:1 빈도, 가격 80·연타 1회, 같은 몬스터 둥지 선택 불가, 둥지 증원·가속 유지, 합류 보정 1회(재합류 0), 다음 첫 제시에 보장 카드·변신 보장과 겹치면 칸 순서 준수, 둥지 0곳 몬스터는 후보·보너스 제외·재영입 시 카드·등급·변신·숨은 능력 복원, 종류 3/4/5/6 의 배율과 전투 시작 1회 적용 |
