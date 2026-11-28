@@ -129,10 +129,10 @@ h1{color:var(--gold);font-size:24px;margin:6px 0}h2{color:var(--gold);font-size:
   <div class="card"><b>영혼 조각</b>룰렛 조각 +1<br><span class="btn">50</span></div>
  </div>
  <div class="items" style="grid-template-columns:minmax(200px,1fr)">
-  <div class="card evo"><span class="tag">티어 강화</span><b>환령 티어 강화 (기본 → T1)</b>환령 전부의 모습이 강화 모습으로 바뀌고 <b style="display:inline">잔상</b> 1단계: 처음 맞는 공격을 한 번 피하고 빨라짐<br><span style="font-size:12px;color:var(--muted)">다음 전투부터 적용</span><br><span class="btn">150</span></div>
+  <div class="card evo"><span class="tag">티어 강화</span><b>망령 티어 강화 (기본 → T1)</b>망령 전부의 모습이 강화 모습으로 바뀌고 <b style="display:inline">굳건한 몸</b> 1단계: 영웅 스킬에 덜 밀리고(25% 감소), 첫 출격이 3초 빨라짐<br><span style="font-size:12px;color:var(--muted)">다음 전투부터 적용</span><br><span class="btn">150</span></div>
  </div>
  <div class="items" style="grid-template-columns:minmax(200px,1fr)">
-  <div class="card combo" style="border-style:dashed"><span class="tag">유물 상인이 왔어요</span><b>잿불 낙인</b>영웅이 매초 최대 체력의 0.2% 피해를 받는다<br><span style="font-size:12px;color:var(--muted)">이번 런 동안 계속</span><br><span class="btn">250</span></div>
+  <div class="card combo" style="border-style:dashed"><span class="tag">유물 상인이 왔어요</span><b>잿불 낙인</b>영웅이 매초 최대 체력의 0.2% 피해를 받는다<br><span style="font-size:12px;color:var(--muted)">이번 런 동안 계속</span><br><span class="btn">220</span></div>
  </div>
  <div class="nests"><div style="grid-column:1">1 망령</div><div style="grid-column:3">2 망령</div><div style="grid-column:1">3 사신</div><div style="grid-column:3">4 사신</div><div style="grid-column:1">5 저주술사</div><div style="grid-column:3">6 저주술사</div><div class="hero">영웅</div></div>
  <div class="row" style="margin-top:10px"><span class="btn ghost">새로고침 30</span><span class="btn">다음 전투</span></div>
@@ -160,47 +160,36 @@ h1{color:var(--gold);font-size:24px;margin:6px 0}h2{color:var(--gold);font-size:
 <h2>티어 강화 - 몬스터 한 종을 통째로</h2>
 <p>카드가 아니라 상점에서 파는 상품입니다. 한 몬스터를 <b>기본 → T1 → T2 → T3</b> 순서로 한 단계씩 올립니다. 그 몬스터의 둥지가 몇 곳이든, 성장 단계가 무엇이든 모두 같이 바뀝니다.</p>
 <div class="wrap"><table>
-<tr><th>단계</th><th>엽전</th><th>얻는 것(추천안)</th></tr>
-<tr><td>기본 → T1</td><td>150</td><td>강화 모습 + 그 몬스터의 고유 특성 1단계</td></tr>
-<tr><td>T1 → T2</td><td>260</td><td>강화 모습 + 특성 2단계</td></tr>
-<tr><td>T2 → T3</td><td>200</td><td>강화 모습 + 특성 3단계</td></tr>
+<tr><th>단계</th><th>엽전</th><th>얻는 것(추천안 "굳건한 몸")</th></tr>
+<tr><td>기본 → T1</td><td>150</td><td>강화 모습 + 영웅 스킬에 덜 밀림(25% 감소) + 첫 출격 3초 빨라짐</td></tr>
+<tr><td>T1 → T2</td><td>260</td><td>강화 모습 + 더 덜 밀림(35% 감소) + 첫 출격 6초 빨라짐</td></tr>
+<tr><td>T2 → T3</td><td>200</td><td>강화 모습 + <b>어떤 스킬에도 밀리지 않음</b> + 첫 출격 9초 빨라짐</td></tr>
 </table></div>
-<p><b>체력·공격은 오르지 않습니다.</b> 카드로 올릴 수 있는 능력치와 겹치지 않도록, 티어는 카드가 못 주는 <b>몬스터 고유의 재주</b>를 키웁니다.</p>
-<div class="wrap"><table>
-<tr><th>몬스터</th><th>고유 재주</th><th>T1</th><th>T2</th><th>T3</th></tr>
-<tr><td>도깨비불</td><td>가시 껍질</td><td>맞은 피해의 10%를 영웅에게 돌려줌</td><td>17%</td><td>25%</td></tr>
-<tr><td>망령</td><td>원한</td><td>쓰러지면 주변 몬스터 공격력 +8% (5초)</td><td>+14%</td><td>+20%</td></tr>
-<tr><td>사신</td><td>처형</td><td>영웅 체력 30% 이하에서 사신 피해 +15%</td><td>+28%</td><td>+40%</td></tr>
-<tr><td>저주술사</td><td>저주 누적</td><td>맞힐 때마다 영웅이 받는 피해 +1%씩 (최대 5번)</td><td>+2%씩</td><td>+3%씩</td></tr>
-<tr><td>역병귀</td><td>전염</td><td>쓰러질 때 주변 영웅의 독 +1중첩</td><td>+2</td><td>+3</td></tr>
-<tr><td>환령</td><td>잔상</td><td>첫 공격 1번 회피, 직후 잠깐 빨라짐</td><td>더 빨라짐</td><td>회피 2번</td></tr>
-</table></div>
-<div class="box" style="margin-top:10px"><b>솔직히 말씀드리면</b><br>첫 단계(T1)는 몬스터마다 체감이 많이 다릅니다. 환령·도깨비불은 잘 보이지만 망령·역병귀는 거의 안 보입니다. 150 엽전에 비해 효과가 작은 편이라, 가격을 그대로 두고 시험해 본 뒤 조정하려 합니다.</div>
-<h2>다른 후보 (아래 "결정해 주세요"에서 고릅니다)</h2>
+<p><b>체력·공격은 오르지 않습니다.</b> 카드로 올릴 수 있는 능력치와 겹치지 않도록, 티어는 카드가 못 올리는 <b>몸의 단단함과 출진 준비</b>를 키웁니다. 모습이 바뀌는 만큼 "단련된 몸"이 보이게 됩니다.</p>
 <div class="grid">
-<div class="card evo"><span class="tag">추천 A</span><b>고유 재주형</b>위 표 그대로. 몬스터마다 개성이 가장 큽니다.</div>
-<div class="card"><span class="tag">B</span><b>둥지 전개형</b>모든 몬스터 공통: T1 첫 소환 2초 앞당김 + 나오자마자 3초간 받는 피해 절반, T2 보호 5초, T3 보호 5초에 받는 피해 65% 감소. 고르게 보이지만 개성이 없고, 받는 피해 카드와 조금 겹칩니다.</div>
-<div class="card"><span class="tag">C</span><b>재주 + 나오자마자 보호</b>A 의 재주에 B 의 보호를 더함. T1 이 가장 단단하지만 구성이 복잡합니다.</div>
+<div class="card evo"><span class="tag">밀리지 않음</span><b>영웅 스킬에 자리를 지킴</b>영웅의 돌진·충격파는 몬스터를 밀어내 싸움에서 떼어 놓습니다. 티어가 오를수록 덜 밀리고, T3 에서는 서 있는 자리에서 계속 싸웁니다. 영웅이 스킬을 쓰기 시작하는 싸움 후반에 특히 보입니다.</div>
+<div class="card evo"><span class="tag">먼저 나섬</span><b>첫 출격이 빨라짐</b>몬스터마다 첫 둥지 소환까지 5~15초 기다립니다. 티어가 오를수록 그 대기가 줄어 싸움 시작부터 먼저 나옵니다. 모든 몬스터에 똑같이 적용됩니다.</div>
 </div>
+<div class="box" style="margin-top:10px"><b>솔직히 말씀드리면</b><br>"밀리지 않음"은 체력이 있는 몬스터(도깨비불·망령·사신)에게 크게 와닿고, 영웅 스킬 한 방에 쓰러지는 약한 몬스터(저주술사·역병귀·환령)에게는 거의 의미가 없습니다. 그 몬스터들은 "첫 출격 단축"만 체감합니다. 150 엽전에 비해 효과가 작은 편(둥지 증원의 약 10분의 1 효율)이라, 가격을 그대로 두고 시험해 본 뒤 조정하려 합니다. 두 번째 단계(260)가 특히 약하고 세 번째(T3)에서 크게 오릅니다.</div>
 <div class="grid" style="margin-top:10px">
 <div class="box"><b>어느 몬스터인지는 상점이 정합니다</b><br>지금 출전 중이고 아직 올릴 단계가 남은 몬스터 중에서 무작위로 진열됩니다. 나는 살지 말지만 고릅니다. 한 번 방문에 한 칸까지, 자주 나오지 않습니다(방문 다섯 번 중 한 번 남짓).</div>
-<div class="box"><b>다음 전투부터</b><br>산 뒤 다음 전투가 시작될 때 모습과 재주가 바뀝니다. 몸 색은 그대로입니다.</div>
-<div class="box"><b>성장 단계와는 별개</b><br>성장 단계(견습~군주)는 카드 수로, 티어는 상점 구매로 오릅니다. 성장 단계가 체력·공격을 올리고 티어는 재주를 더합니다.</div>
+<div class="box"><b>다음 전투부터</b><br>산 뒤 다음 전투가 시작될 때 모습과 효과가 바뀝니다. 몸 색은 그대로입니다.</div>
+<div class="box"><b>성장 단계와는 별개</b><br>성장 단계(견습~군주)는 카드 수로, 티어는 상점 구매로 오릅니다. 성장 단계가 체력·공격을 올리고 티어는 단단함과 출진 준비를 더합니다.</div>
 <div class="box"><b>영입과 겹쳐도 안전</b><br>둥지에서 사라진 몬스터도 티어는 남고, 다시 영입하면 그대로 돌아옵니다. 새로 처음 데려온 몬스터는 기본에서 시작합니다.</div>
 <div class="box"><b>시험판에서는</b><br>엽전이 두 번의 상점에서 합쳐 300 정도라 <b>T1 만</b> 살 수 있습니다. T2·T3 는 전체판에서 열립니다. 첫 상점에서 T1 을 사려면 영웅을 1분 30초 안에 쓰러뜨려야 합니다.</div>
-<div class="box"><b>고민하는 지점</b><br>150 엽전은 영입 + 조각, 또는 둥지 가속과 같은 돈입니다. 둥지를 많이 둔 몬스터일수록, 그리고 재주가 잘 맞는 몬스터일수록 티어 강화가 값어치 있습니다.</div>
+<div class="box"><b>고민하는 지점</b><br>150 엽전은 영입 + 조각, 또는 둥지 가속과 같은 돈입니다. 둥지를 많이 둔 몬스터일수록, 그리고 체력이 있어 영웅 스킬을 버티는 몬스터일수록 티어 강화가 값어치 있습니다.</div>
 </div>
 
 <h2>유물 상인 - 가끔 찾아오는 손님</h2>
 <p>상점이 열릴 때 <b>가끔</b> "유물 상인이 왔어요" 줄이 뜨고, 다른 네 칸과 별도로 <b>유물 한 칸</b>이 더 생깁니다. 유물은 이번 런이 끝날 때까지 매 전투 영웅에게 걸리며, 마을의 유물 도감과는 상관없습니다. 새로고침해도 유물 칸은 그대로입니다.</p>
 <div class="grid">
-<div class="card combo"><span class="tag">유물</span><b>잿불 낙인 · 250</b>영웅이 매초 최대 체력의 0.2% 피해를 받는다 (한 판에 영웅 체력의 약 20%)</div>
-<div class="card combo"><span class="tag">유물</span><b>벼락 조각 · 270</b>10초마다 영웅 최대 체력의 2.5% 낙뢰</div>
-<div class="card combo"><span class="tag">유물</span><b>빛바랜 깃발 · 260</b>영웅 공격력 35% 감소</div>
+<div class="card combo"><span class="tag">유물</span><b>잿불 낙인 · 220</b>영웅이 매초 최대 체력의 0.2% 피해를 받는다 (한 판에 영웅 체력의 약 20%)</div>
+<div class="card combo"><span class="tag">유물</span><b>벼락 조각 · 220</b>10초마다 영웅 최대 체력의 2% 낙뢰</div>
+<div class="card combo"><span class="tag">유물</span><b>빛바랜 깃발 · 220</b>영웅 공격력 35% 감소</div>
 </div>
 <div class="grid" style="margin-top:10px">
-<div class="box"><b>어떻게 나타나나</b><br>시험판 기준 첫 상점은 10번 중 7번, 둘째 상점은 10번 중 8번쯤 나옵니다. 첫 상점에서 나오지 않았다면 <b>둘째 상점에서는 반드시</b> 나옵니다. 상점을 열 때 한 번만 정해지고 새로고침으로 바뀌지 않습니다.</div>
-<div class="box"><b>값은 비싸게</b><br>둥지 증원(220)보다 비쌉니다. 첫 상점에서는 엽전이 모자라 구경만 하게 되고, <b>첫 상점을 그냥 지나가 모아 둔 돈으로 둘째 상점에서 사는</b> 선택이 됩니다.</div>
+<div class="box"><b>어떻게 나타나나</b><br>상점을 열 때마다 <b>반반(50%)</b>으로 나옵니다. 앞 상점에서 나왔는지는 다음 상점에 영향을 주지 않고, 못 만나도 보정해 주지 않습니다. 시험판 상점 두 번 중 한 번이라도 만날 확률은 4번 중 3번입니다. 상점을 열 때 한 번만 정해지고 새로고침으로 바뀌지 않습니다.</div>
+<div class="box"><b>값은 증원과 같게</b><br>세 유물 모두 220 엽전으로 둥지 증원과 같은 값입니다. 첫 상점에서는 엽전이 모자라 구경만 하게 되고, <b>첫 상점에서 거의 쓰지 않고 모아 둔 돈으로 둘째 상점에서 사는</b> 선택이 됩니다. 증원을 살지 유물을 살지가 고민이 됩니다.</div>
 <div class="box"><b>몬스터와 따로</b><br>유물은 영웅에게만 걸려 몬스터 능력치·카드와 겹치지 않습니다. 한 번 산 유물은 다시 나오지 않습니다.</div>
 </div>
 
@@ -219,9 +208,8 @@ h1{color:var(--gold);font-size:24px;margin:6px 0}h2{color:var(--gold);font-size:
 <li>늦게 영입한 몬스터를 따라잡게 도와줄까요?<br><span class="rec">추천: 도와준다(평균만큼 성장 + 카드 1장 보장).</span></li>
 <li>전환할 때 이미 키운 몬스터와 모은 재화는 어떻게 할까요?<br><span class="rec">추천: 지우지 않고 보관, 힘은 적용하지 않음, 외형은 마을에서 감상. 환급 없음.</span></li>
 <li>영혼 룰렛을 남길까요?<br><span class="rec">추천: 강화 카드에만 남긴다.</span></li>
-<li><b>티어 강화로 무엇을 얻게 할까요?</b> (A 고유 재주 / B 나오자마자 보호 / C 둘 다)<br><span class="rec">추천: A. 몬스터마다 다른 재주라 가장 특별합니다. 첫 단계가 약하게 느껴지면 가격을 낮추거나 C 로 바꿉니다.</span></li>
-<li>티어 강화 가격을 150 / 260 / 200 엽전으로 시작하고 상점에 가끔(방문 다섯 번 중 한 번 남짓) 나오게 할까요?<br><span class="rec">추천: 이대로 시작해서 시뮬레이션으로 맞춘다. 첫 단계가 너무 비싸 보이면 60 엽전쯤으로 낮춘다.</span></li>
-<li><b>유물 상인</b>을 첫 상점 10번 중 7번, 둘째 상점은 첫 상점에서 못 만났다면 반드시 나오게 하고, 유물 값을 250~270 엽전으로 할까요?<br><span class="rec">추천: 그렇게 시작한다. 첫 상점에서는 구경만 하고 둘째 상점에서 사는 저축 선택이 됩니다. 허탈하면 값을 220 으로 낮추거나 나오는 확률을 50% 로 낮춥니다.</span></li>
+<li><b>티어 강화로 무엇을 얻게 할까요?</b> (굳건한 몸 = 영웅 스킬에 덜 밀림 + 첫 출격 단축 / 밀림 감소만 / 첫 출격 단축만)<br><span class="rec">추천: 굳건한 몸 둘 다. 카드로 못 올리는 몸의 성질이고, 약한 몬스터도 첫 출격 단축은 받습니다. 첫 단계가 약하게 느껴지면 가격을 낮춥니다.</span></li>
+<li>티어 강화 가격을 150 / 260 / 200 엽전으로 시작하고 상점에 가끔(방문 다섯 번 중 한 번 남짓) 나오게 할까요?<br><span class="rec">추천: 이대로 시작해서 시뮬레이션으로 맞춘다. 첫 단계가 너무 비싸 보이면 90 엽전쯤으로 낮춘다.</span></li>
 <li>시험판에서 T2·T3 까지 직접 체험하게 할까요? (T2 를 160 이하로 싸게 하거나 상점을 3번으로 늘려야 함)<br><span class="rec">추천: 아니오. 시험판은 T1 만, T2·T3 는 전체판에서 확인한다.</span></li>
 <li>티어 강화할 몬스터를 상점이 무작위로 정할까요, 내가 고르게 할까요?<br><span class="rec">추천: 상점이 정한다(영입과 같은 방식). 내가 고르면 한 몬스터에 몰아 키우는 것이 너무 쉬워집니다.</span></li>
 <li>숨은 능력을 발견한 기록을 런 밖(도감)에 남길까요?<br><span class="rec">추천: 시험판은 남기지 않는다. 발견하는 놀라움부터 확인하고, 나중에 "발견한 것만" 보여 주는 도감을 검토한다.</span></li>
