@@ -4,6 +4,8 @@
 
 > **대체 (2026-11-27 승인 게이트 수정)**: 런 전투 화면은 챕터(방어하기) 전투 화면을 쓰고 카드 선택은 모달 팝업이다(§6.6). 이 문서는 `run-battle-ui-mockup.md`(사용자용 HTML 포함) **전체**와 `run-start-formation-soul-slot.md` 의 §6(PC 전투 화면)·게이트 RS18·RS24 를 대체한다. 두 파일은 고치지 않는다.
 
+> **개정 (2026-11-28)**: ① 티어 강화의 효과를 "HP·공격 배율"에서 "카드가 올리지 않는 성질"로 바꿨다(§5.6, 사용자 요구: 티어는 강화 카드와 겹치지 않는 스페셜한 효과). 효과 후보 3안 중 추천안(A 고유 특성형)을 본문에 쓰고 선택은 §14 질문 14 다. ② 유물 상인(§5.7)을 추가했다. ③ §9.2 의 RunConfig 시험판 값을 실제 JSON 과 맞췄다. 새 데이터 구조(§9.1)는 승인 대기다.
+
 ## 0. 헤더
 
 - **목표**: 게임의 중심을 "매 판 풋내기에서 시작해 카드와 상점으로 몬스터를 키우는 런"으로 바꾼다.
@@ -12,7 +14,7 @@
   - H2: "전투 중 카드 = 운, 상점 = 선택"의 역할 분리가 두 번의 서로 다른 결정으로 느껴진다.
   - H3: 영구 능력치 없이도 카드 누적만으로 스테이지가 이어지는 난이도 곡선을 넘을 수 있다.
 - **현재 단계 범위 적합성**: **범위 밖(승격 필요)**. 사용자가 게임 방식 변경을 요청했고, 구현 착수에는 §13 의 CLAUDE.md §8 승격 승인이 필요하다. 이 문서의 상세 구현 명세는 **시험판(슬라이스 1·2·2B)** 에 한정한다. 슬라이스 3~6 은 방향만 정의하며 각각 별도 기획서와 승인이 필요하다.
-- **핵심 메커니즘**: 몬스터 3종을 골라 둥지 6곳에 두고 1-1 부터 진행한다. 전투(제한 150초)마다 카드 3택 1을 3번 받아 몬스터를 강화·변신시키고, 특이한 플레이가 숨은 조건을 맞추면 몬스터의 숨은 능력이 깨어난다. 스테이지를 깨면 상점에서 엽전으로 무작위 진열된 몬스터를 영입하거나(최대 6종) 둥지·자원·몬스터 티어 강화(§5.6)를 산다. 지면 런이 끝난다.
+- **핵심 메커니즘**: 몬스터 3종을 골라 둥지 6곳에 두고 1-1 부터 진행한다. 전투(제한 150초)마다 카드 3택 1을 3번 받아 몬스터를 강화·변신시키고, 특이한 플레이가 숨은 조건을 맞추면 몬스터의 숨은 능력이 깨어난다. 스테이지를 깨면 상점에서 엽전으로 무작위 진열된 몬스터를 영입하거나(최대 6종) 둥지·자원·몬스터 티어 강화(모습 교체 + 그 몬스터의 고유 특성 단계, §5.6)를 산다. 상점에는 확률로 "유물 상인"이 나타나 런 전용 유물 1개를 판다(§5.7). 지면 런이 끝난다.
 
 ## 1. 확정 요구와 대응
 
@@ -49,7 +51,7 @@
 | 영웅 HP 0 | 승리 → 상점(마지막 스테이지면 런 클리어) |
 | 150초 경과 | 패배 → 런 종료 |
 
-- 위 표는 기본값 `cardHpThresholds` [1.0, 0.6, 0.25] 기준이다. 값은 자유(0<v<=1, 엄격 내림차순)이며 1.0 이면 전투 시작 제시, 0.9 같은 값이면 시작에 나오지 않고 영웅 HP 90% 이하에서 제시한다. 1.0 이 없으면 시작 제시 없이 시작하고 첫 소환·나가기 잠금은 전투 시작 시점에 바로 해제한다. 제시 횟수 = 배열 길이.
+- 위 표는 설계 기준값 `cardHpThresholds` [1.0, 0.6, 0.25] 의 해석이다. **현행 `RunConfig.json` 값은 [0.8, 0.6, 0.3]**(전투 시작 제시 없음, 영웅 HP 80%·60%·30% 이하에서 제시)이며 이 표의 "시작 / 60% / 25%" 는 "80% / 60% / 30%" 로 읽는다. §4.5·§4.8 의 확률 검산은 1번째 제시가 전투 시작(카드 0장)이라는 가정으로 계산했다. 현행 값에서는 1번째 제시가 1-1 한정으로만 카드 0장이고 이후 전투의 1번째 제시는 이전 전투의 카드를 이미 갖고 있으므로 검산값과 다르며, RQ3·RQ8 시뮬레이션으로 대체한다. 값은 자유(0<v<=1, 엄격 내림차순)이며 1.0 이면 전투 시작 제시, 0.9 같은 값이면 시작에 나오지 않고 영웅 HP 90% 이하에서 제시한다. 1.0 이 없으면 시작 제시 없이 시작하고 첫 소환·나가기 잠금은 전투 시작 시점에 바로 해제한다. 제시 횟수 = 배열 길이.
 - 목표 처치 시간: 중앙값 80~115초(게이트 RQ2).
 - 런에서는 시간 트리거 액티브 카드가 없다. 시한 효과는 전투 사이에 이어지는 "성장"과 맞지 않는다.
 - 겹침은 기존 `TriggerQueue` + 완전 정지(`PauseService`)를 그대로 쓴다. 카드 선택은 전장 위에 뜨는 모달 팝업이다(§6.6). 제한 시간·자동 선택은 없다.
@@ -98,7 +100,7 @@
 
 | 항목 | 현재 상태 | 필요한 작업 |
 |---|---|---|
-| 특성 서비스 | `MonsterTraitService` 는 `ApplyMetaBonuses` 안에서만 만들어지고 런은 그 함수를 건너뛴다. 전 단계가 0 이면(`HasAny` 거짓) 폐기한다. `Tick` 은 `MonsterBuffService` 가 있어야 돌며 그 서비스는 항상 생성된다 | 런은 전투 시작에 전 몬스터 단계 0 으로 서비스를 만들고 `HasAny` 와 무관하게 유지한다 |
+| 특성 서비스 | `MonsterTraitService` 는 `ApplyMetaBonuses` 안에서만 만들어지고 런은 그 함수를 건너뛴다. 전 단계가 0 이면(`HasAny` 거짓) 폐기한다. `Tick` 은 `MonsterBuffService` 가 있어야 돌며 그 서비스는 항상 생성된다 | 런은 전투 시작에 서비스를 만들고(현행 코드의 `SetupRunServices` 가 이미 빈 단계 표로 만든다) `HasAny` 와 무관하게 유지한다. 초기 단계는 티어 구매(§5.6)와 깨어난 숨은 능력(§4.8)에서 정한다 |
 | 도깨비불 가시 껍질 | 영웅 `OnDamageDealt` 구독이 생성자에만 있다 | `SetTier` 가 단계 0→양수일 때 구독 |
 | 환령 잔상 | 회피 충전은 새로 나온 몬스터(`spawned`)에만 준다 | 전투 중 발견하면 **이후 나오는 환령부터** 적용(주기 6초라 허용). 추가 작업 없음 |
 | 저주술사 저주 누적·망령 원한 | 단계가 양수일 때만 훅을 만든다 | `SetTier` 뒤 필드 몬스터 재구성 |
@@ -112,7 +114,7 @@
 
 ### 3.3 새 런 초기화
 
-새 런은 항상: 성장 등급 1(풋내기), 몬스터별 강화 티어 T0(기본 시트, §5.6), 카드 0, 엽전 0, 다시 뽑기권 0, 영혼 조각 3(`SoulSlot.startShards`), 둥지 증원·가속 0. 영구 강화·각성·숙련·특성·승급·유물은 적용하지 않는다(기존 Run 중립 규칙 유지).
+새 런은 항상: 성장 등급 1(풋내기), 몬스터별 강화 티어 T0(기본 시트, §5.6), 카드 0, 엽전 0, 다시 뽑기권 0, 영혼 조각 3(`SoulSlot.startShards`), 둥지 증원·가속 0, 런 유물 0·유물 상인 등장 기록 없음(§5.7). 영구 강화·각성·숙련·특성·승급·메타 유물은 적용하지 않는다(기존 Run 중립 규칙 유지).
 
 ## 4. 카드 체계
 
@@ -242,7 +244,7 @@
 - 새로 나오는 몬스터부터 새 등급이다. 필드의 기존 몬스터는 카드 수치·크기만 즉시 갱신한다.
 - 최종 크기 = 등급 `sizeMul` × 변신 `SizeMul`. 검산: 쪼갠 넋 5등급 = 1.30×0.65 = 0.845(같은 5등급의 65%).
 - 몸 색은 바꾸지 않는다(2026-11-27 원색 표시 결정). 변신 식별은 크기·사거리·발사 연출·둥지 마릿수로 한다.
-- **성장 등급과 강화 티어는 독립된 두 축이다.** 등급 = 카드 수(이 절), 티어 = 상점 구매(§5.6). 서로 올리거나 세지 않으며 곱연산으로 겹친다(최종 배율 = 등급 × 티어 × 카드 × 종류 보너스). 5등급 군주 T0 도, 1등급 풋내기 T3 도 가능하다.
+- **성장 등급과 강화 티어는 독립된 두 축이다.** 등급 = 카드 수(이 절), 티어 = 상점 구매(§5.6). 서로 올리거나 세지 않는다. 티어는 HP·공격 배율을 주지 않으므로(§5.6) 최종 HP·공격 배율 = 등급 × 카드 × 종류 보너스이고, 티어는 그 위에 고유 특성(성질)을 더한다. 5등급 군주 T0 도, 1등급 풋내기 T3 도 가능하다.
 - 임계값 `[2,4,6,8]` 은 유지한다. 한 런의 카드는 전투 9장 + 상점 0~2장이다. 3종 집중은 몬스터당 3~4장(견습~숙련), 한 몬스터에 6장 몰면 정예, 8장(군주)은 시험판에서 드물다. 6종 분산은 몬스터당 1~2장에 합류 보정이 더해져 견습이 중심이다.
 
 ### 4.7 영혼 슬롯 — 존치, 대상은 강화 카드만
@@ -334,7 +336,7 @@
 |---|---|---|
 | 비용 | 무료 | 엽전 |
 | 성격 | 운(3장 무작위) | 선택(대상 둥지·구매 여부를 직접 결정) |
-| 파는 것 | 강화·변신·조합 | 몬스터 영입(무작위 진열)·둥지 증원·가속·강화 카드·영혼 조각·다시 뽑기권·몬스터 티어 강화(§5.6) |
+| 파는 것 | 강화·변신·조합 | 몬스터 영입(무작위 진열)·둥지 증원·가속·강화 카드·영혼 조각·다시 뽑기권·몬스터 티어 강화(§5.6)·유물 1개(유물 상인이 온 방문만, §5.7) |
 
 상점은 변신·조합을 팔지 않는다. 팔면 "원하는 빌드가 안 나올 수도 있다"가 무너진다.
 
@@ -345,7 +347,7 @@
 
 ### 5.3 상품
 
-방문마다 **4칸 = 영입 2칸(§5.4) + 일반 2칸**. 일반 칸 상품:
+방문마다 **4칸 = 영입 2칸(§5.4) + 일반 2칸**, 유물 상인이 온 방문에는 별도의 **5번째 칸(유물 칸, §5.7)** 이 더해진다. 일반 칸 상품:
 
 | itemId | 이름 | 효과 | 가격 | 진열 가중치 | 둥지당 한도 |
 |---|---|---|---:|---:|---|
@@ -354,10 +356,10 @@
 | `BoostCard` | 강화 카드 | 진열에 공개된 출전 몬스터의 강화 카드 1장(중립 등급) | 90 | 25 | 없음 |
 | `SoulShard` | 영혼 조각 | 조각 +1 | 50 | 15 | 없음 |
 | `Reroll` | 다시 뽑기권 | 전투 카드 다시 뽑기 +1 | 40 | 15 | 없음 |
-| `TierUp` | {몬스터} 티어 강화 | 진열에 공개된 출전 몬스터의 강화 티어를 다음 단계로(§5.6) | 단계별 150 / 260 / 200(§5.6) | 12 | 몬스터당 순차 1단계씩 |
+| `TierUp` | {몬스터} 티어 강화 | 진열에 공개된 출전 몬스터의 모습을 다음 티어로 바꾸고 그 몬스터의 고유 특성 단계를 올린다(§5.6) | 단계별 150 / 260 / 200(§5.6) | 12 | 몬스터당 순차 1단계씩 |
 
 - 일반 2칸은 6종 중 중복 없이 가중 추첨한다(`TierUp` 은 한 방문에 최대 1칸). 칸마다 1회 구매.
-- 새로고침: 4칸 전부를 다시 뽑는다. 첫 30, 같은 방문에서 한 번마다 +20(30 → 50 → 70). 다음 방문에 30 으로 초기화.
+- 새로고침: 영입 2칸 + 일반 2칸(4칸)을 다시 뽑는다. 유물 칸은 새로고침으로 바뀌지 않고 그대로 남는다(§5.7). 첫 30, 같은 방문에서 한 번마다 +20(30 → 50 → 70). 다음 방문에 30 으로 초기화.
 - 적용 가능한 대상이 없는 상품(모든 둥지가 한도, 자격 강화 카드 0, 출전 몬스터 전부 T3)은 진열 추첨에서 뺀다.
 - 구매 없이 [다음 전투] 가능. 남은 엽전은 이월한다.
 - 시험판 예산: 1-1 후 엽전은 목표 처치 시간대(80~115초)에서 135~155 다. "영입 80 + 영혼 조각 50" 으로 폭을 넓히거나, "가속 110" 으로 집중하거나, 모아서 1-2 후(누적 270~310) "증원 220" 을 사는 갈림이 생긴다.
@@ -409,48 +411,107 @@
 
 ### 5.6 몬스터 티어 강화 상품(`TierUp`)
 
-카드(§4)가 아니라 **상점 상품**이다. 챕터 모드의 상점 티어 강화(기본→T1→T2→T3 순차 구매, `docs/design/dungeon-formation-free.md`)와 같은 효과를 런 엽전으로 판다. 챕터의 소울 비용(390·998·983)은 쓰지 않는다.
+카드(§4)가 아니라 **상점 상품**이다. 챕터 모드의 상점 티어 강화(기본→T1→T2→T3 순차 구매, `docs/design/dungeon-formation-free.md`)의 **전신 T 시트 교체와 순차 구매 틀만** 가져오고, 챕터의 소울 비용(390·998·983)과 HP·공격 배율(`EnhanceTier.levelEquivalent`)은 쓰지 않는다.
 
-#### 규칙
+**왜 효과를 바꿨나(2026-11-28 사용자 요구)**: 티어가 HP·공격 배율이면 강화 카드(단련=HP, 날 갈기=공격)와 같은 스탯을 올려 겹친다. 티어는 "카드로 못 올리는 성질"을 올려 스페셜하게 만든다.
+
+#### 효과 후보 비교(선택 = §14 질문 14)
+
+카드가 이미 건드리는 것(`ERunOp`): HP·공격·간격·사거리·이동속도·받는 피해·독 피해·독 중첩 상한·소환 주기·마릿수·크기. 코드 조사로 몬스터에게 걸 수 있다고 확인한 나머지 후보는 아래뿐이다.
+
+| 후보 | 근거(코드) | 카드와 안 겹치는 이유 |
+|---|---|---|
+| 몬스터 고유 특성 단계 | `MonsterTrait*`·`MonsterTraitService`(런은 `SetupRunServices` 가 이미 서비스를 만든다). 6종 각 1특성 x 3단계 값이 `MonsterTrait_Param.json` 에 있다 | 반사·죽을 때 발동·조건부 피해·누적 디버프·전염·회피는 어떤 카드 효과 줄(`ERunOp`)에도 없다 |
+| 스폰 보호(스폰 직후 받는 피해 감소) | `Health.GrantSpawnGuard`, `NestMasteryEffects.GuardDamageTakenMul·GuardSec` | 시간 한정(스폰 직후)이라 영구 `DamageTakenMul` 과 다르지만 받는 피해 축은 카드와 같다 |
+| 첫 소환 앞당김 | `Spawner.AdvanceFirstSpawnDelay`, `NestMasteryEffects.FirstSpawnAdvanceSec` | 주기(`PeriodMul`)가 아니라 "처음 한 번"의 시각이다 |
+| 받는 넉백 감소 | `StatMultiplier.KnockbackTakenMul` → `Health.KnockbackTakenMul` | 기사의 `DashStrike`(넉백 1)·`AoeNova`(넉백 3)에서만 작동하고 몬스터 위치만 덜 밀려 전투 결과에 거의 영향이 없다. **후보 제외** |
+| 독 지속 | `StatMultiplier.PoisonDurationMul` | 역병귀 1종 한정이라 **후보 제외** |
+| 체력 재생·치명·흡혈 | 몬스터 전투 코드에 없음(`Regen` 검색 결과는 데일리 날짜 갱신 함수뿐) | 신규 전투 스탯이 필요해 **후보 제외** |
+
+| | **A. 고유 특성형(추천)** | B. 둥지 전개형 | C. 특성 + 스폰 보호형 |
+|---|---|---|---|
+| T1 | 그 몬스터 특성 1단계 | 첫 소환 2.0초 앞당김 + 스폰 보호 3초 x 받는 피해 0.5 | 특성 1단계 + 스폰 보호 3초 x 0.5 |
+| T2 | 특성 2단계 | 스폰 보호 5초 x 0.5 (첫 소환 앞당김 유지) | 특성 2단계 + 스폰 보호 5초 x 0.5 |
+| T3 | 특성 3단계 | 스폰 보호 5초 x 0.35 (앞당김 유지) | 특성 3단계 + 스폰 보호 5초 x 0.35 |
+| 몬스터별 차이 | 있음(6종 6특성, 스페셜함 최대) | 없음(전 몬스터 동일) | 특성은 몬스터별, 보호는 공통 |
+| 새 수치 데이터 | **0**(`MonsterTrait_Param` 값을 그대로 읽음) | 새 관계 데이터 1(`RunShopItem_TierEffect`, 3행) | 새 관계 데이터 1(3행) + 특성 값 재사용 |
+| 새 코드(대략) | 작음: 티어→특성 단계 합성 1곳, 상점 칸 설명 문구. 특성 서비스 연결은 숨은 능력(§11.4)이 이미 요구 | 작음: 런이 `_nestEffects` 를 채우는 함수 1개(현재는 `ApplyMetaBonuses` 만 채우며 런은 건너뛴다) | 작음 + 작음(위 둘의 합) |
+| 시험판 T1 체감 | 몬스터마다 큰 차이(환령 회피·도깨비불 반사는 보임, 망령·역병귀는 거의 안 보임) | 모든 몬스터가 스폰 직후 단단해짐(고르게 보임, 개성 없음) | 특성 + 공통 방어(고르게 보이고 개성도 있음) |
+| 숨은 능력과의 충돌 | **있음**(6개 숨은 능력의 보상이 모두 같은 특성 3단계, 아래 규칙) | 없음 | **있음**(특성 부분) |
+| 카드와 겹침 | 없음 | 스폰 보호가 받는 피해 축(부분 겹침) | 스폰 보호가 받는 피해 축(부분 겹침) |
+| 엽전 효율(아래 검산, %p/엽전) | T1 0.001~0.041(몬스터 평균 0.017), T2 0.005, T3 0.012 | T1 0.029, T2 0.013, T3 0.015 | T1 0.041(몬스터 평균 특성 2.5% + 보호 3.6% = 6.1%) |
+
+**추천: A.** 사용자 요구("티어의 스페셜함")에 가장 맞고 새 수치 데이터가 없다. 약점 두 가지는 숨기지 않는다: ① T1 효과가 크지 않고 몬스터 사이 편차가 크며 가격 150 에 비해 약하다(아래 검산), ② 숨은 능력과 같은 특성을 쓴다(아래 충돌 규칙). 시험판에서 ①이 문제로 드러나면 C 로 보강하거나 T1 가격을 낮춘다(RQ11, §14 질문 14).
+
+#### 숨은 능력과의 충돌 규칙(A·C 에만 해당, 사용자 선택 필요 — §14 질문 15)
+
+6개 숨은 능력(§4.8)의 보상은 모두 같은 몬스터의 특성 3단계(`TraitTier` 3)다. 그래서 티어가 같은 특성을 주면 겹친다.
+
+| 안 | 규칙 | 결과 | 단점 |
+|---|---|---|---|
+| **R1(추천)** | 유효 특성 단계 = `max`(티어 단계, 숨은 능력 보상 단계). 숨은 능력이 깨어나면 특성이 3단계가 된다 | 시험판(T1 만 도달)에서 숨은 능력은 1단계 → 3단계 상승으로 여전히 가치가 있다. 숨은 능력의 다른 보상 줄(`PowerMul` 1.2·1.25, `PoisonDamageMul` 1.2)은 그대로 | 전체판에서 T3 를 산 몬스터의 숨은 능력은 특성 면에서 가치가 없다(보상 줄 `PowerMul` 등만 남는 몬스터는 Plague·Hex 뿐). 상점 칸이 특성 이름·효과를 공개하므로 숨은 능력의 보상 일부가 미리 알려진다(조건·숨은 능력 이름은 여전히 숨김, RB14 의 키 검사는 통과) |
+| R2 | 유효 단계 = `min(3, 티어 + 숨은 능력 보상 단계)`, 이때 6개 숨은 능력의 `TraitTier` 값을 3 에서 2 로 낮춘다 | T1 + 숨은 능력 = 3 으로 합쳐져 둘 다 낭비가 없다 | `RunSecret_Reward` 6행 값 변경(숨은 능력 보상 약화), T0 몬스터가 숨은 능력만으로 얻는 단계가 3 에서 2 로 줄어든다 |
+| R3 | A 를 버리고 B 로 간다 | 충돌 자체가 없다 | 스페셜함이 줄어든다 |
+
+#### 규칙(추천안 A 기준. B·C 를 고르면 "효과" 줄만 §5.6 비교표의 해당 열로 바뀐다)
 
 | 항목 | 규칙 |
 |---|---|
 | 단위 | **몬스터 단위.** 같은 몬스터의 모든 둥지·모든 성장 등급(§4.6)·이후 영입·재영입이 같은 티어를 공유한다. 둥지별 티어는 계속 금지(§5.3) |
 | 단계 | 몬스터마다 T0(기본 시트) → T1 → T2 → T3 순차. 건너뛰기 없음. 새 런은 전 몬스터 T0 |
-| 효과 | ① 그 몬스터의 전신 T 시트로 교체(`EnhanceTier`·전신 T 시트 체계 그대로). ② 그 몬스터 HP·공격력에 티어 배율을 곱한다: T1 ×1.3924, T2 ×1.93877776, T3 ×2.2877577568(= 종족 강화 배율 1.18 의 `levelEquivalent` 2·4·5 제곱, `EnhanceTier.levelEquivalent`) |
+| 효과 | ① 그 몬스터의 전신 T 시트로 교체(외형, 전신 T 시트 체계 그대로, 에셋 `EMonsterTierSheet`). ② 그 몬스터의 **고유 특성 단계를 티어와 같은 값으로 올린다**(T1 = 특성 1단계, T2 = 2단계, T3 = 3단계). 수치는 `MonsterTrait_Param.json` 의 (몬스터, 단계) 값을 그대로 읽고 새 수치 데이터는 없다. HP·공격 배율은 주지 않는다 |
+| 특성 값(T1 / T2 / T3, `MonsterTrait_Param` 그대로) | 도깨비불 가시 껍질: 영웅 기본 공격에 맞은 피해의 10% / 17% / 25% 를 영웅에게 반사. 망령 원한: 쓰러지면 반경 3 안 몬스터 공격력 x1.08 / x1.14 / x1.20, 5초. 사신 처형: 영웅 HP 30% 이하에서 사신 피해 x1.15 / x1.28 / x1.40. 저주술사 저주 누적: 적중마다 영웅 받는 피해 +1% / +2% / +3%, 최대 5번 쌓임(최대 +5% / +10% / +15%), 4초. 역병귀 전염: 쓰러질 때 반경 4 안 영웅의 독 +1 / +2 / +3 중첩(중첩 상한은 기본 3 이라 독이 이미 상한이면 지속 갱신에 그친다). 환령 잔상: 몬스터마다 첫 피해 회피 1회 / 1회 / 2회, 회피 직후 0.5초 이동속도 x1.25 / x1.5 / x1.5 |
+| 유효 특성 단계 | 규칙 R1(추천): `max`(티어 단계, 깨어난 숨은 능력의 특성 단계). 선택은 §14 질문 15. 특성 서비스는 전투 시작(§6.4)에 이 값으로 단계를 세팅하고 전투 중 숨은 능력이 깨어나면 `SetTier` 로 올린다 |
 | 몸 색 | 바꾸지 않는다(2026-11-27 원색 표시). 시트·크기 외 색 변화·발광 없음 |
 | 확정 시점 | 구매는 즉시 기록되지만 **다음 전투 시작**에 적용된다. 티어 시트는 전투 시작 로딩에서 필요한 (몬스터, 티어)만 불러오기 때문이다. 상점은 전투와 전투 사이라 항상 다음 전투가 첫 적용이다 |
 | 진열 | 일반 칸 후보의 6번째 상품(§5.3, 가중치 12). 진열이 공개하는 몬스터 = **출전 중(둥지 1곳 이상)이고 T3 가 아닌 몬스터 중 균등 무작위**(영입 진열과 같은 철학: 어느 몬스터인지는 상점이 정하고 구매 여부만 선택). 대상이 없으면 추첨에서 뺀다. 한 방문에 `TierUp` 은 최대 1칸 |
 | 둥지 선택 | 없음(몬스터 단위) |
 | 한 칸 1회 구매 | 구매하면 그 칸은 품절. 같은 방문에서 같은 몬스터의 다음 티어는 새로고침으로 다시 진열돼야 살 수 있다 |
 | 0곳 몬스터·합류 | 둥지 0곳 몬스터는 티어를 보존하고 진열 대상에서 빠진다. 다시 영입하면 보존된 티어 그대로(§4.1). **처음 합류**하는 몬스터는 T0 이며 합류 보정(§5.4)은 티어에 영향이 없다 |
-| 카드·등급·숨은 능력 | 티어는 카드가 아니므로 보유 카드 수·성장 등급·카드 자격·숨은 능력 조건(§4.8)에 세지 않는다. `TierUp` 구매는 **구매 1건**이다(`CloseShopVisit(true)`, 빈손의 저주 조건 해제) |
+| 카드·등급·숨은 능력 | 티어는 카드가 아니므로 보유 카드 수·성장 등급·카드 자격·숨은 능력 조건(§4.8)에 세지 않는다(숨은 능력 조건은 카드·둥지·상점 행동만 보며 티어를 보지 않는다). `TierUp` 구매는 **구매 1건**이다(`CloseShopVisit(true)`, 빈손의 저주 조건 해제) |
 | 영혼 슬롯 | 대상 아님(카드가 아님) |
 | 챕터 모드 승급·각성 등 | 런에서 계속 미적용(§8). 런의 티어는 `RunSession` 메모리 값이며 `MetaProfile.ShopLevels` 를 읽지도 쓰지도 않는다(비오염) |
 
 #### 가격(엽전, 시작값)
 
-| 구매 | 가격 | 누적 | 구매 후 배율(HP·공격) | 근거 |
+| 구매 | 가격 | 누적 | 구매 후 효과(추천안 A) | 근거 |
 |---|---:|---:|---|---|
-| T0 → T1 | **150** | 150 | ×1.3924 | 1-1 보상 150 과 같다(아래 도달 검산) |
-| T1 → T2 | **260** | 410 | ×1.9388 | 증원과 같은 엽전당 효율(아래) |
-| T2 → T3 | **200** | 610 | ×2.2878 | 마지막 단계는 상승폭이 작아(×1.18) 효율 기준 약 174 보다 높게 잡아 최종 단계로 둔다 |
+| T0 → T1 | **150** | 150 | 특성 1단계 + T1 시트 | 1-1 보상 150 과 같다(아래 도달 검산). 효과 대비 효율은 아래 검산에서 어긋남 |
+| T1 → T2 | **260** | 410 | 특성 2단계 + T2 시트 | 이전 효과(HP·공격 배율)를 기준으로 정한 시작값을 유지 |
+| T2 → T3 | **200** | 610 | 특성 3단계 + T3 시트 | 위와 같음 |
 
-**효율 검산**(§5.5 와 같은 가정: 몬스터마다 출력이 같고 전투 성과 = 공격 × √HP = 배율^1.5, 대상 몬스터의 둥지 수 k, 둥지 6곳)
+가격 150/260/200 은 확정된 시작값이라 바꾸지 않는다(사용자 확정). 이 가격은 이전 효과(HP·공격 x1.39 / x1.94 / x2.29)의 증원 대비 효율로 정한 값이며 새 효과 기준으로는 아래처럼 **어긋난다**.
 
-| 상품 | 팀 성과 증가 | 엽전당(%p/엽전) |
-|---|---|---:|
-| 티어 T1, k=2 | 팀 배율 1+(2/6)×0.3924 = 1.1308 → 1.1308^1.5 = 1.2025 → +20.3% | 20.3/150 = 0.135 |
-| 티어 T2, k=2 | 1+(2/6)×0.93878 = 1.3129 → 1.5044 → T1 대비 +30.2%p | 30.2/260 = 0.116 |
-| 티어 T3, k=2 | 1+(2/6)×1.28776 = 1.4293 → 1.7087 → T2 대비 +20.4%p | 20.4/200 = 0.102 |
-| 티어 T1, k=1 / k=3 | k=1: 1.0654^1.5 = 1.0997 → +10.0% / k=3: 1.1962^1.5 = 1.3083 → +30.8% | 0.066 / 0.205 |
-| 둥지 증원 220 | 출력 6→7 = 1.1667^1.5 = 1.2602 → +26.0% | 26.0/220 = 0.118 |
-| 강화 카드 90(날 갈기 ×1.25, k=2) | 1+(2/6)×0.25 = +8.3% | 0.093 |
-| 둥지 가속 110(주기 ×0.85, 둥지 1곳) | 1+(1/6)×(1/0.85−1) = +2.9% | 0.027 |
+**효율 검산(새 효과 기준)** — 비교 기준은 이전과 같은 증원 220(+26.0%, 0.118%p/엽전)과 강화 카드 90(0.093). 둘은 "몬스터마다 출력이 같고 성과 = 공격 x √HP, 둥지 6곳" 가정으로 계산한 값이다. 특성은 HP·공격 배율이 아니므로 아래 **공통 가정**으로 "영웅을 쓰러뜨리는 속도가 몇 % 빨라지는가(%p)"로 환산한다.
 
-- 가격 기준: 티어 단계의 엽전당 효율이 **증원(0.118)과 같은 선(0.10~0.14)** 이다. T1 은 k=2 에서 증원보다 약 15% 효율적이지만 대상이 무작위(k=1~3)라 평균 k 에서는 같은 선이다. k=3 이상으로 몰 때(0.205, 증원의 1.7배)는 "몰아 키우기" 보상이며 RQ11 로 과한지 본다.
+공통 가정(모두 시험판 측정 전의 임의 가정이며 RQ11 로 대체): 대상 몬스터는 둥지 2곳(k=2, 6곳 중 1/3), 전투 100초, 영웅 기본 공격 35 x 1회/초(1-1 기준), 영웅 HP 2200, 몬스터 평균 수명 8초, 팀 평균 필드 몬스터 9마리, 팀 화력 비중 = 몬스터의 `power ÷ cooldown`(도깨비불 5, 망령 10, 사신 12, 저주술사 9, 역병귀 2, 환령 2.5, 합계 40.5)을 합계로 나눈 값.
+
+| 몬스터 T1 특성 | 환산 산식 | 팀 효과(%p) | 엽전당(÷150) |
+|---|---|---:|---:|
+| 도깨비불 가시 껍질 10% | 영웅 기본 공격 35 x 100초 x (1/3) = 1167 피해를 도깨비불이 받음 → 반사 116.7 = 영웅 HP 2200 의 5.3% → 처치 시간 1/(1−0.053) = 1.056배 | +5.6 | 0.037 |
+| 망령 원한 x1.08 | 망령 2회 쓰러짐 x 영향 몬스터 3/9 x 공격 +8% x 5초/100초 = 2 x 0.333 x 0.08 x 0.05 | +0.3 | 0.002 |
+| 사신 처형 x1.15 | 사신 화력 비중 12/40.5 = 0.296 x 영웅 HP 30% 이하 구간 0.3 x 0.15 = 0.0133 | +1.3 | 0.009 |
+| 저주술사 저주 누적 +5%(최대) | 저주술사 화력이 아니라 영웅 받는 피해 +5% x 가동 비율 1/3 | +1.7 | 0.011 |
+| 역병귀 전염 +1 | 독 피해 = 역병귀 공격력 2 x 중첩/초라 영웅 기본 공격(35)의 6% 수준이고 상한 3 에서 갱신에 그침 | +0.1 | 0.001 |
+| 환령 잔상(회피 1회) | 환령 HP 30 < 영웅 공격 35 라 첫 피격 무효 = 수명 2배 → 환령 화력 비중 2.5/40.5 = 6.2% x 100% | +6.2 | 0.041 |
+| **6종 평균** | (5.6+0.3+1.3+1.7+0.1+6.2) ÷ 6 = 15.2 ÷ 6 = 2.53 | +2.5 | **0.017** |
+
+| 후보 | 단계 | 팀 효과(%p) | 단계 증가분 ÷ 가격 |
+|---|---|---:|---:|
+| A T2 | 같은 산식에 T2 값: 도깨비불 17% → +9.9, 망령 x1.14 → +0.5, 사신 x1.28 → +2.5, 저주술사 +10% → +3.3, 역병귀 +2 → +0.2, 환령 → +6.2(회피 횟수 같음). 평균 22.6 ÷ 6 = 3.8 | 평균 +3.8, T1 대비 +1.3%p | 1.3 ÷ 260 = 0.005 |
+| A T3 | T3 값: 도깨비불 25% → +15.3, 망령 x1.20 → +0.7, 사신 x1.40 → +3.6, 저주술사 +15% → +5.0, 역병귀 +3 → +0.3, 환령 회피 2회 = 수명 3배 → +12.4. 평균 37.3 ÷ 6 = 6.2 | 평균 +6.2, T2 대비 +2.4%p | 2.4 ÷ 200 = 0.012 |
+| B 둥지 전개 T1 | 첫 소환 2.0초 = 100초 중 +2% 출력 x 1/3 = +0.7. 스폰 보호 3초 x 0.5: 피해 감소 3/8 x 0.5 = 18.75% → 실효 HP 1/(1−0.1875) = 1.231 → HP 만 오르므로 성과 √1.231 = 1.109 → x 1/3 = +3.6 | +4.3 | 0.029 |
+| B T2 | 보호 5초 x 0.5: 5/8 x 0.5 = 31.25% → 1.4545 → √ = 1.206 → x 1/3 = +6.9, 앞당김 +0.7 → +7.6 | T1 대비 +3.3%p | 0.013 |
+| B T3 | 보호 5초 x 0.35: 5/8 x 0.65 = 40.6% → 1.684 → √ = 1.298 → x 1/3 = +9.9, +0.7 → +10.6 | T2 대비 +3.0%p | 0.015 |
+| C T1 | A 평균 2.5 + 보호 3.6 = 6.1 | +6.1 | 6.1 ÷ 150 = 0.041 |
+| 둥지 증원 220(비교 기준) | 출력 6→7 = 1.1667^1.5 = 1.2602 | +26.0 | 0.118 |
+| 강화 카드 90(비교 기준, 날 갈기 k=2) | 1 + (2/6) x 0.25 | +8.3 | 0.093 |
+| 둥지 가속 110(비교 기준) | 1 + (1/6) x (1/0.85 − 1) | +2.9 | 0.027 |
+
+- **어긋남(숨기지 않는다)**: 추천안 A 의 T1 은 평균 0.017%p/엽전으로 증원(0.118)의 약 1/7, 가속(0.027)보다도 낮다. 가격 150 이면 **효과 대비 비싸다**. 몬스터 편차가 커서(0.001~0.041) 망령·역병귀가 진열되면 사지 않는 것이 합리적이다. 이전 효과(x1.39)는 0.135 로 기준 선에 있었으므로 이 어긋남은 효과를 "성질"로 바꾼 데서 온다.
+- 시작값 가격을 유지한 채 선택지로 둘 수 있는 조정(§14 질문 14): ① 그대로 만들고 RQ11 로 본다(추천) ② T1 가격을 60 으로 낮춤(0.017 x 150 ÷ 60 = 0.043, 기준 선 0.10 에는 여전히 못 미침) ③ C 로 바꿔 T1 효과를 보강(0.041).
 - 가속(0.027)은 효율이 낮은 상품이라 이 비교의 대상이 아니다. 영입(80)·조각(50)·다시 뽑기(40)는 효과 종류가 달라 효율 비교 대상이 아니라 예산 경쟁 상대다.
-- **예산 경쟁**: 1-1 후 엽전 135~155 에서 T1 150 은 "영입 80 + 조각 50(130)", "가속 110", "저축해서 1-2 후 증원 220" 과 같은 한 방문을 두고 다툰다.
+- **예산 경쟁**: 1-1 후 엽전 135~155 에서 T1 150 은 "영입 80 + 조각 50(130)", "가속 110", "저축해서 1-2 후 증원 220 또는 유물(§5.7)" 과 같은 한 방문을 두고 다툰다. 효율이 낮은 T1 은 이 경쟁에서 밀릴 가능성이 높다.
 
 #### 시험판 도달 검산(1-1·1-2 후 상점 2번)
 
@@ -463,6 +524,55 @@
 #### 진열 확률 검산
 
 일반 칸 후보 6종 가중치 합 = 20+25+25+15+15+12 = 112. `TierUp` 이 2칸 중 하나에 들어올 확률 = 첫 칸 12/112 = 0.1071 + (첫 칸이 다른 상품일 때 둘째 칸) Σ(w/112)×12/(112−w) = 20: 0.1786×0.1304 = 0.0233, 25 ×2: 0.2232×0.1379×2 = 0.0616, 15 ×2: 0.1339×0.1237×2 = 0.0331 → 합 0.1180 → **0.225**. 시험판 2번 방문(새로고침 없음)에서 한 번 이상 = 1−0.775² = **0.40**. 가중치 12 는 강화 카드 25 의 약 절반이다. 상점마다 필요한 대상(T3 가 아닌 출전 몬스터)이 항상 있으므로 시험판에서 추첨 제외는 없다.
+
+### 5.7 유물 상인(런 전용 유물, 2026-11-28 사용자 승인)
+
+상점이 열릴 때 확률로 "유물 상인"이 나타나 **런 전용 유물 1개**를 판다. 메타 유물(`Relic*`·도감·조각·장착 칸)과 데이터·저장·UI 가 전부 별개이며 런이 끝나면 사라진다.
+
+#### 규칙
+
+| 항목 | 규칙 |
+|---|---|
+| 설정 | `RunConfig.relicMerchantChance`(정수 0~100, 단위 %, 70 이면 70%), `RunConfig.relicMerchantPityVisit`(정수 ≥ 1, 이 번째 방문까지 한 번도 안 나왔으면 그 방문은 확정). 시험판 값 70 / 2 |
+| 판정 시점 | 상점이 열릴 때 1회. 방문 번호 v = 이 런의 상점 방문 순서(1부터). 새로고침·다시 열기·앱 재진입에서 다시 판정하지 않는다(결과를 `RunSession` 에 기록) |
+| 판정 순서 | ① 미보유 런 유물이 0개면 나타나지 않는다(등장으로 치지 않는다). ② 이 런에서 한 번도 안 나왔고 v ≥ `relicMerchantPityVisit` 이면 확정(chance 0 이어도 확정). ③ 그 외에는 시드 난수 r(0~99 정수)가 r < `relicMerchantChance` 이면 등장 |
+| 시드 | 등장 판정 r = `new System.Random(runSeed ^ (v×104729) ^ 0x4D45).Next(100)`. 유물 선택 = `runSeed ^ (v×130363) ^ 0x4D46`. 카드 시드(§4.5: 10007·101·7)·진열·영입 시드와 곱·상수가 달라 서로 영향이 없다 |
+| 유물 선택 | 미보유 런 유물 중 `RunRelic.weight` 가중 추첨 1개(같은 유물은 한 런에 한 번만 산다) |
+| 칸 | 4칸(영입 2 + 일반 2)과 **별도의 5번째 칸**. 새로고침은 유물 칸을 바꾸지 않는다(새로고침이 유물 다시 뽑기가 되지 않게). 한 번 사면 품절 |
+| 구매 | 엽전 차감 1회. `CloseShopVisit(true)` 가 되는 **구매 1건**이다(빈손의 저주 조건 해제). 영혼 슬롯·다시 뽑기와 무관 |
+| 적용 | 산 뒤 **다음 전투 시작**(§6.4)부터 런이 끝날 때까지 매 전투. 몬스터·카드와 무관한 영웅 쪽 효과 3종 |
+| 표시 | 상점 머리 아래에 한 줄 "유물 상인이 왔어요"(등장한 방문만) + 5번째 칸(이름·효과 한 줄·가격). 아이콘은 쓰지 않는다(신규 아트 0, 글자 칸) |
+| 모드 | 이 런 모드에서만. 메타 유물 보유·장착을 읽지도 쓰지도 않는다(비오염) |
+
+#### 시험판 유물 3종(시작값, 게이트 RQ12 로 확정)
+
+| relicId | 이름 | 효과(`ERelicEffectKind` 재사용) | 값(`RunRelic_Param`) | 가격 | 진열 가중치 |
+|---|---|---|---|---:|---:|
+| `RunRelic_Ember` | 잿불 낙인 | `HeroBurn`: 영웅이 매초 최대 HP 의 일정 비율 피해(화상) | `hpRatioPerSec` 0.002 | 250 | 1 |
+| `RunRelic_Thunder` | 벼락 조각 | `HeroLightning`: 일정 간격마다 영웅 최대 HP 비율 낙뢰 | `intervalSec` 10, `hpRatio` 0.025 | 270 | 1 |
+| `RunRelic_Banner` | 빛바랜 깃발 | `HeroAttackDown`: 영웅 공격력 감소 | `amount` 0.35(공격력 x0.65, 구현 시 기존 `HeroAttackDown.amount` 의 의미가 감소 비율임을 확인) | 260 | 1 |
+
+- **겹치지 않는 근거**: 세 효과 모두 영웅에게 걸리고 몬스터 스탯·카드 효과 줄·티어 특성(§5.6)·상점 상품(증원·가속)의 어느 것도 바꾸지 않는다. 메타 유물 중 `MonsterStat`·`SpawnerPeriod`·`OpeningBuff`·`LostHpEmpower`·`SpawnPrelude` 는 몬스터·카드와 겹치므로 쓰지 않는다. `SoulBonus`·`XpBonus` 등 메타 보상형은 런에 보상이 없어 쓰지 않는다.
+- **가격이 증원(220)보다 높은 이유**: 효과가 런 끝까지 매 전투 적용되고 몬스터 구성과 무관하게 항상 듣는다. 가격 250~270 은 아래 접근성 검산에서 정한 범위다.
+- **효과 검산**(§5.6 공통 가정: 전투 100초, 영웅 HP 2200, 성과 환산은 처치 속도 %p):
+  - 잿불 낙인: 100초 x 0.2% = 영웅 HP 의 20% → 1/(1−0.20) = 1.25 → +25.0%p. 25.0 ÷ 250 = 0.100%p/엽전.
+  - 벼락 조각: 100초 ÷ 10초 = 10회 x 2.5% = 25% → 1/(1−0.25) = 1.333 → +33.3%p. 33.3 ÷ 270 = 0.123.
+  - 빛바랜 깃발: 영웅 공격력 x0.65 → 몬스터 실효 HP 1/0.65 = 1.538 → 성과 √1.538 = 1.240 → +24.0%p. 24.0 ÷ 260 = 0.092.
+  - 증원 0.118(+26.0%p, 220)과 같은 선(0.09~0.12)이다. 가격이 더 높은 만큼 한 번에 크게 드는 선택이다.
+- **진열 검산**: 유물 3종이 모두 미보유이므로 `weight` 1:1:1 에서 각 1/3. 한 런에 유물은 최대 1개 산다(아래 접근성).
+
+#### 접근성 검산(시험판: 1-1 후 상점 1, 1-2 후 상점 2)
+
+- 방문 1: 엽전 135~155 라 유물 가격 250~270 은 **살 수 없다**(구경만 한다). 등장 확률 70%.
+- 방문 2: 누적 270~310. 방문 1 에서 아무것도 사지 않았다면 270 ≥ 270 이라 3종 모두 살 수 있다. 방문 1 에서 가장 싼 상품(다시 뽑기권 40)만 사도 남는 엽전이 230~270 이라 잿불 낙인(250)은 누적 290 이상, 빛바랜 깃발(260)은 300 이상, 벼락 조각(270)은 310(최대)일 때만 가능하다. 즉 **유물은 "방문 1 을 지나가고 방문 2 에서 사는" 저축형 선택**이다.
+- 방문 2 등장 확률 = P(방문 1 등장) x chance + P(방문 1 미등장) x 1(확정) = 0.7 x 0.7 + 0.3 x 1 = 0.49 + 0.30 = **0.79**. 한 번이라도 등장할 확률 = 1.00(보장 장치). 방문 1 에서 이미 나왔어도 방문 2 에서 다시 나올 수 있다(70%).
+- 한 런에서 유물을 사는 사건 = 방문 2 등장(0.79) x 저축형으로 지나간 방문 1. 방문 1 을 지나가면 빈손 연속 카운트가 1 이 되고 방문 2 에서 유물을 사면 0 으로 돌아간다.
+- 방문 2 에서 산 유물은 3번째 전투 하나에만 적용된다(시험판 한계). 그래서 시험판의 유물 가치는 "한 번의 큰 쇼핑" 선택을 만드는 데 있고 장기 가치(전체 런)는 슬라이스 3 에서 본다.
+- 접근성이 불만이면 질문 16 의 대안(가격 인하 또는 방문 1 구경 표시 제거)을 고른다.
+
+#### 데이터 값 규칙(구현 시 `Strings_Ko` 문구)
+
+- 이름·설명 문구: `RunRelic.nameKey`·`descKey`. 설명은 "영웅이 매초 최대 체력의 0.2% 피해를 받는다" 식으로 플레이어가 체감하는 값만 쓴다.
 
 ## 6. 런 진행
 
@@ -509,9 +619,9 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 전투 씬은 매번 새로 로드되고 `Spawner.OnEnable` 이 출력 몬스터·마릿수를 초기화한다. 전투 시작 순서를 고정한다. 2·3번은 반드시 둥지 배치와 기본 주기 바인딩(`ApplyFormation`, `Spawner.SetBasePeriod`) **뒤**에 실행한다. `SetBasePeriod` 는 절대 대입이라 뒤에 실행되면 `PeriodMul`·둥지 가속이 사라진다.
 
 0. (전투 시작 로딩 구간) 출전 몬스터 중 티어 1 이상인 (몬스터, 티어)의 전신 T 시트를 불러온다(§5.6). 전투가 끝나면 해제
-1. 둥지 몬스터 배치(`RunSession.NestRace` + 성장 등급)와 기본 주기 바인딩, 이어서 종류 보너스(§5.5)와 몬스터 티어 배율(§5.6)을 출전 몬스터에 적용
+1. 둥지 몬스터 배치(`RunSession.NestRace` + 성장 등급)와 기본 주기 바인딩, 이어서 종류 보너스(§5.5)를 출전 몬스터에 적용하고, 티어(§5.6)의 고유 특성 단계를 유효 특성 단계(규칙 R1)로 특성 서비스에 세팅한다(HP·공격 배율은 없다)
 2. 획득 카드를 획득 순서대로 재적용(등급 반영, `Coin` 은 제외, 대상 몬스터의 둥지가 0곳이면 수치만 보존), 이어서 이미 깨어난 숨은 능력의 보상 재적용
-3. 둥지별 상점 강화(증원 → 가속)
+3. 둥지별 상점 강화(증원 → 가속), 이어서 보유한 런 유물(§5.7)을 영웅 쪽 효과로 적용(`_heroAuraRunner`·영웅 공격력 감소, 메타 유물 경로가 아니라 런이 만든 값 사용)
 4. 스테이지 규칙 활성
 5. 숨은 능력 판정(§4.8). 새로 깨어나면 연출 후 보상 적용
 6. 시작 카드 제시(`cardHpThresholds` 에 1.0 이 있을 때만. 없으면 건너뛰고 첫 소환·나가기 잠금을 바로 해제)
@@ -661,8 +771,8 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 | 난이도 Easy/Normal/Hard | 폐지. 런 난이도 단계는 후속 후보 | 클리어 난이도 기록 보존 | 런 곡선이 난이도를 대신한다 |
 | 무한의 탑 | 폐지(스테이지 자동 연장과 역할이 겹침) | 층 기록·심연 결정 보존, 탑 순위 읽기 전용 | 영구 성장 전제의 콘텐츠 |
 | 데일리 | 숨김 후 "날짜 시드 런(3스테이지)"으로 재설계(별도 기획) | 연속 일수·점수·달빛 인장 보존 | 시드 제시 함수(§4.5)를 그대로 쓸 수 있다 |
-| 유물 16종·조각 | 전투 적용 중단 | 보유·장착·조각 보존, 도감 팝업은 읽기 전용 | 영구 능력치는 요구 9 위반 |
-| 영구 육성(스탯·티어·각성·둥지·특성·승급) | 효과 적용 중단, 상점 비노출. **승급·티어 외형은 마을 쇼케이스에 남긴다(보기 전용).** 런의 티어 강화 상품(§5.6)은 이것과 별개의 런 한정 구매이며 영구 티어를 읽거나 바꾸지 않는다. 각성·둥지 숙련·특성·승급은 런에서 계속 미적용 | 구매 레벨·등급 보존, 환급 없음 | 요구 9 |
+| 유물 16종·조각 | 전투 적용 중단. 런 전용 유물 상인(§5.7)의 유물 3종은 이것과 별개이며 메타 유물을 읽지도 쓰지도 않는다 | 보유·장착·조각 보존, 도감 팝업은 읽기 전용 | 영구 능력치는 요구 9 위반 |
+| 영구 육성(스탯·티어·각성·둥지·특성·승급) | 효과 적용 중단, 상점 비노출. **승급·티어 외형은 마을 쇼케이스에 남긴다(보기 전용).** 런의 티어 강화 상품(§5.6, 외형 + 고유 특성 단계)은 이것과 별개의 런 한정 구매이며 영구 티어·영구 특성을 읽거나 바꾸지 않는다(특성 수치는 `MonsterTrait_Param` 읽기 전용). 각성·둥지 숙련·특성·승급은 런에서 계속 미적용 | 구매 레벨·등급 보존, 환급 없음 | 요구 9 |
 | 재화(소울·각성석·달빛 인장·심연 결정·유물 조각) | 신규 지급 중단, 화면 숨김 | 잔액 보존, 환전 없음 | 사용처가 없다. 삭제는 되돌릴 수 없어 하지 않는다 |
 | 랭킹 | 기존 스테이지·탑·데일리 순위 읽기 전용. 런 순위(최고 도달 스테이지, 합산 시간)는 후속 | 기존 등록 유지 | 규칙이 달라 같은 표에 섞지 않는다 |
 | 몬스터 도감 | 유지, 해금 기준을 "런에서 도달한 성장 등급"으로 변경. 강화 티어 축은 런에 공급원이 없어 재설계 필요 | 이미 열린 칸 유지 | 현재 기준(보유 등급·티어)은 육성 중단 후 더 열리지 않는다. 런의 티어 상품(§5.6)은 메모리 값이라 도감 해금에 쓰지 않는다 |
@@ -702,12 +812,26 @@ RunShop (신규 단일 객체: 상점 전역 규칙, 영입 규칙 포함)
 RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — 아래 두 관계 중 정확히 하나로 정해진다)
  ├─ RunShopItem_Price      (선택적: 단일 가격 상품 5종)
  ├─ RunShopItem_TierPrice  (선택적: 티어 단계별 가격 상품 = TierUp, itemId+tier 복합 키)
- │    └─ tier ──FK──> EnhanceTier.tier (기존 엔티티, 재사용: levelEquivalent·티어 배율 지수)
+ │    └─ tier: 1~3 연속. FK 아님 — 값 집합이 MonsterTrait_Param.tier 집합(1~3)과 T 시트 티어(EMonsterTierSheet T1~T3)와 같아야 한다는 로드 검증만 둔다(EnhanceTier 는 읽지 않는다)
  ├─ RunShopItem_Value      (선택적: 수치가 있는 상품)
  └─ RunShopItem_NestLimit  (선택적: 둥지당 한도가 있는 상품)
+
+RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 종류는 모든 유물이 항상 하나씩 가지는 필수 1:1 이라 직접 필드)
+ └─ RunRelic_Param (relicId+paramKey 복합 키: 효과 수치 한 줄. effectKind 가 ERelicEffectKind 의 HeroBurn·HeroLightning·HeroAttackDown 중 하나)
 ```
 
-**승인 대기(Rule 00 데이터 구조 확인 게이트)**: §5.6 때문에 바뀌는 부분은 `RunShopItem` 의 `price` 필드 제거, 신규 `RunShopItem_Price`·`RunShopItem_TierPrice`, `RunShopItem` 의 `TierUp` 행 추가, `ERunShopKind.TierUp` 이다. 승인 전에는 구현에 착수하지 않는다.
+**승인 대기(Rule 00 데이터 구조 확인 게이트)**: 바뀌는 부분은 ① `RunShopItem` 의 `price` 필드 제거, 신규 `RunShopItem_Price`·`RunShopItem_TierPrice`, `RunShopItem` 의 `TierUp` 행 추가, `ERunShopKind.TierUp` ② `RunShopItem_TierPrice.tier` 의 `EnhanceTier` FK 제거(§5.6 의 효과가 배율에서 특성으로 바뀌어 `levelEquivalent` 가 필요 없다. 효과 후보 B·C 를 고르면 신규 관계 데이터 `RunShopItem_TierEffect`(itemId+tier, `advanceSec`·`guardDamageTakenMul`·`guardSec`)가 더해진다) ③ `RunConfig` 필드 `relicMerchantChance`·`relicMerchantPityVisit` 추가 ④ 신규 `RunRelic`·`RunRelic_Param`. 승인 전에는 구현에 착수하지 않는다.
+
+**신규 구조 필드표(추천안 A + 유물 상인)**
+
+| 엔티티 | 키 | 필드 | 설명 |
+|---|---|---|---|
+| `RunConfig`(단일 객체, 필드 추가) | - | `relicMerchantChance`(int 0~100), `relicMerchantPityVisit`(int ≥ 1) | §5.7 |
+| `RunRelic` | `relicId` | `relicId`(string), `effectKind`(ERelicEffectKind 값명), `price`(int > 0), `weight`(int > 0), `nameKey`, `descKey` | 필수 1:1 필드는 직접 보유(Rule 02 §11-1-3) |
+| `RunRelic_Param` | `relicId`+`paramKey` | `relicId`(FK RunRelic), `paramKey`(string), `value`(float) | 효과 종류별 필수 키: `HeroBurn` = `hpRatioPerSec`, `HeroLightning` = `intervalSec`·`hpRatio`, `HeroAttackDown` = `amount` |
+| `RunShopItem_TierPrice` | `itemId`+`tier` | `itemId`, `tier`(1~3), `price` | FK 제거(위) |
+
+관계 이름 근거(§11-1-5): `RunRelic_Param` 은 부모 `RunRelic` + 관계명 `Param` 이다. 유물 효과를 `Relic_Effect_Param`(메타) 형태로 `effectIndex` 까지 나누지 않는 이유는 시험판 유물이 효과 한 줄뿐이라 복합 키가 `relicId`+`paramKey` 로 충분하기 때문이다(효과가 여러 줄인 유물이 생기면 그때 `effectIndex` 를 더한다).
 
 가격 모델 대안:
 
@@ -721,10 +845,10 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 
 | JSON(= `EData` 값명) | 키 | 필드 | 시험판 값 |
 |---|---|---|---|
-| `RunConfig` | - | 기존 `pickCount`, `startStageLinear` + `battleSeconds`, `cardHpThresholds`(float[]), `offerCount`, `growthCardCounts`(int[]), `joinCardsMin`, `joinGuaranteeCount`, `heroHpBase`, `heroHpStep`, `heroPowerBase`, `heroPowerStep`, `bossHpMul` | 3, 1, 150, [1.0,0.6,0.25], 3, [2,4,6,8], 1, 1, 0.55, 0.10, 0.70, 0.04, 1.2 |
+| `RunConfig` | - | 기존 `pickCount`, `startStageLinear` + `battleSeconds`, `cardHpThresholds`(float[]), `offerCount`, `growthCardCounts`(int[]), `heroHpBase`, `heroHpStep`, `heroPowerBase`, `heroPowerStep`, `bossHpMul`(위는 현행 JSON 에 있음) + **2B 추가** `joinCardsMin`, `joinGuaranteeCount`, `relicMerchantChance`, `relicMerchantPityVisit`(위 네 필드는 현행 JSON 에 없다) | 현행 JSON: 3, 1, 150, **[0.8,0.6,0.3]**, 3, [2,4,6,8], 0.55, 0.10, 0.70, 0.04, 1.2. 2B 추가: 1, 1, 70, 2. (변신 보장 필드는 삭제됨, §4.5) |
 | `RunConfig_StageCap` | - | `lastStageLinear` | 3 |
 | `RunCardCategory` | `category` | `category`, `offerWeight`, `minSpeciesCards` | §4.1 표 4행 |
-| `RunCard` | `cardId` | `cardId`(string), `category`, `targetKind`(`EachSpecies`/`Species`/`Team`), `nameKey`, `descKey` | 30행 |
+| `RunCard` | `cardId` | `cardId`(string), `category`, `targetKind`(`EachSpecies`/`Species`/`Team`), `nameKey`, `descKey` | 2B 목표 30행(현행 JSON 은 3종분 18행, 조합 카드는 현행 유지) |
 | `RunCard_Species` | `cardId`+`race` | `cardId`, `race`(ERace) | 고유 강화 6 + 변신 12 + 조합 12 = 30행 |
 | `RunCard_Limit` | `cardId` | `cardId`, `maxStack` | 강화 9행(3), 변신·조합 18행(1) |
 | `RunCard_Op` | `cardId`+`opIndex` | `cardId`, `opIndex`, `op`(ERunOp), `value` | §4.3 의 효과 한 항목 = 1행 |
@@ -740,8 +864,10 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | `RunShop` | - | `generalSlotCount`, `recruitSlotCount`, `recruitPrice`, `recruitNewWeight`, `recruitOwnedWeight`, `refreshBaseCost`, `refreshStepCost`, `clearCoins`, `coinsPer10Sec` | 2, 2, 80, 3, 1, 30, 20, 120, 5 |
 | `RunShopItem` | `itemId` | `itemId`(string), `kind`(ERunShopKind), `weight`, `nameKey`, `descKey` (`price` 는 §9.1 안 A 로 제거) | §5.3 표 6행(`TierUp` 추가, 가중치 12) |
 | `RunShopItem_Price` | `itemId` | `itemId`, `price` | NestOutput 220, NestHaste 110, BoostCard 90, SoulShard 50, Reroll 40 (5행) |
-| `RunShopItem_TierPrice` | `itemId`+`tier` | `itemId`, `tier`(FK `EnhanceTier.tier`, 1~3), `price` | TierUp: (1, 150), (2, 260), (3, 200) (3행) |
-| `RunShopItem_Value` | `itemId` | `itemId`, `value` | NestOutput 1, NestHaste 0.85, SoulShard 1, Reroll 1 (`TierUp` 은 행 없음 — 배율은 `EnhanceTier` 에서 계산) |
+| `RunShopItem_TierPrice` | `itemId`+`tier` | `itemId`, `tier`(1~3, FK 없음 — §9.1), `price` | TierUp: (1, 150), (2, 260), (3, 200) (3행) |
+| `RunShopItem_Value` | `itemId` | `itemId`, `value` | NestOutput 1, NestHaste 0.85, SoulShard 1, Reroll 1 (`TierUp` 은 행 없음 — 효과 수치는 `MonsterTrait_Param` 에서 읽음) |
+| `RunRelic` | `relicId` | `relicId`(string), `effectKind`(ERelicEffectKind), `price`, `weight`, `nameKey`, `descKey` | `RunRelic_Ember`(HeroBurn, 250, 1), `RunRelic_Thunder`(HeroLightning, 270, 1), `RunRelic_Banner`(HeroAttackDown, 260, 1) (3행) |
+| `RunRelic_Param` | `relicId`+`paramKey` | `relicId`, `paramKey`, `value` | Ember: `hpRatioPerSec` 0.002 / Thunder: `intervalSec` 10, `hpRatio` 0.025 / Banner: `amount` 0.35 (4행) |
 | `RunShopItem_NestLimit` | `itemId` | `itemId`, `maxPerNest` | NestOutput 1, NestHaste 2 |
 
 - `cardId`·`itemId` 는 문자열이다. 에셋 로드 키가 아니므로 카드를 늘려도 enum 을 고치지 않는다.
@@ -760,10 +886,11 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 - 숨은 능력: `secretId` 유일, 조건·보상 각각 1행 이상(index 0부터 연속), `CardPickAtLeast` 줄은 `RunSecret_Condition_Card` 필수·그 외 종류는 행 없음, 가리킨 카드가 그 몬스터를 대상으로 할 수 있어야 함, `SpeciesCardsAtMost` 값 ≥ 0·그 외 ≥ 1, 보상에 `Coin` 불가.
 - `Boost` 카드의 효과 줄은 배율 종류만(영혼 슬롯 적용식 전제).
 - `cardHpThresholds` 는 자유 값이다. 각 값 0<v<=1, 엄격 내림차순(1.0 은 맨 앞에 최대 1회, 위반 시 검증 에러). 1.0 = 전투 시작 제시, 그 외 값 = 영웅 HP 비율 이하에서 제시. `growthCardCounts` 4개 오름차순. 제시 횟수 = 배열 길이(기본값 3).
-- `cardHpThresholds` 의 HP 비율 값(1.0 제외)은 영웅 스킬 해금 비율(`HeroArchetype_Skill`: 0.85·0.65·0.45)·`Stage_Rule_Trigger.hpFraction`(0.75·0.55·0.35)과 겹치면 예외(허용 오차 0.0001, 기존 `ChapterDatabase` 검증과 같음). 기존 검증은 `BalanceConfig.passiveThresholds` 만 보므로 런 값은 런 로더가 검사한다. 0.6·0.25 는 통과한다. 1-4 봉인 해제값(`unlockHpFraction` 0.6, 규칙 수치)은 2번째 카드와 같은 시점이며, 해제 후 `TriggerQueue` 가 카드를 여는 동작을 그대로 둔다(시험판에는 1-4 없음).
+- `cardHpThresholds` 의 HP 비율 값(1.0 제외)은 영웅 스킬 해금 비율(`HeroArchetype_Skill`: 0.85·0.65·0.45)·`Stage_Rule_Trigger.hpFraction`(0.75·0.55·0.35)과 겹치면 예외(허용 오차 0.0001, 기존 `ChapterDatabase` 검증과 같음). 기존 검증은 `BalanceConfig.passiveThresholds` 만 보므로 런 값은 런 로더가 검사한다. 현행 값 0.8·0.6·0.3 은 세 집합 어디와도 겹치지 않아 통과한다(설계 기준값 0.6·0.25 도 통과). 1-4 봉인 해제값(`unlockHpFraction` 0.6, 규칙 수치)은 2번째 카드와 같은 시점이며, 해제 후 `TriggerQueue` 가 카드를 여는 동작을 그대로 둔다(시험판에는 1-4 없음).
 - `RunShop.generalSlotCount` ≤ `RunShopItem` 행 수, `recruitSlotCount` ≤ `Race_Run` 행 수(0 이면 영입 없음), 영입 가중치·가격 > 0. `RunSpeciesBonus` 는 `speciesCount` 유일, 시작 선택 수 초과, 배율 ≥ 1.
 - `PoisonDamageMul`·`PoisonStackAdd` 는 독을 거는 몬스터(역병귀) 대상 효과 줄에만 쓸 수 있고, `PoisonStackAdd` 는 양의 정수다.
-- 상점 가격: 모든 `RunShopItem` 은 `RunShopItem_Price` 1행 **또는** `RunShopItem_TierPrice` 1행 이상 중 정확히 하나만 가진다. `kind` 가 `TierUp` 이면 `RunShopItem_TierPrice`, 그 외는 `RunShopItem_Price` 여야 한다. `RunShopItem_TierPrice` 의 `tier` 는 `EnhanceTier` 의 모든 `tier` 를 빠짐없이·중복 없이 덮고(1부터 연속), 가격 > 0 이며 `EnhanceTier` 행이 없으면 예외. `TierUp` 행은 최대 1개.
+- 상점 가격: 모든 `RunShopItem` 은 `RunShopItem_Price` 1행 **또는** `RunShopItem_TierPrice` 1행 이상 중 정확히 하나만 가진다. `kind` 가 `TierUp` 이면 `RunShopItem_TierPrice`, 그 외는 `RunShopItem_Price` 여야 한다. `RunShopItem_TierPrice` 의 `tier` 는 1부터 연속·중복 없음, 가격 > 0, 값 집합이 `MonsterTrait_Param.tier` 의 집합과 같지 않으면 예외(`EnhanceTier` 는 검사하지 않는다). `TierUp` 행은 최대 1개.
+- 유물 상인: `relicMerchantChance` 는 0~100 정수(범위 밖·소수는 예외), `relicMerchantPityVisit` 는 1 이상 정수(0 이하 예외). `RunRelic` 은 `relicId` 유일, `price` > 0, `weight` > 0, `effectKind` 는 `HeroBurn`·`HeroLightning`·`HeroAttackDown` 만 허용, 각 유물은 효과 종류별 필수 `paramKey`(§9.1 필드표)를 모두 가지고 `RunRelic_Param` 의 `relicId` 는 `RunRelic` 에 있어야 한다(없으면 예외). `RunRelic` 이 0행이면 유물 상인은 나타나지 않는다(예외 아님). `HeroBurn.hpRatioPerSec`·`HeroLightning.hpRatio` 는 0 초과 1 미만, `intervalSec` > 0, `HeroAttackDown.amount` 는 0 초과 1 미만. 유물 `price` 는 `NestOutput` 가격(220)보다 커야 한다는 규칙은 두지 않는다(밸런스 값이며 RQ12).
 - 대표 아이콘이 정확히 하나로 정해져야 한다: `Species` 대상 2행 이상 = `RunCard_IconRace` 필수(값은 그 카드의 대상 중 하나), `Team` = `RunCard_IconSymbol` 필수, 그 외 카드는 두 표에 행이 없어야 한다.
 
 ### 9.4 몬스터 추가 비용
@@ -801,12 +928,12 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 ### 11.1 Enum(`CommonEnum.cs`)
 
 - 신규: `ERunSecretCondition { CardPickAtLeast, SpeciesCardsAtMost, StageAtLeast, ShopSkipStreakAtLeast, NestCountAtLeast }`, `ERunCardCategory { Boost, Evolve, Combo, Filler }`, `ERunTarget { EachSpecies, Species, Team }`, `ERunOp { HpMul, PowerMul, CooldownMul, RangeMul, MoveSpeedMul, DamageTakenMul, PoisonDamageMul, PoisonStackAdd, PeriodMul, OutputAdd, SizeMul, TraitTier, Coin }`, `ERunShopKind { NestOutput, NestHaste, BoostCard, SoulShard, Reroll, TierUp }`(영입은 상품 행이 아니라 `RunShop` 의 영입 규칙), `ERunCardSymbol { Shield, Swords, Coin }`
-- append: `EData` 에 `RunConfig_StageCap`, `RunCardCategory`, `RunCard`, `RunCard_Species`, `RunCard_Limit`, `RunCard_Op`, `RunCard_Op_Race`, `RunCard_ShotFx`, `RunCard_IconRace`, `RunCard_IconSymbol`, `RunSecret`, `RunSecret_Condition`, `RunSecret_Condition_Card`, `RunSecret_Reward`, `RunSpeciesBonus`, `RunShop`, `RunShopItem`, `RunShopItem_Price`, `RunShopItem_TierPrice`, `RunShopItem_Value`, `RunShopItem_NestLimit` / `EUI` 에 `RunShopPopup`, `RunCardSelectionPopup`(기존 `RunCardPanel` 값은 삭제 승인 전까지 자리 유지)
+- append: `EData` 에 `RunConfig_StageCap`, `RunCardCategory`, `RunCard`, `RunCard_Species`, `RunCard_Limit`, `RunCard_Op`, `RunCard_Op_Race`, `RunCard_ShotFx`, `RunCard_IconRace`, `RunCard_IconSymbol`, `RunSecret`, `RunSecret_Condition`, `RunSecret_Condition_Card`, `RunSecret_Reward`, `RunSpeciesBonus`, `RunShop`, `RunShopItem`, `RunShopItem_Price`, `RunShopItem_TierPrice`, `RunShopItem_Value`, `RunShopItem_NestLimit`, `RunRelic`, `RunRelic_Param`(유물 효과 종류는 기존 `ERelicEffectKind` 의 `HeroBurn`·`HeroLightning`·`HeroAttackDown` 재사용, 신규 enum 없음) / `EUI` 에 `RunShopPopup`, `RunCardSelectionPopup`(기존 `RunCardPanel` 값은 삭제 승인 전까지 자리 유지)
 
 ### 11.2 Interface(`Run/CommonInterface.cs`)
 
-- `IRunSession` 확장: 읽기 `RunSeed`, `Coins`, `Rerolls`, `NestOutputBonus`, `NestHasteCount`, `Picks`(cardId·race·grade), 쓰기 `RecordPick(string cardId, ERace? race, int grade)`(`race` null = `Team`·조합), `TrySpendCoins(int)`, `AddCoins(int)`, `TryUseReroll()`, `RecruitNest(int slot, ERace race)`(처음 합류면 합류 보정 계산·보장 대기 등록), `ConsumeJoinGuarantees()`, `AdvanceStage()`; 읽기 `CardCountOf(ERace)`(보정 포함), `PickCountOf(ERace)`(실제 획득), `NestCountOf(ERace)`, `ActiveRaceCount`, `PendingJoinRaces`; 숨은 능력용 읽기 `AwakenedSecrets`, `ShopSkipStreak` / 쓰기 `MarkAwakened(string secretId)`, `CloseShopVisit(bool boughtAnything)`(구매 0건이면 `ShopSkipStreak` +1, 아니면 0. 새로고침은 구매가 아니다); 티어용 읽기 `TierOf(ERace)`(0~3, 기본 0) / 쓰기 `AdvanceTier(ERace race)`(현재 티어 +1, 3 이면 거절. 몬스터의 둥지가 0곳이어도 값은 보존)
-- `IRunShop`: `Items`, `Recruits`, `TryBuy(int index, int nestSlot, ERace? race)`, `TryBuyTier(int index)`(`TierUp` 칸 전용: 둥지 선택 없음, 가격 = 그 칸의 몬스터가 가진 다음 티어의 `RunShopItem_TierPrice`, 성공 시 `AdvanceTier` + 엽전 한 번 차감), `TryRecruit(int index, int nestSlot)`, `TryRefresh()`, `RefreshCost`, `Close()`(`CloseShopVisit` 호출)
+- `IRunSession` 확장: 읽기 `RunSeed`, `Coins`, `Rerolls`, `NestOutputBonus`, `NestHasteCount`, `Picks`(cardId·race·grade), 쓰기 `RecordPick(string cardId, ERace? race, int grade)`(`race` null = `Team`·조합), `TrySpendCoins(int)`, `AddCoins(int)`, `TryUseReroll()`, `RecruitNest(int slot, ERace race)`(처음 합류면 합류 보정 계산·보장 대기 등록), `ConsumeJoinGuarantees()`, `AdvanceStage()`; 읽기 `CardCountOf(ERace)`(보정 포함), `PickCountOf(ERace)`(실제 획득), `NestCountOf(ERace)`, `ActiveRaceCount`, `PendingJoinRaces`; 숨은 능력용 읽기 `AwakenedSecrets`, `ShopSkipStreak` / 쓰기 `MarkAwakened(string secretId)`, `CloseShopVisit(bool boughtAnything)`(구매 0건이면 `ShopSkipStreak` +1, 아니면 0. 새로고침은 구매가 아니다); 티어용 읽기 `TierOf(ERace)`(0~3, 기본 0) / 쓰기 `AdvanceTier(ERace race)`(현재 티어 +1, 3 이면 거절. 몬스터의 둥지가 0곳이어도 값은 보존); 유물 상인용 읽기 `ShopVisitCount`(이 런의 상점 방문 수), `MerchantEverAppeared`, `OwnedRelicIds`, `MerchantAppearedAtVisit(int v)` / 쓰기 `RecordMerchantRoll(int visit, bool appeared, string relicIdOrNull)`(방문마다 1회 기록, 같은 방문 재판정 거절), `AddRelic(string relicId)`
+- `IRunShop`: `Items`, `Recruits`, `MerchantRelic`(유물 칸, 없으면 null), `TryBuy(int index, int nestSlot, ERace? race)`, `TryBuyTier(int index)`(`TierUp` 칸 전용: 둥지 선택 없음, 가격 = 그 칸의 몬스터가 가진 다음 티어의 `RunShopItem_TierPrice`, 성공 시 `AdvanceTier` + 엽전 한 번 차감), `TryBuyRelic()`(성공 시 `AddRelic` + 엽전 한 번 차감, 구매 1건), `TryRecruit(int index, int nestSlot)`, `TryRefresh()`(유물 칸 불변), `RefreshCost`, `Close()`(`CloseShopVisit` 호출)
 
 ### 11.3 순수 로직(Unity 비의존, EditMode 대상)
 
@@ -816,7 +943,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 - `RunDifficulty.HeroHpMul(n, isBoss)`, `HeroPowerMul(n)` (§6.2)
 - `RunCardScale.Apply(value, effectMul)` (§4.7)
 - `RunSecretRules.FindNew(db, session)` — 새로 충족한 `secretId` 목록(데이터 행 순서, 이미 깨어난 것·출전하지 않은 몬스터 제외, §4.8)
-- `RunShop`(§5, 영입 추첨 포함)
+- `RunShop`(§5, 영입 추첨 포함), `RunRelicMerchant.Roll(db, session, visitIndex)`(§5.7: 등장 여부와 유물 선택을 시드로 결정. 같은 상태에서 같은 결과)
 - `RunGrowth.JoinCards(activeCardCounts, min)`(§5.4), `RunSpeciesBonusRules.Resolve(db, activeRaceCount)`(§5.5)
 - `RunCardPopupViewModel`(§6.6): 제시 3장·영혼 슬롯 상태·다시 뽑기·획득 확정. 카드 한 장의 표시값은 `RunCardViewData`(cardId, 이름, 설명, 분류·분류 글자·분류 색, 대상 몬스터, 보유 중첩, 중첩 상한, 대표 아이콘 = 몬스터 `ERace` 이거나 `ERunCardSymbol`, 대상 버튼 표시·가능·지정·글자·색, 획득 가능)
 - 슬라이스 1 의 `IRunSession` 에는 `AddRerolls(int)` 가 더 있다(제시 횟수 `OfferCount`·`CountOffer()` 는 쓰지 않는다)
@@ -830,7 +957,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 효과 적용기(신규 `RunCardApplier`) | 수치 7종(`HpMul`·`PowerMul`·`CooldownMul`·`RangeMul`·`MoveSpeedMul`·`DamageTakenMul`·`PoisonDamageMul`) → `RegisterMonsterTypeBuff`(필드 소급 포함), `PoisonStackAdd` → 기존 `AddPlagueToxinMaxStack`, 종류 보너스 → 출전 몬스터에 HP·공격 `RegisterMonsterTypeBuff`, `PeriodMul` → 대상 둥지 `Spawner.ScalePeriod`, `OutputAdd` → `IncrementSpawnerOutput`, 성장 등급 → `ReplaceSpawnerOutput` |
 | `SizeMul` | `ApplyMonsterStatsCore` 가 넘기는 `displayScale` 에 런 크기 배율을 곱한다. `MonsterGradeVisual` 이 1 미만 값과 필드 재적용을 그대로 처리하는지 확인. 시험판의 크기 변화는 **보이는 것만** 바꾼다. 콜라이더·`CollisionDistanceOf` 는 그대로이며 대가는 수치로 표현한다 |
 | 발사 연출 | 도깨비불·사신·저주술사·역병귀 프리팹(등급 Variant 상속)에 `RangedHitFx` 를 비활성으로 두고 `fx` 키를 설정하는 메서드 추가. 몬스터 구성 때마다 켜짐/꺼짐을 절대 대입(풀 재사용 누수 방지). `RangedHitFx` 는 영웅용으로 작성돼 있어 몬스터 적용을 먼저 확인 |
-| `MonsterTraitService` | 런 전투 시작에 전 몬스터 단계 0 으로 생성하고 `HasAny` 가 거짓이어도 폐기하지 않는다(현재 생성 위치 `ApplyMetaBonuses` 는 런이 건너뛴다, §3.1). 런은 단계 표를 `RunSession.AwakenedSecrets` 의 `TraitTier` 보상에서 만든다. 전투 중 발견을 위해 `SetTier(species, tier)` + 필드 몬스터 재구성 추가. 단계가 0 에서 양수가 될 때는 지금 생성자에서만 하는 구독(도깨비불 가시 껍질의 영웅 `OnDamageDealt`)도 `SetTier` 가 수행한다(빠지면 데이터로 추가한 그 능력이 조용히 동작하지 않는다) |
+| `MonsterTraitService` | 런 전투 시작에 전 몬스터 단계 0 으로 생성하고 `HasAny` 가 거짓이어도 폐기하지 않는다(현재 생성 위치 `ApplyMetaBonuses` 는 런이 건너뛴다, §3.1). 런은 단계 표를 `RunSession.TierOf`(티어 = 특성 단계, §5.6)와 `RunSession.AwakenedSecrets` 의 `TraitTier` 보상 중 큰 값(규칙 R1)으로 만든다. 전투 중 발견을 위해 `SetTier(species, tier)` + 필드 몬스터 재구성 추가. 단계가 0 에서 양수가 될 때는 지금 생성자에서만 하는 구독(도깨비불 가시 껍질의 영웅 `OnDamageDealt`)도 `SetTier` 가 수행한다(빠지면 데이터로 추가한 그 능력이 조용히 동작하지 않는다) |
 | 숨은 능력 | `BattleController`(Run)가 §4.8 판정 시점에 `RunSecretRules.FindNew` 호출 → `MarkAwakened` → 배너 → 보상을 `RunCardApplier` 와 같은 경로로 적용. 성장 등급·카드 수에는 넣지 않는다 |
 | `SkillUnlockCutsceneController` | 완성 문구를 그대로 재생하는 `EnqueueMessage(string)` 추가(기존 `Enqueue` 불변)와 재생 종료를 기다릴 수단 추가. 런 전투에서 배너 핸들을 영웅 스킬 컷인과 한 큐로 공유 |
 | 영혼 슬롯 | `SoulSlotService` 의 대상 식별자를 `ECardId` → 제시 칸 인덱스로(획득 기록은 문자열 `cardId`·몬스터·등급), `RunCardPopupViewModel`(입력 `RunCardViewData`) 신규. 옛 `RunCardPanelViewModel` 은 남아 있다(§6.6) |
@@ -844,12 +971,13 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 결과창 | 런 변형: 도달 스테이지, 획득 카드, 발견한 숨은 능력(있을 때만 구역 생성), 승리 시 [상점으로], 패배·클리어 시 [마을로] |
 | 비오염 | 런은 `MetaProfile` 을 쓰지 않는다(기존 Run 규칙 유지) |
 | `RunStartPopup` | 후보 6종·선택 3종은 현행 그대로. 영입·종류 보너스 안내 한 줄 추가(§5.5) |
-| 티어 강화(§5.6) | ① 런 전투 시작 로딩에서 `RunSession.TierOf` 가 1 이상인 출전 (몬스터, 티어)만 기존 티어 시트 로더(`MonsterTierSheetLoader`)로 불러오고 전투 종료 시 해제한다(챕터와 같은 수명). ② 티어 배율은 `EnhanceTier.levelEquivalent` 와 기존 종족 강화 배율(`ShopItem_Mul`)로 계산하되 `MetaProfile` 의 `ShopLevels` 를 읽지 않는다. 종류 보너스와 같은 지점에서 해당 몬스터 HP·공격에 `RegisterMonsterTypeBuff` 로 곱한다. ③ 같은 몬스터의 모든 등급 프리팹이 같은 티어 시트를 쓴다. ④ `RunShopPopup` 의 일반 칸 셀에 `TierUp` 표시: "{몬스터} 티어 강화 T{n}→T{n+1}", "HP·공격 ×{현재 배율} → ×{다음 배율}"(소수 둘째 자리), 가격. 둥지 선택 단계 없음, 기존 일반 칸 셀 모양 재사용 |
+| 티어 강화(§5.6) | ① 런 전투 시작 로딩에서 `RunSession.TierOf` 가 1 이상인 출전 (몬스터, 티어)만 기존 티어 시트 로더(`MonsterTierSheetLoader`)로 불러오고 전투 종료 시 해제한다(챕터와 같은 수명). ② 티어 효과는 HP·공격 배율이 아니라 고유 특성 단계다. 특성 서비스에 유효 단계를 세팅하며(§5.6 규칙 R1), `EnhanceTier`·`ShopItem_Mul`·`MetaProfile.ShopLevels` 를 읽지 않는다. 특성 값은 `MonsterTrait_Param`(런 중 읽기 전용). ③ 같은 몬스터의 모든 등급 프리팹이 같은 티어 시트를 쓴다. ④ `RunShopPopup` 의 일반 칸 셀에 `TierUp` 표시: "{몬스터} 티어 강화 T{n}→T{n+1}", "{특성 이름} {n}단계 → {n+1}단계" + 효과 한 줄(`MonsterTrait.nameKey`·`descKey` 재사용, 단계별 수치는 `MonsterTrait_Param` 값을 문구에 치환), 가격, "다음 전투부터". 둥지 선택 단계 없음, 기존 일반 칸 셀 모양 재사용. (후보 B·C 를 고르면 스폰 보호·첫 소환 앞당김을 `RunShopItem_TierEffect` 로 읽어 런이 `_nestEffects` 를 채운다: 현재 이 딕셔너리는 `ApplyMetaBonuses` 만 채우며 런은 그 함수를 건너뛴다) |
+| 유물 상인(§5.7) | ① `RunRelicMerchant.Roll` 을 상점 열림 때 1회 호출하고 결과를 `RunSession.RecordMerchantRoll` 에 기록(재판정 없음). ② `RunShopPopup` 에 5번째 칸(글자 칸 셀 재사용)과 머리 아래 "유물 상인이 왔어요" 줄 추가. ③ 전투 시작 §6.4 3번에서 보유 유물을 적용: 현재 `ApplyRelicBonuses` 는 런에서 `RelicBattleBonus.None` 을 쓰고 `BuildRelicBonus` 는 `MetaProfile` 에서 만든다. 런은 `RunSession` 의 유물로 `HeroBurn`·`HeroLightning`·`HeroAttackDown` 값을 채운 `RelicBattleBonus` 를 만들어 기존 영웅 효과 적용 경로(`BeginRelicCombat` 등)를 재사용하고 `MetaProfile` 은 읽지 않는다. 런의 2배속 토글 숨김은 유지. 새 코드량은 작음~중간(구성 함수 1 + 기존 경로 연결 확인) |
 
 ### 11.5 에셋 키
 
 - `RunShopPopup.prefab`, 셀 `RunShopItemCell.prefab`(둥지 선택은 기존 `RunNestTile.prefab` 재사용) → `Assets/_Lair/Art/UI/`, Addressable. 팝업 크기 1136×640.
-- JSON 21개(`RunShopItem_Price`·`RunShopItem_TierPrice` 추가) = `EData` 값명. SO 신규 0. 신규 아트 0. 상점 팝업은 영입 칸(몬스터 아이콘 배열 6)과 일반 칸 2종의 셀 모양을 쓴다.
+- JSON 23개(21개에 `RunRelic`·`RunRelic_Param` 추가. 21 = 기존 19 + `RunShopItem_Price`·`RunShopItem_TierPrice`) = `EData` 값명. SO 신규 0. 신규 아트 0. 상점 팝업은 영입 칸(몬스터 아이콘 배열 6)과 일반 칸 2종의 셀 모양을 쓰고, 유물 칸은 글자 칸으로 같은 셀을 재사용한다.
 - `RunCardSelectionPopup.prefab`: `CardSelectionPopup.prefab`(가로 3줄)의 Prefab Variant, Addressable. 배치는 §6.6 좌표. 줄 구조는 상속하고 설명·이름·분류 칩 좌표와 아이콘 안쪽 크기만 조정한다. 추가 위젯은 줄 밖 오른쪽의 룰렛 대상 버튼 3, 영혼 슬롯 바(조각 수·안내·릴·돌리기), 다시 뽑기 버튼. 아이콘 배열(몬스터 6·기호 3) 배선. 스프라이트는 기존 `CardSelect*`·`CommonUI*` 재사용.
 - 전투 HUD 프리팹은 수정하지 않는다.
 
@@ -873,7 +1001,8 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | RB12 | 런 팝업 흐름 | 선택 중 `timeScale` 0·시계 정지, 30초를 기다려도 자동 선택 없음, ESC 로 안 닫힘, 같은 프레임 연타에도 획득 1회·조각 차감 1회, 회전 중 선택·다시 뽑기 거절, 획득 후 `timeScale` 복구. 다시 뽑기로 줄을 다시 바인딩한 뒤 한 번 누르면 새 카드 1장만 획득(옛 리스너 호출 0). 룰렛 대상 버튼을 눌러도 카드가 획득되지 않음. `cardHpThresholds` 에 1.0 이 있으면 시작 카드를 획득하기 전에는 필드 몬스터 0(10초 대기 후 확인), 획득 후 첫 소환에 그 카드 효과 반영. 1.0 을 뺀 값(예: [0.9,0.5])이면 시작에 카드 없이 바로 첫 소환, 0.9 에서 제시. 값 검증(0 이하·1 초과·비내림차순·1.0 중복·1.0 이 맨 앞 아님)은 에러 |
 | RB13 | 숨은 능력 판정 | 6개 각각 조건 경계 직전 0회·충족 시 1회, 두 번 깨어나지 않음, 출전하지 않은 몬스터는 0. 카드 1장→2장, 도깨비불 둥지 2→3, 3번째 전투 시작의 사신 카드 0장/1장·둥지 2/1(합류 보정은 0장 판정에 영향 없음), 상점 연속 지나감 1회/2회(중간 구매 시 초기화, 새로고침만 한 방문은 지나감). 보상은 즉시 적용·다음 전투 재적용 1회, 보유 카드 수·성장 등급·조합 자격 불변. 전투 중 가시 껍질 발견 시 반사 동작 |
 | RB14 | 미발견 흔적 0·연출 순서 | 숨은 능력이 하나도 깨어나지 않은 런에서 런 시작·카드 팝업·상점·HUD·결과창의 모든 글자에 `RunSecret.nameKey`·`descKey` 문구 0건, 잠금 칸·진행도·"발견" 구역 0, 카드 제시·상점 상품에 숨은 능력 0. 발견 시 배너 2번이 끝난 뒤에 다음 카드 창·첫 소환 |
-| RB16 | 티어 강화 상품 | ① 모든 출전 몬스터가 T3 면 `TierUp` 이 진열 추첨에서 빠지고, 둥지 0곳 몬스터는 대상이 아니며, 한 방문 `TierUp` 칸 ≤ 1. ② 가격 = 그 몬스터의 다음 티어 가격(T0→T1 150, T1→T2 260, T2→T3 200), 단계 건너뛰기 없음, 연타에도 엽전 차감 1회·티어 +1 1회, 잔액 부족 시 구매 거절·잔액 불변. ③ 같은 몬스터의 모든 둥지·모든 등급이 같은 티어(영입으로 둥지 증가·성장 등급 상승 후에도 유지). ④ 구매 후 다음 전투 시작에서 그 (몬스터, 티어) 시트가 로드되고 전투 종료 시 해제되며 HP·공격 배율이 정확히 ×1.3924/×1.93877776/×2.2877577568 로 1회만 적용(재적용 중복 0, 구매 안 한 몬스터 불변). ⑤ 둥지가 0곳이 된 몬스터의 티어가 보존되고 재영입 시 복원, 처음 합류 몬스터는 T0 이며 합류 보정이 티어를 올리지 않음. ⑥ 티어 구매는 보유 카드 수·성장 등급·숨은 능력 조건에 영향 0, 구매 1건으로 `ShopSkipStreak` 초기화. ⑦ 런 전후 `MetaProfile.ShopLevels` 동일(비오염), 챕터 상점 티어·소울 비용 불변. ⑧ 로드 검증: 가격 이중·누락·`EnhanceTier` 와 `tier` 불일치 예외 |
+| RB16 | 티어 강화 상품 | ① 모든 출전 몬스터가 T3 면 `TierUp` 이 진열 추첨에서 빠지고, 둥지 0곳 몬스터는 대상이 아니며, 한 방문 `TierUp` 칸 ≤ 1. ② 가격 = 그 몬스터의 다음 티어 가격(T0→T1 150, T1→T2 260, T2→T3 200), 단계 건너뛰기 없음, 연타에도 엽전 차감 1회·티어 +1 1회, 잔액 부족 시 구매 거절·잔액 불변. ③ 같은 몬스터의 모든 둥지·모든 등급이 같은 티어(영입으로 둥지 증가·성장 등급 상승 후에도 유지). ④ 구매 후 다음 전투 시작에서 그 (몬스터, 티어) 시트가 로드되고 전투 종료 시 해제되며 그 몬스터의 특성 단계가 티어와 같아지고(T1=1, T2=2, T3=3, `MonsterTrait_Param` 값 그대로) HP·공격 배율은 구매 전과 같다(티어가 배율을 주지 않음). 재적용 중복 0, 구매 안 한 몬스터 불변. 규칙 R1: 숨은 능력이 깨어난 몬스터의 유효 단계 = `max`(티어, 숨은 능력 단계), 낮은 쪽이 덮어쓰지 않음, 도깨비불 가시 껍질·환령 잔상·역병귀 전염이 전투 중 단계 상승(`SetTier`)에 즉시 동작. ⑤ 둥지가 0곳이 된 몬스터의 티어가 보존되고 재영입 시 복원, 처음 합류 몬스터는 T0 이며 합류 보정이 티어를 올리지 않음. ⑥ 티어 구매는 보유 카드 수·성장 등급·숨은 능력 조건에 영향 0, 구매 1건으로 `ShopSkipStreak` 초기화. ⑦ 런 전후 `MetaProfile.ShopLevels` 동일(비오염), 챕터 상점 티어·소울 비용 불변. ⑧ 로드 검증: 가격 이중·누락·`tier` 집합과 `MonsterTrait_Param.tier` 집합 불일치 예외 |
+| RB17 | 유물 상인 | ① `relicMerchantChance` 0 이면 pity 방문 전 등장 0, 100 이면 매 방문 등장, 70 에서 시드 10,000런의 방문 1 등장 비율 0.70±0.02, 방문 2 등장 비율 0.79±0.02. ② `relicMerchantPityVisit` 2: 방문 1 에서 안 나온 런은 방문 2 에서 100% 등장(chance 0 이어도), 방문 1 에서 나온 런은 방문 2 에서 chance 로 판정. 한 런에서 한 번도 안 나오는 런 0(후보가 남아 있을 때). ③ 같은 방문에서 새로고침·팝업 재진입·재로드 후에도 등장 여부·유물이 같다(재판정 0). 같은 `runSeed`·방문이면 같은 결과, 카드 제시 시드와 독립(카드 선택을 바꿔도 등장 결과 불변). ④ 유물 칸은 새로고침으로 바뀌지 않고 5번째 칸이며 4칸 규칙(영입 2 + 일반 2) 불변. ⑤ 구매: 엽전 차감 1회·연타 1회·잔액 부족 거절·같은 유물 재구매 불가, `CloseShopVisit(true)`(빈손 연속 초기화). ⑥ 산 유물이 다음 전투 시작부터 런이 끝날 때까지 적용되고(`HeroBurn` 매초 영웅 HP 0.2% 감소, `HeroLightning` 10초마다 2.5%, `HeroAttackDown` 영웅 공격력 x0.65), 런 전후 `MetaProfile`·메타 유물 보유·장착 동일. ⑦ 로드 검증: chance 범위 밖(−1·101·소수) 예외, pity 0 이하 예외, 필수 `paramKey` 누락·알 수 없는 `relicId` 예외, `RunRelic` 0행이면 등장 0(예외 없음) |
 | RB15 | 영입·합류·보너스 | 영입 2칸 서로 다른 몬스터, 가중치 3:1 빈도, 가격 80·연타 1회, 같은 몬스터 둥지 선택 불가, 둥지 증원·가속 유지, 합류 보정 1회(재합류 0), 다음 첫 제시에 보장 카드가 첫 칸부터 영입 순서대로 채워짐, 둥지 0곳 몬스터는 후보·보너스 제외·재영입 시 카드·등급·변신·숨은 능력 복원, 종류 3/4/5/6 의 배율과 전투 시작 1회 적용 |
 
 ### 12.2 qa-simulator(기존 `BalanceSimulationTest` 에 런 모드·카드 강제 선택·영입·상점 정책을 넣는 작업이 선행)
@@ -891,7 +1020,8 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | RQ7 | 25스테이지 곡선(슬라이스 3) | 슬라이스 3 기획서에서 목표 구간 확정 |
 | RQ8 | 숨은 능력 도달·효과 | 그 몬스터가 시작 3종인 런에서 무작위 선택 + 상점 반반 지나감 정책의 발견율: 카드 2장 조건 3개 각 5~20%, 잊힌 낫 5~20%, 빈손의 저주 20~30%, 모여든 불 10~25%. 전체 무작위 런에서 하나 이상 28~50%. 그 방향 정책의 발견율: 카드 조건(보이면 고름) 45% 이상, 사신 카드 회피 80% 이상, 항상 지나감 100%, 도깨비불 영입 추구 55% 이상. 각 방향 정책의 3스테이지 클리어율이 기준 정책(같은 선택·상점, 보상 끔) 대비 0%p 이상 +15%p 이하, 빈손의 저주만 기준을 "상점 정상 이용·보상 끔"으로 둔다(발견한 쪽이 손해 보지 않음. 0 아래 3%p 이내면 다시 측정, 미달이면 그 보상의 `PowerMul` 을 올린다) |
 | RQ9 | 집중·다양 균형 | 정책 3개(집중: 영입 안 함, 증원·가속 우선 / 혼합: 영입 1번 후 집중 / 다양: 새 몬스터 영입 우선) × 20조합 × 200런 = 12,000런. 정책 간 3스테이지 클리어율 최고−최저 10%p 이하. 다양 정책의 6종 도달률 55~75%. 미달이면 `RunSpeciesBonus` 만 조정 |
-| RQ11 | 티어 상품 효율 | 정책 3개(티어 우선: 1번째·2번째 상점에서 `TierUp` 이 진열되면 구매 / 증원 우선 / 영입·조각 우선) × 20조합 × 200런 = 12,000런. 1-1 후 엽전을 150~155 로 고정한 분기와 140~145 분기를 따로 집계. 정책 간 3스테이지 클리어율 최고−최저 10%p 이하, 티어 우선 정책 − 영입·조각 우선 정책이 −5~+10%p. T2·T3 는 엽전을 강제 지급한 별도 시뮬(상점 24번 가정)으로 정책 간 차 10%p 이하. 미달이면 `RunShopItem_TierPrice` 가격과 `RunShopItem.weight`(12)만 조정 |
+| RQ11 | 티어 상품 효율 | 정책 3개(티어 우선: 1번째·2번째 상점에서 `TierUp` 이 진열되면 구매 / 증원 우선 / 영입·조각 우선) × 20조합 × 200런 = 12,000런. 1-1 후 엽전을 150~155 로 고정한 분기와 140~145 분기를 따로 집계. 정책 간 3스테이지 클리어율 최고−최저 10%p 이하, 티어 우선 정책 − 영입·조각 우선 정책이 −5~+10%p. T2·T3 는 엽전을 강제 지급한 별도 시뮬(상점 24번 가정)으로 정책 간 차 10%p 이하. **추가(효과 변경 후)**: 몬스터별로 티어 구매 1회(T1)의 3스테이지 클리어율 상승을 따로 집계해 §5.6 검산의 몬스터 편차(0.001~0.041%p/엽전)가 실측에서도 나는지 본다. 6종 평균 상승이 +1%p 미만이면 T1 가격 인하(60 후보) 또는 후보 C 전환을 질문 14 로 되묻는다. 미달이면 `RunShopItem_TierPrice` 가격과 `RunShopItem.weight`(12)만 조정 |
+| RQ12 | 유물 상인 | 정책 3개(유물 저축형: 방문 1 지나가고 방문 2 에서 유물 구매 / 증원 우선 / 영입·조각 우선) × 20조합 × 200런 = 12,000런. 방문 2 등장 비율 0.79±0.03. 정책 간 3스테이지 클리어율 최고−최저 10%p 이하, 유물 3종 사이 클리어율 차 8%p 이하, 어느 유물도 보유/미보유 클리어율 차 +15%p 초과 금지. 미달이면 `RunRelic_Param` 값·`RunRelic.price`·`relicMerchantChance` 만 조정 |
 | RQ10 | 종류 보너스 필요성 | 보너스를 끈 데이터로 RQ9 반복, 집중−다양 클리어율 차를 기록(10%p 이하이면 보너스를 낮추는 근거) |
 
 ### 12.3 ui-visual-reviewer
@@ -899,7 +1029,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 1280×720·1920×1080 에서 다음을 캡처로 확인한다.
 - 런 카드 선택 팝업(1280×800 도 추가 확인): 가로 3줄(분류·대상 식별, 줄마다 대표 아이콘 1개)·줄 밖 룰렛 대상 버튼·영혼 슬롯 바가 겹치지 않고 화면 안, 글자 11 이상, 설명이 선택 버튼 아래로 들어가지 않음, 호버·눌림에서 줄이 룰렛 버튼을 가리지 않음, 일러스트·시너지 칩 잔재 없음.
 - 런 전투 화면: 전장이 전체 폭이고 숨긴 패널의 장식 잔재가 없음. 챕터 팝업·HUD 캡처는 변경 전과 같음.
-- 상점 팝업(영입 칸·종류 보너스 줄·둥지 선택·`TierUp` 칸의 "T0→T1·×배율 변화·가격" 표기)·결과창의 글자 넘침 0. 티어 구매 후 다음 전투에서 해당 몬스터의 T 시트가 보이고 구매 안 한 몬스터는 기본 시트. 변신 12종이 전투 화면에서 구별됨.
+- 상점 팝업(영입 칸·종류 보너스 줄·둥지 선택·`TierUp` 칸의 "T0→T1·특성 이름·n단계 변화·가격·다음 전투부터" 표기, 유물 상인 줄 "유물 상인이 왔어요"와 5번째 유물 칸)·결과창의 글자 넘침 0. 티어 구매 후 다음 전투에서 해당 몬스터의 T 시트가 보이고 구매 안 한 몬스터는 기본 시트. 변신 12종이 전투 화면에서 구별됨.
 - 숨은 능력 배너 2종이 한 줄로 잘리지 않고, 발견 전 화면에 관련 장식·빈 칸이 없음.
 
 ## 13. CLAUDE.md §8 충돌과 승격 문구 초안(CLAUDE.md 는 수정하지 않음)
@@ -911,8 +1041,12 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 런 승격: "첫 전투(1판)에 한정" | 3판 연속 | 시험판 3판으로 개정 |
 | 런 승격: 연속 진행·랜덤 상점·조각 수급 금지 | 모두 도입 | 해제 |
 | 런 승격: 둥지별 티어 구매 금지 | 둥지별 티어는 넣지 않음(증원·가속은 둥지 단위) | 둥지별 티어 금지 유지, 증원·가속 허용 명시 |
-| 런 승격: 허용 범위가 명시한 상점 상품 목록(영입·증원·가속·강화 카드·영혼 조각·다시 뽑기권)과 JSON 목록 | **몬스터 단위** 티어 강화 상품 `TierUp`(런 엽전, 기존 `EnhanceTier`·전신 T 시트 재사용)과 JSON 2개 추가. 둥지별 티어가 아니므로 금지 항목과 충돌하지 않으나 허용 목록을 넓히는 일 | §13.2 문구에 상품·JSON·T 시트 로드 허용을 추가(승인 필요). "몬스터 강화 외형"(T 시트 로드 수명)·"상점 티어 강화"(챕터 소울 구매) 항목은 변경 없이 런이 그 시트·`EnhanceTier` 를 읽기만 함 |
-| 런 승격: 보상·기록 반영·유물 금지 | 유지 | 유지 |
+| 런 승격(현행 CLAUDE.md §8, 2026-11-28 항목): 허용 범위가 명시한 상점 상품 목록(영입·증원·가속·강화 카드·영혼 조각·다시 뽑기권)과 JSON 목록 | **몬스터 단위** 티어 강화 상품 `TierUp`(런 엽전, 전신 T 시트 교체 + 그 몬스터의 고유 특성 단계, 효과 수치는 기존 `MonsterTrait_Param` 읽기 전용)과 JSON 2개(`RunShopItem_Price`·`RunShopItem_TierPrice`) 추가. 둥지별 티어가 아니므로 금지 항목과 충돌하지 않으나 허용 목록을 넓히는 일. HP·공격 배율은 주지 않는다 | §13.2 문구에 상품·JSON·T 시트 로드·특성 단계 읽기 허용을 추가(승인 필요). "몬스터 강화 외형"(T 시트 로드 수명)·"상점 티어 강화"(챕터 소울 구매) 항목은 변경 없이 런이 그 시트를 읽기만 함(`EnhanceTier` 는 읽지 않음). 특성은 "몬스터 육성 재화 분리"의 영구 구매 특성과 별개로 런에서만 임시 개방(아래 "특성" 행과 같은 예외) |
+| 런 승격(현행): "메타 성장·유물은 적용하지 않고 `MetaProfile`·클라우드·랭킹·도감·도전과제에 쓰지 않는다"와 "보상·기록 반영 금지" | **런 전용 유물**(유물 상인, §5.7): 상점이 열릴 때 확률로 나타나 영웅 쪽 효과 유물 3종 중 1개를 판다. 메타 유물(`Relic*`)을 읽지 않고 런 안에서만 유지되며 `MetaProfile` 에 쓰지 않는다 | "유물은 적용하지 않고" 를 "**메타** 유물은 적용하지 않고"로 좁히고 "런 전용 유물 상인(`RunRelic*`)" 예외를 §13.2 에 추가(승인 필요). 보상·기록 반영 금지는 유지 |
+| "유물 2차 허용" 항목(수집형 유물 16종·장착 4칸·도감) | 런 유물은 이 항목의 유물과 데이터·UI·저장이 별개 | 변경 없음(런이 읽지도 쓰지도 않음). "유물 2차" 금지 목록(합성·강화·판매 등)에 런 유물 구매는 해당하지 않음을 §13.2 에 명시 |
+| 런 승격(현행): 허용 JSON 목록 | `RunConfig` 필드 `relicMerchantChance`·`relicMerchantPityVisit`, 신규 `RunRelic`·`RunRelic_Param` | §13.2 허용 범위 ① 에 추가 |
+| 런 승격(현행): `RunShopPopup`·`RunCardSelectionPopup` 신규 UI | 상점에 5번째 유물 칸과 "유물 상인이 왔어요" 줄(기존 셀 재사용, 신규 프리팹 0) | §13.2 ③ 에 추가. 기존 UI 구조 변경 금지에 해당하지 않음(`RunShopPopup` 은 런 신규 UI) |
+| 런 승격: 보상·기록 반영 금지 | 유지 | 유지 |
 | 런 승격: 카드 후보 = 출전+공용, 허용 JSON 목록 | 런 전용 카드로 교체 | 목록 교체 |
 | "신규 몬스터" 금지 | 시험판은 기존 6종 | 유지 |
 | 런 승격: 같은 몬스터 두 둥지(Run 한정), 슬롯 수 6 불변 | 영입으로 몬스터당 0~5둥지 | 둥지 수 비율 자유 허용, 슬롯 6 유지 |
@@ -926,9 +1060,9 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 시너지 4축·카드 28장 구성 | 런은 미사용, 다른 모드 불변 | 런 한정 예외 |
 | 컨셉서 §1·§4(5분 런, 30초·HP 10% 트리거), §7(메타 성장), §8(2~4분 처치), §11 | 런 150초·카드 3회 | 컨셉서 개정은 슬라이스 5 승인 때(시험판은 별도 모드) |
 
-### 13.2 승격 문구 초안(기존 "런 시작 종족 편성·영혼 슬롯 허용" 항목을 대체)
+### 13.2 승격 문구 초안(현행 CLAUDE.md §8 의 "런 로그라이크 시험판 허용 (2026-11-28 …)" 항목을 이 문구로 **개정**. 현행 문장은 그대로 두고 아래 세 곳만 더하거나 바꾼다: 티어 강화·유물 상인 추가, "유물은 적용하지 않고"→"메타 유물은 적용하지 않고", 허용 범위 ①②③ 확장)
 
-> - **런 로그라이크 시험판 허용 (2026-11-27 v0.3 승격, 사용자 승인 후) - 단 새 런 모드의 3스테이지(1-1~1-3)·기존 몬스터 6종에 한정** - 마을 "런 시작"에서 6종 중 3종을 골라 둥지 6곳에 배정하고, 전투(제한 150초)마다 런 전용 카드(강화·변신·조합·채움)를 3번 3택 1로 얻으며, 특정 플레이 조건을 채우면 몬스터의 숨은 능력이 깨어나고(발견 전에는 어디에도 표시하지 않음, 발견 알림은 기존 스킬 해금 컷인 재사용, 기록은 그 런에서만), 스테이지를 깨면 상점(`RunShopPopup`)에서 런 전용 엽전으로 무작위 진열된 몬스터 영입(둥지 하나의 몬스터를 바꿔 최대 6종 조합)·둥지 증원·가속·강화 카드·영혼 조각·다시 뽑기권·몬스터 티어 강화(몬스터 단위 순차 구매 기본→T1→T2→T3, 런 엽전 가격, 기존 `EnhanceTier`·전신 T 시트·종족 강화 배율 재사용, 구매는 다음 전투 시작에 적용, 영구 티어와 무관)를 산다. 출전 몬스터가 4종 이상이면 종류 수에 따라 팀 HP·공격력이 오른다. 패배하면 런이 끝난다. 이 모드에서만 카드로 몬스터의 크기·사거리(근접/원거리 전환)·공격 연출·마릿수·성장 등급(기존 등급 몬스터 프리팹 재사용)·고유 특성이 런 안에서 바뀌며, 이는 등급 전용 공격 방식이 아니다. 몸 색은 바꾸지 않는다. 메타 성장·유물은 적용하지 않고 `MetaProfile`·클라우드·랭킹·도감·도전과제에 쓰지 않는다. 허용 범위는 ① JSON(`RunConfig` 필드 추가·`RunConfig_StageCap`·`RunCardCategory`·`RunCard*`·`RunSecret*`·`RunSpeciesBonus`·`RunShop`·`RunShopItem*`(`RunShopItem_Price`·`RunShopItem_TierPrice` 포함), 기존 `RunConfig_Nest`·`Race_Run`·`Soul*`·`EnhanceTier`(읽기 전용)) ② 메모리 전용 `RunSession`(몬스터별 티어 포함) ③ `RunShopPopup`·`RunCardSelectionPopup`(가로 3줄 `CardSelectionPopup` 의 Prefab Variant, 줄마다 대표 아이콘 1개, 영혼 슬롯·다시 뽑기 포함) 신규 UI, 런 결과창 변형, 기존 `RunStartPopup` ④ 런 전투 화면은 챕터 전투 화면을 그대로 쓰고(전장 전체 폭) 런에 없는 액티브 카운트다운·빌드·시너지 패널만 숨긴다. 이전의 PC 가로 레이아웃(오른쪽 `RunCardPanel`)은 폐지한다. 챕터·탑·데일리의 카드 선택 팝업과 HUD 는 바꾸지 않는다. **4스테이지 이상, 중간 저장, 마을 해금, 둥지별 티어, 신규 몬스터, 신규 스테이지 규칙, 신규 아트, 보상·기록 반영, 기존 챕터·탑·데일리·유물·영구 육성의 변경·폐지, ★ 목표는 계속 금지.** 별도 메인 메뉴/세팅 화면 금지는 유지. 세부는 `docs/design/run-roguelike-build.md`.
+> - **런 로그라이크 시험판 허용 (2026-11-28 v0.3 승격, 사용자 승인; 2026-11-28 개정: 티어 강화·유물 상인 추가) - 단 새 런 모드의 3스테이지(1-1~1-3)·기존 몬스터 6종에 한정** - 마을 "런 시작"에서 6종 중 3종을 골라 둥지 6곳에 배정하고, 전투(제한 150초)마다 런 전용 카드(강화·변신·조합·채움)를 3번 3택 1로 얻으며, 특정 플레이 조건을 채우면 몬스터의 숨은 능력이 깨어나고(발견 전에는 어디에도 표시하지 않음, 발견 알림은 기존 스킬 해금 컷인 재사용, 기록은 그 런에서만), 스테이지를 깨면 상점(`RunShopPopup`)에서 런 전용 엽전으로 무작위 진열된 몬스터 영입(둥지 하나의 몬스터를 바꿔 최대 6종 조합)·둥지 증원·가속·강화 카드·영혼 조각·다시 뽑기권·몬스터 티어 강화(몬스터 단위 순차 구매 기본→T1→T2→T3, 런 엽전 가격, 기존 전신 T 시트로 외형을 바꾸고 그 몬스터의 기존 고유 특성 단계를 티어와 같은 값으로 올림, HP·공격 배율은 주지 않음, 구매는 다음 전투 시작에 적용, 영구 티어·영구 특성과 무관)를 산다. 상점이 열릴 때 확률로 "유물 상인"이 나타나 런 전용 유물(영웅에게 화상·낙뢰를 주거나 영웅 공격력을 낮추는 3종, 런 안에서만 유지, 메타 유물과 무관, 몬스터·카드 효과와 겹치지 않음) 1개를 별도 칸에서 판다(확률과 보장 방문은 `RunConfig` 값, 새로고침에서 재판정하지 않음). 출전 몬스터가 4종 이상이면 종류 수에 따라 팀 HP·공격력이 오른다. 패배하면 런이 끝난다. 이 모드에서만 카드로 몬스터의 크기·사거리(근접/원거리 전환)·공격 연출·마릿수·성장 등급(기존 등급 몬스터 프리팹 재사용)·고유 특성이 런 안에서 바뀌며, 이는 등급 전용 공격 방식이 아니다. 몸 색은 바꾸지 않는다. 메타 성장·메타 유물은 적용하지 않고 `MetaProfile`·클라우드·랭킹·도감·도전과제에 쓰지 않는다(런 전용 유물은 위 유물 상인 범위에 한해 예외이며 "유물 2차 허용" 항목의 유물·조각·도감과 데이터·저장이 별개다). 허용 범위는 ① JSON(`RunConfig` 필드 추가(`relicMerchantChance`·`relicMerchantPityVisit` 포함)·`RunConfig_StageCap`·`RunCardCategory`·`RunCard*`·`RunSecret*`·`RunSpeciesBonus`·`RunShop`·`RunShopItem*`(`RunShopItem_Price`·`RunShopItem_TierPrice` 포함)·`RunRelic`·`RunRelic_Param`, 기존 `RunConfig_Nest`·`Race_Run`·`Soul*`·`MonsterTrait*`(읽기 전용)) ② 메모리 전용 `RunSession`(몬스터별 티어·보유 런 유물·유물 상인 등장 기록 포함) ③ `RunShopPopup`(5번째 유물 칸·"유물 상인이 왔어요" 줄 포함)·`RunCardSelectionPopup`(가로 3줄 `CardSelectionPopup` 의 Prefab Variant, 줄마다 대표 아이콘 1개, 영혼 슬롯·다시 뽑기 포함) 신규 UI, 런 결과창 변형, 기존 `RunStartPopup` ④ 런 전투 화면은 챕터 전투 화면을 그대로 쓰고(전장 전체 폭) 런에 없는 액티브 카운트다운·빌드·시너지 패널만 숨긴다. 이전의 PC 가로 레이아웃(오른쪽 `RunCardPanel`)은 폐지한다. 챕터·탑·데일리의 카드 선택 팝업과 HUD 는 바꾸지 않는다. **4스테이지 이상, 중간 저장, 마을 해금, 둥지별 티어, 티어의 HP·공격 배율 부여, 런 유물 3종 밖의 유물·유물 합성·강화·판매·메타 유물 적용, 신규 몬스터, 신규 스테이지 규칙, 신규 아트, 보상·기록 반영, 기존 챕터·탑·데일리·유물·영구 육성의 변경·폐지, ★ 목표는 계속 금지.** 별도 메인 메뉴/세팅 화면 금지는 유지. 세부는 `docs/design/run-roguelike-build.md`.
 
 ## 14. 결정 필요(사용자 선택, 중요도 순)
 
@@ -945,8 +1079,11 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 9 | 발견한 숨은 능력을 런 밖(도감)에 기록하나 | 시험판은 남기지 않는다(저장 0, 발견의 놀라움부터 검증). 기록은 슬라이스 4 에서 "발견한 것만" 보여 주고 빈 칸·총개수 없이 검토 | 시험판부터 기록(저장·화면 추가) |
 | 10 | 티어 상품 가격·진열 시작값(§5.6) | 150 / 260 / 200, 진열 가중치 12(강화 카드 25 의 절반 안팎, 출현 확률 한 방문 22.5%). RQ11 로 확정 | 더 싸게(T1 120: 1-1 후 대부분 구매 가능, 영입과 경쟁 약화) / 더 비싸게(T1 190: 1-2 후 저축형만) |
 | 11 | 시험판에서 T2·T3 를 직접 체험하게 하나 | 아니오. 시험판은 T1 만 도달(T1+T2 = 410 > 누적 최대 310). T2·T3 는 슬라이스 3 에서 | T2 를 160 이하로 낮춰 도달 가능하게(가격 곡선이 깨져 슬라이스 3 에서 다시 올려야 함) / 시험판 상점을 3번으로 |
-| 12 | 티어 강화 대상 몬스터를 누가 정하나 | 상점 진열이 무작위로 정하고 플레이어는 살지 말지만(영입과 같은 철학, 균등 확률) | 플레이어가 출전 몬스터를 직접 고름(몰아 키우기가 쉬워져 k=3 이상 효율 0.205 문제 심화) |
+| 12 | 티어 강화 대상 몬스터를 누가 정하나 | 상점 진열이 무작위로 정하고 플레이어는 살지 말지만(영입과 같은 철학, 균등 확률). 효과가 특성(몬스터별 편차 큼)으로 바뀐 뒤에도 같다: 무작위라 망령·역병귀 같은 약한 T1 이 걸릴 수 있다 | 플레이어가 출전 몬스터를 직접 고름(원하는 특성을 고를 수 있으나 몰아 키우기가 쉬워짐) |
 | 13 | 티어 강화 때문에 §5.3 일반 상품이 6종이 된다 | 6종으로 둔다. 한 방문 TierUp 1칸 | 강화 카드 상품과 합쳐 하나로(상점 선택지가 줄고 티어 상품이 카드 정체성과 섞임) |
+| 14 | **티어 강화 효과**(§5.6) | **A. 고유 특성형**: T1·T2·T3 = 그 몬스터 특성 1·2·3단계(새 수치 데이터 0, 스페셜함 최대). 단점: T1 이 약하고 몬스터 편차가 큼(엽전당 평균 0.017 vs 증원 0.118). 가격 150/260/200 은 유지하고 RQ11 로 본다 | B. 둥지 전개형(첫 소환 2초 앞당김 + 스폰 보호, 몬스터 공통, 엽전당 0.013~0.029, 받는 피해 카드와 부분 겹침) / C. 특성 + 스폰 보호(T1 0.041, 숨은 능력 충돌 있음) / T1 가격만 60 으로 낮춤 |
+| 15 | 티어 특성과 숨은 능력 보상이 같은 특성 3단계라 겹친다(A·C 선택 시) | R1: 유효 단계 = max(티어, 숨은 능력). 상점 칸이 특성 이름을 공개하므로 숨은 능력 보상의 일부가 미리 알려진다(조건·이름은 숨김 유지) | R2: 합산(상한 3)하고 숨은 능력 `TraitTier` 값을 3 → 2 로 낮춤 / R3: A 를 버리고 B |
+| 16 | **유물 상인 값**(§5.7) | `relicMerchantChance` 70, `relicMerchantPityVisit` 2, 유물 3종(잿불 낙인 250·벼락 조각 270·빛바랜 깃발 260, 증원 220 보다 높게). 방문 1 은 구경만 하고 방문 2 에서 저축해 사는 구조 | 가격을 증원과 같은 220 으로 낮춰 방문 1 에서도 살 수 있게(저축 선택이 사라짐) / chance 50 으로 낮춤(방문 2 등장 0.75, 방문 1 등장 0.5) / pity 를 99 로 두어 보장 없앰 |
 
 위 선택과 별개로 §13.2 승격 문구 승인이 구현 착수 조건이다. 해금 방식(추천: 도달 업적, 재화 없음)은 슬라이스 4 기획서에서 확정한다.
 
@@ -972,7 +1109,11 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 | 숨은 능력을 아무도 발견하지 못하거나 너무 흔함 | 놀라움 소실 | RQ8, 조건·보상은 `RunSecret*` 행만 수정 |
 | 빈손의 저주 조건이 일부러 하면 100% 이고 3번째 전투에만 효과 | 상점을 버리는 것이 손해이거나 반대로 정답이 됨 | RQ8 의 클리어율 비교로 `PowerMul` 값 조정 |
 | 컷인 컨트롤러·카드 큐의 순서(배너 중 다음 카드 창) | 배너와 팝업이 겹침 | 배너 종료를 기다린 뒤 제시, RB14 |
-| 티어 강화가 집중 빌드에서 증원보다 과하게 효율적(k=3 이상 0.205 vs 증원 0.118) 또는 영입과 예산 경쟁에서 한쪽이 정답 | 몰아 키우기 정답화 | RQ11, `RunShopItem_TierPrice` 가격·`weight` 만 조정 |
+| 티어 강화(추천안 A)의 효과가 가격 대비 약함(T1 평균 0.017 vs 증원 0.118, 몬스터 편차 0.001~0.041) — 티어가 안 팔리거나 진열된 몬스터가 망령·역병귀면 사지 않는 것이 정답 | 티어 상품이 죽은 상품이 됨, 스페셜함 체감 실패 | RQ11 의 몬스터별 집계, 필요하면 T1 가격 60 또는 후보 C(스폰 보호 추가) 전환(질문 14). 이전의 "몰아 키우기 정답화(k=3 0.205)" 위험은 효과가 배율이 아니라 사라짐 |
+| 티어 특성과 숨은 능력 보상이 같은 특성이라 한쪽이 낭비되고 상점 칸이 특성 이름을 공개 | 숨은 능력의 놀라움 일부 손실, T3 몬스터의 숨은 능력 가치 하락(전체판) | 규칙 R1/R2 선택(질문 15), RB14 키 검사는 유지, 시험판은 T1 만 도달이라 영향 작음 |
+| 유물 상인이 방문 1 에서 나와도 살 수 없음(가격 250~270 > 엽전 135~155) | 구경만 하는 허탈감 또는 저축 선택의 재미 | 의도된 저축 선택. 허탈하면 질문 16 의 대안(가격 220·chance 50). RQ12 의 저축형 정책 클리어율로 확인 |
+| 유물 3종 중 한 개가 독주(벼락 조각 0.123 vs 잿불 낙인 0.100·빛바랜 깃발 0.092) | 유물 선택이 정해짐 | RQ12 유물 간 클리어율 차 8%p 이하, `RunRelic_Param` 값만 조정 |
+| 영웅 약화 유물(`HeroAttackDown`)의 `amount` 의미를 코드에서 잘못 읽으면 반대로 동작 | 유물이 영웅을 강화 | RB17 ⑥ 에서 영웅 공격력 x0.65 로 단언 |
 | 티어 시트를 구매 직후 보여 줄 수 없음(다음 전투 시작에 로드) | 구매 보상 체감 지연 | 상점 셀에 "다음 전투부터 적용"을 명시(§5.6), 상점은 전투 직전이라 지연은 한 번의 로딩 |
 | 시험판에서 T2·T3 미도달 | 순차 구매·T2·T3 검증이 시험판 플레이로는 불가 | RB16·RQ11 테스트 데이터·엽전 강제 지급 시뮬로 검증, 질문 11 |
 | 오른쪽 패널 코드 삭제 시 연쇄 참조 | 챕터 HUD 컴파일 실패·카메라 배치 깨짐 | `ComputeDockFraction` 이전 먼저, `BattleCamera.SetRightInset` 유지(§6.6) |
@@ -989,5 +1130,8 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
 - 식별자 `RunCard*`·`RunShop*`·`ERunOp`·`RunCardApplier`·`RunShopPopup`·`RunCardSelectionPopup`·`RunCardPopupViewModel`·`RunCardViewData` 본문·데이터·요청사항 표기 일치.
 - 전투 화면: §6.6·§11·§12·§13·§15 와 사용자용 HTML·목업이 챕터 화면 + 가로 3줄 모달 팝업으로 일치. 줄 좌표는 현행 프리팹 실측값.
 - JSON 21개(티어 상품으로 `RunShopItem_Price`·`RunShopItem_TierPrice` 추가), `RunCard_IconRace` 6행·`RunCard_IconSymbol` 3행이 §6.6·§9·§11 에서 일치.
-- 티어 상품(§5.6): 가격 150/260/200, 배율 ×1.3924/×1.93877776/×2.2877577568, 진열 가중치 12, 합 112, 출현 0.225·0.40 이 §5.3·§5.6·§9.2·§12·§13·§14 에서 일치. 식별자 `TierUp`·`RunShopItem_Price`·`RunShopItem_TierPrice`·`TierOf`·`AdvanceTier`·`TryBuyTier` 표기 일치. 데이터 구조 변경(§9.1)은 승인 대기. 상점 상품 "5종" 표기는 §5.3 에서 6종으로 갱신. UI 목업(`.mockups/run-roguelike-build.html`)은 이번에 갱신하지 않았다(상점 셀 1종 추가이며 목업 승인 게이트는 메인이 판단).
+- 티어 상품(§5.6, 2026-11-28 개정): 가격 150/260/200, 효과 = T 시트 + 특성 단계 1/2/3(HP·공격 배율 없음), 진열 가중치 12, 합 112, 출현 0.225·0.40 이 §5.3·§5.6·§9.2·§12·§13·§14 에서 일치. 옛 배율 표기(×1.39·×1.94·×2.29·1.3924·`levelEquivalent`) 본문 잔존 0건(개정 이력 설명 제외). 식별자 `TierUp`·`RunShopItem_Price`·`RunShopItem_TierPrice`·`TierOf`·`AdvanceTier`·`TryBuyTier` 표기 일치. 가격-효과 어긋남(엽전당 0.017 vs 0.118)은 §5.6·§15·§14 질문 14 에 숨김없이 적었다.
+- 유물 상인(§5.7): `relicMerchantChance`(70)·`relicMerchantPityVisit`(2), 방문 1 등장 0.70·방문 2 등장 0.79(0.7x0.7+0.3), 유물 3종 가격 250/270/260 이 §5.7·§9.2·§12(RB17·RQ12)·§13·§14 질문 16 에서 일치. 식별자 `RunRelic`·`RunRelic_Param`·`RunRelicMerchant`·`MerchantRelic`·`TryBuyRelic`·`RecordMerchantRoll` 표기 일치. 데이터 구조(§9.1 필드표)는 승인 대기.
+- RunConfig 시험판 값(§9.2)을 현행 JSON(cardHpThresholds [0.8,0.6,0.3], 변신 보장 필드 삭제)과 맞췄고 JSON 에 없는 `joinCardsMin`·`joinGuaranteeCount`·유물 필드는 "2B 추가"로 표시했다.
+- UI 목업(`.mockups/run-roguelike-build.html`)은 이번에 갱신하지 않았다(상점 5번째 유물 칸·티어 칸 문구 변경 포함 — 목업 승인 게이트는 메인이 판단).
 - UI 목업: `.mockups/run-roguelike-build.html`.
