@@ -272,6 +272,17 @@
         RunSecret_Condition,
         RunSecret_Condition_Card,
         RunSecret_Reward,
+        //# 런 상점·유물 상인·티어 강타 JSON (run-roguelike-build §9) — append-only.
+        RunShop,
+        RunShopItem,
+        RunShopItem_Price,
+        RunShopItem_TierPrice,
+        RunShopItem_TierEffect,
+        RunShopItem_Value,
+        RunShopItem_NestLimit,
+        Race_Run_Strike,
+        RunRelic,
+        RunRelic_Param,
     }
 
     //# 재화 (monster-growth-currencies §1) — 값명 = Currency.currencyId = 아이콘 파일명. Soul=0 이라 기존 ShopItemDef 직렬화 기본값과 호환. append-only.
@@ -343,6 +354,17 @@
         SizeMul,
         TraitTier,     //# 숨은 능력 보상 전용
         Coin,
+    }
+
+    //# 런 상점 일반 칸 상품 종류 — RunShopItem.kind 값명 (run-roguelike-build §5.3). 영입은 상품 행이 아니다.
+    public enum ERunShopKind
+    {
+        NestOutput,
+        NestHaste,
+        BoostCard,
+        SoulShard,
+        Reroll,
+        TierUp,
     }
 
     //# 대상 몬스터가 없는 런 카드의 기호 아이콘 — RunCard_IconSymbol.symbol 값명.

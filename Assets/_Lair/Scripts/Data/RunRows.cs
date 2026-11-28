@@ -18,6 +18,7 @@ namespace Lair.Data
         public float heroHpStep;
         public float heroPowerBase;
         public float heroPowerStep;
+        public int relicMerchantChance;    //# 상점이 열릴 때 유물 상인이 나타날 확률(0~100 %). 보장 장치 없음
         public float bossHpMul;            //# 챕터 5번째 스테이지 HP 추가 배율
     }
 
@@ -113,5 +114,7 @@ namespace Lair.Data
         public Card_GradeScaleRow[] Scales;
         public Card_SpeciesAllRow[] SpeciesAll;
         public RunCardDataSet Cards;
+        //# null 이면 상점 없음(RunDatabase.Shop = null).
+        public RunShopDataSet Shop;
     }
 }

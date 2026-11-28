@@ -35,6 +35,8 @@ namespace Lair.Data
         public RunConfigRow Config { get; }
         //# 런 카드·숨은 능력 (run-roguelike-build §9).
         public RunCardDatabase Cards { get; private set; }
+        //# 런 상점·티어 강타·유물 상인 (run-roguelike-build §5, §9). 입력(RunDataSet.Shop)이 없으면 null.
+        public RunShopDatabase Shop { get; private set; }
         public SoulSlotRow Slot { get; }
 
         //# 고른 순서 -> 둥지 번호 표(RunConfig_Nest). 둥지 수 = 행 수.
@@ -108,6 +110,10 @@ namespace Lair.Data
             db.Cards = RunCardDatabase.Load(data.Cards, formation, data.Config.offerCount, stringExists, growth, errors, text);
             db.LoadNests(data.Nests, errors);
             db.LoadRaces(data.Races, formation, errors);
+            if (data.Shop != null)
+            {
+                db.Shop = RunShopDatabase.Load(data.Shop, db._races, stringExists, errors);
+            }
             db.LoadGrades(data.Grades, stringExists, errors);
             db.LoadSlot(errors);
             db.LoadSpins(data.Spins, errors);
@@ -138,6 +144,10 @@ namespace Lair.Data
                 || Config.heroHpStep < 0f || Config.heroPowerStep < 0f)
             {
                 errors.Add("RunConfig 영웅 배율(base·bossHpMul)은 0 보다 크고 step 은 0 이상이어야 함");
+            }
+            if (Config.relicMerchantChance < 0 || Config.relicMerchantChance > 100)
+            {
+                errors.Add("RunConfig relicMerchantChance 는 0~100 정수여야 함");
             }
             int[] growth = Config.growthCardCounts;
             bool growthOk = growth != null && growth.Length == MonsterGrades.MaxGrade - MonsterGrades.MinGrade;

@@ -18,6 +18,19 @@ namespace Lair.RunMode
         }
     }
 
+    //# 유물 상인 판정 결과 1건 — 방문마다 한 번 기록한다(재판정 없음).
+    public readonly struct RunMerchantRoll
+    {
+        public readonly bool Appeared;
+        public readonly string RelicId;
+
+        public RunMerchantRoll(bool appeared, string relicId)
+        {
+            Appeared = appeared;
+            RelicId = relicId;
+        }
+    }
+
     //# 한 판의 런 상태 — 메모리 전용 (run-start-formation-soul-slot §5.1). MetaProfile·저장·클라우드 변경 없음.
     //# 정적 보유(MetaSession 방식)라 Battle 씬 재로드(다음 판)에서도 남고, 마을 진입(VillageController)이 지운다.
     public sealed class RunSession : IRunSession
@@ -30,6 +43,12 @@ namespace Lair.RunMode
         private readonly int[] _nestTiers;
         private readonly List<RunPick> _picks = new List<RunPick>();
         private readonly List<string> _awakened = new List<string>();
+        private readonly int[] _nestOutputBonus;
+        private readonly int[] _nestHasteCount;
+        private readonly Dictionary<ERace, int> _tiers = new Dictionary<ERace, int>();
+        private readonly List<string> _relics = new List<string>();
+        private readonly Dictionary<int, RunMerchantRoll> _merchantRolls = new Dictionary<int, RunMerchantRoll>();
+        private bool _shopVisitOpen;
         //# 조합 카드(대상 둘)의 보유 수 계산용. null 이면 조합은 세지 않는다.
         private readonly RunCardDatabase _cards;
 
@@ -43,6 +62,8 @@ namespace Lair.RunMode
                 _nestRace[i] = nestRace[i];
             }
             _nestTiers = new int[nestRace.Count];
+            _nestOutputBonus = new int[nestRace.Count];
+            _nestHasteCount = new int[nestRace.Count];
             SoulShards = startShards;
             StageLinear = startStageLinear;
             _cards = cards;
@@ -59,6 +80,11 @@ namespace Lair.RunMode
         public int Coins { get; private set; }
         public int Rerolls { get; private set; }
         public IReadOnlyList<string> AwakenedSecrets => _awakened;
+        public IReadOnlyList<int> NestOutputBonus => _nestOutputBonus;
+        public IReadOnlyList<int> NestHasteCount => _nestHasteCount;
+        public IReadOnlyList<string> OwnedRelicIds => _relics;
+        public int ShopVisitCount { get; private set; }
+        public int ShopSkipStreak { get; private set; }
 
         //# 고른 순서 그대로의 종족으로 새 런을 만든다. 배정 실패(3종이 아님·후보 밖·중복)면 null.
         public static RunSession Start(IReadOnlyList<ERace> selected, RunDatabase db)
@@ -165,6 +191,92 @@ namespace Lair.RunMode
             if (_awakened.Contains(secretId) == false)
             {
                 _awakened.Add(secretId);
+            }
+        }
+
+        public void AddShards(int amount)
+        {
+            if (amount > 0)
+            {
+                SoulShards += amount;
+            }
+        }
+
+        public bool TrySpendCoins(int amount)
+        {
+            if (amount < 0 || amount > Coins)
+                return false;
+            Coins -= amount;
+            return true;
+        }
+
+        public void AddNestOutput(int nestIndex, int amount)
+        {
+            if (nestIndex >= 0 && nestIndex < _nestOutputBonus.Length && amount > 0)
+            {
+                _nestOutputBonus[nestIndex] += amount;
+            }
+        }
+
+        public void AddNestHaste(int nestIndex)
+        {
+            if (nestIndex >= 0 && nestIndex < _nestHasteCount.Length)
+            {
+                ++_nestHasteCount[nestIndex];
+            }
+        }
+
+        public int TierOf(ERace race) => _tiers.TryGetValue(race, out int tier) ? tier : 0;
+
+        //# 티어는 몬스터 단위·메모리 값이다. 최대(RunShopDatabase.MaxTier)면 거절. 둥지가 0곳이어도 값은 보존한다.
+        public bool AdvanceTier(ERace race)
+        {
+            int tier = TierOf(race);
+            if (tier >= RunShopDatabase.MaxTier)
+                return false;
+            _tiers[race] = tier + 1;
+            return true;
+        }
+
+        //# 열린 방문이 있으면 그 번호를 그대로 돌려주고(재진입), 없으면 새 방문을 연다.
+        public int BeginShopVisit()
+        {
+            if (_shopVisitOpen == false)
+            {
+                ++ShopVisitCount;
+                _shopVisitOpen = true;
+            }
+            return ShopVisitCount;
+        }
+
+        //# 구매 0건이면 빈손 연속 +1, 아니면 0. 열린 방문이 없으면 무시(이중 호출 방지). 새로고침은 구매가 아니다.
+        public void CloseShopVisit(bool boughtAnything)
+        {
+            if (_shopVisitOpen == false)
+                return;
+            _shopVisitOpen = false;
+            ShopSkipStreak = boughtAnything ? 0 : ShopSkipStreak + 1;
+        }
+
+        public RunMerchantRoll? MerchantRollOf(int visit)
+        {
+            return _merchantRolls.TryGetValue(visit, out RunMerchantRoll roll) ? roll : (RunMerchantRoll?)null;
+        }
+
+        //# 방문마다 1회만 기록한다 — 이미 있으면 거절(재판정 없음).
+        public bool RecordMerchantRoll(int visit, bool appeared, string relicId)
+        {
+            if (visit < 1 || _merchantRolls.ContainsKey(visit))
+                return false;
+            _merchantRolls[visit] = new RunMerchantRoll(appeared, relicId);
+            return true;
+        }
+
+        public void AddRelic(string relicId)
+        {
+            if (string.IsNullOrEmpty(relicId) == false && _relics.Contains(relicId) == false)
+            {
+                _relics.Add(relicId);
             }
         }
 

@@ -43,6 +43,24 @@ namespace Lair.RunMode
         //# 깨어난 숨은 능력 ID(깨어난 순).
         IReadOnlyList<string> AwakenedSecrets { get; }
 
+        //# 둥지 인덱스별 증원 상품으로 늘어난 동시 출력 수(합).
+        IReadOnlyList<int> NestOutputBonus { get; }
+
+        //# 둥지 인덱스별 가속 상품 구매 횟수.
+        IReadOnlyList<int> NestHasteCount { get; }
+
+        //# 보유한 런 유물 ID(산 순서).
+        IReadOnlyList<string> OwnedRelicIds { get; }
+
+        //# 이 런의 상점 방문 수(첫 방문 = 1).
+        int ShopVisitCount { get; }
+
+        //# 구매 0건으로 닫은 상점 방문의 연속 수(구매 1건이면 0, 숨은 능력 판정용).
+        int ShopSkipStreak { get; }
+
+        //# 몬스터 단위 강화 티어(0~RunShopDatabase.MaxTier, 기본 0).
+        int TierOf(ERace race);
+
         //# 그 몬스터의 보유 카드 수 — 그 몬스터가 대상인 획득(조합은 두 몬스터 모두 +1, 채움 0).
         int CardCountOf(ERace race);
 
@@ -58,12 +76,63 @@ namespace Lair.RunMode
         void RecordPick(string cardId, ERace? race, int grade);
 
         void AddCoins(int amount);
+        void AddShards(int amount);
+
+        //# 잔액이 충분하면 차감하고 true, 부족하면 변경 없이 false.
+        bool TrySpendCoins(int amount);
+
+        //# 둥지 한 곳의 동시 출력 증가분을 더한다(범위 밖 인덱스는 무시).
+        void AddNestOutput(int nestIndex, int amount);
+        void AddNestHaste(int nestIndex);
+
+        //# 티어 +1. 이미 최대면 거절(false).
+        bool AdvanceTier(ERace race);
+
+        //# 상점 방문을 연다 — 열린 방문이 있으면 새로 세지 않고 그 번호를 돌려준다. 첫 방문 = 1.
+        int BeginShopVisit();
+
+        //# 방문을 닫는다. boughtAnything 이 거짓이면 ShopSkipStreak +1, 참이면 0. 열린 방문이 없으면 무시.
+        void CloseShopVisit(bool boughtAnything);
+
+        //# 그 방문의 유물 상인 판정 기록 — 아직 판정하지 않았으면 null.
+        RunMerchantRoll? MerchantRollOf(int visit);
+
+        //# 방문마다 1회만 기록한다. 이미 있으면 거절(false).
+        bool RecordMerchantRoll(int visit, bool appeared, string relicId);
+
+        void AddRelic(string relicId);
         void AddRerolls(int amount);
         bool TryUseReroll();
         void MarkAwakened(string secretId);
 
         //# 다음 판 인계 — StageLinear++ 만 하고 나머지는 보존한다.
         void AdvanceStage();
+    }
+
+    //# 런 상점 한 번의 방문 (run-roguelike-build §5, §11.2). 구매·새로고침은 같은 프레임 동기 처리. 영입 칸은 슬라이스 2B.
+    public interface IRunShop
+    {
+        //# 일반 칸(진열 순서). 칸마다 1회 구매.
+        IReadOnlyList<RunShopSlot> Items { get; }
+
+        //# 유물 칸 — 상인이 오지 않은 방문은 null. 새로고침으로 바뀌지 않는다.
+        RunShopRelicSlot MerchantRelic { get; }
+
+        int RefreshCost { get; }
+
+        //# TierUp 이 아닌 일반 칸 구매. nestIndex 는 둥지 인덱스(0~5) — 증원·가속만 쓰고 나머지는 무시.
+        bool TryBuy(int index, int nestIndex);
+
+        //# TierUp 칸 전용 — 둥지 선택 없음. 성공 시 티어 +1(다음 전투부터 적용).
+        bool TryBuyTier(int index);
+
+        bool TryBuyRelic();
+
+        //# 일반 칸을 다시 뽑는다(유물 칸 불변).
+        bool TryRefresh();
+
+        //# 방문을 닫는다(빈손 연속 기록). 여러 번 불러도 한 번만 반영.
+        void Close();
     }
 
     //# 영혼 슬롯 상태 머신 — View/VM 은 이것만 바라본다. 카드는 제시 칸 인덱스로 가리킨다(같은 템플릿이 몬스터별로 함께 제시될 수 있다).

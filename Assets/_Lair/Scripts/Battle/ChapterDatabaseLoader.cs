@@ -569,6 +569,7 @@ namespace Lair.Battle
                     new RunDataSet
                     {
                         Cards = cardSet,
+                        Shop = await LoadRunShopDataAsync(),
                         Config = JsonUtility.FromJson<RunConfigRow>(configJson),
                         Nests = JsonArrayUtility.FromJsonArray<RunConfig_NestRow>(nestJson),
                         Hints = hintJson != null ? JsonArrayUtility.FromJsonArray<HeroArchetype_RunHintRow>(hintJson) : null,
@@ -628,6 +629,47 @@ namespace Lair.Battle
             catch (System.Exception e)
             {
                 Debug.LogError($"[ChapterDatabaseLoader] 런 카드 JSON 파싱 실패: {e.Message}");
+                return null;
+            }
+        }
+
+        //# 런 상점·유물 상인·티어 강타 JSON 10종 (run-roguelike-build §9.2) — 하나라도 없거나 파싱 실패면 null(상점만 비활성, 런 시작은 유지).
+        private static async Task<RunShopDataSet> LoadRunShopDataAsync()
+        {
+            EData[] keys =
+            {
+                EData.RunShop, EData.RunShopItem, EData.RunShopItem_Price, EData.RunShopItem_TierPrice, EData.RunShopItem_TierEffect,
+                EData.RunShopItem_Value, EData.RunShopItem_NestLimit, EData.Race_Run_Strike, EData.RunRelic, EData.RunRelic_Param,
+            };
+            string[] json = new string[keys.Length];
+            for (int i = 0; i < keys.Length; ++i)
+            {
+                json[i] = await LoadTextAsync(keys[i]);
+                if (json[i] == null)
+                {
+                    Debug.LogError($"[ChapterDatabaseLoader] 런 상점 JSON {keys[i]} 로드 실패 — Addressables 등록(라벨 Resource)을 확인하세요. 런 상점 비활성");
+                    return null;
+                }
+            }
+            try
+            {
+                return new RunShopDataSet
+                {
+                    Shop = JsonUtility.FromJson<RunShopRow>(json[0]),
+                    Items = JsonArrayUtility.FromJsonArray<RunShopItemRow>(json[1]),
+                    Prices = JsonArrayUtility.FromJsonArray<RunShopItem_PriceRow>(json[2]),
+                    TierPrices = JsonArrayUtility.FromJsonArray<RunShopItem_TierPriceRow>(json[3]),
+                    TierEffects = JsonArrayUtility.FromJsonArray<RunShopItem_TierEffectRow>(json[4]),
+                    Values = JsonArrayUtility.FromJsonArray<RunShopItem_ValueRow>(json[5]),
+                    NestLimits = JsonArrayUtility.FromJsonArray<RunShopItem_NestLimitRow>(json[6]),
+                    Strikes = JsonArrayUtility.FromJsonArray<Race_Run_StrikeRow>(json[7]),
+                    Relics = JsonArrayUtility.FromJsonArray<RunRelicRow>(json[8]),
+                    RelicParams = JsonArrayUtility.FromJsonArray<RunRelic_ParamRow>(json[9]),
+                };
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[ChapterDatabaseLoader] 런 상점 JSON 파싱 실패: {e.Message}");
                 return null;
             }
         }

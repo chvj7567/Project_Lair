@@ -1,0 +1,30 @@
+[
+  {
+    "_relicId": "RunRelic 의 유물 ID",
+    "relicId": "RunRelic_Ember",
+    "_paramKey": "효과 수치 이름 — HeroBurn: hpRatioPerSec / HeroAttackDown: amount / MonsterStat: statKind·amount / SpawnPrelude: advanceSec",
+    "paramKey": "hpRatioPerSec",
+    "_value": "수치. hpRatioPerSec 는 영웅 최대 HP 의 초당 비율, amount 는 감소(0~1) 또는 배율 증감(-1 = 0배), statKind 는 EMonsterStatKind 정수(7 = KnockbackTaken), advanceSec 는 첫 소환 단축 초",
+    "value": 0.002
+  },
+  {
+    "relicId": "RunRelic_Banner",
+    "paramKey": "amount",
+    "value": 0.35
+  },
+  {
+    "relicId": "RunRelic_Stake",
+    "paramKey": "statKind",
+    "value": 7
+  },
+  {
+    "relicId": "RunRelic_Stake",
+    "paramKey": "amount",
+    "value": -1
+  },
+  {
+    "relicId": "RunRelic_Drum",
+    "paramKey": "advanceSec",
+    "value": 20
+  }
+]
