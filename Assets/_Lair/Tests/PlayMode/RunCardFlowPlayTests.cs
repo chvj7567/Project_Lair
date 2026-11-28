@@ -135,7 +135,6 @@ namespace Lair.Tests.PlayMode
             Assert.AreEqual(1, session.Picks.Count, "획득 1회");
             Assert.AreEqual(BoostHp, session.Picks[0].CardId);
             Assert.AreEqual(race, session.Picks[0].Race);
-            Assert.AreEqual(1, session.OfferCount);
             Assert.AreEqual(db.Slot.startShards, session.SoulShards);
 
             yield return WaitRealtime(() => Time.timeScale > 0f, 5f);

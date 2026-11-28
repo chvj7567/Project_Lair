@@ -130,9 +130,9 @@ namespace Lair.Data
             {
                 errors.Add("RunConfig startStageLinear 는 1 이상이어야 함");
             }
-            if (Config.battleSeconds > 0f == false || Config.offerCount < 1 || Config.evolvePityOffer < 1)
+            if (Config.battleSeconds > 0f == false || Config.offerCount < 1)
             {
-                errors.Add("RunConfig battleSeconds·offerCount·evolvePityOffer 는 0 보다 커야 함");
+                errors.Add("RunConfig battleSeconds·offerCount 는 0 보다 커야 함");
             }
             if (Config.heroHpBase > 0f == false || Config.heroPowerBase > 0f == false || Config.bossHpMul > 0f == false
                 || Config.heroHpStep < 0f || Config.heroPowerStep < 0f)

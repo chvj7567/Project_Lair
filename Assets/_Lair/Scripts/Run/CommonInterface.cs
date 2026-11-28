@@ -40,12 +40,6 @@ namespace Lair.RunMode
         //# 다시 뽑기권.
         int Rerolls { get; }
 
-        //# 런에서 끝난 카드 제시 수(§4.5 변신 보장 판정).
-        int OfferCount { get; }
-
-        //# 변신이 한 번이라도 제시됐는가.
-        bool EvolveOffered { get; }
-
         //# 깨어난 숨은 능력 ID(깨어난 순).
         IReadOnlyList<string> AwakenedSecrets { get; }
 
@@ -63,8 +57,6 @@ namespace Lair.RunMode
         //# race null = Team·조합.
         void RecordPick(string cardId, ERace? race, int grade);
 
-        void CountOffer();
-        void MarkEvolveOffered();
         void AddCoins(int amount);
         void AddRerolls(int amount);
         bool TryUseReroll();

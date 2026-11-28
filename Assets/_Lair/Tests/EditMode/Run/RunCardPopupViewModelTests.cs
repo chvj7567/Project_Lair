@@ -121,7 +121,6 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(0, _changed);
             Assert.AreEqual(0, _acquired.Count);
             Assert.AreEqual(0, session.Picks.Count);
-            Assert.AreEqual(0, session.OfferCount);
             Assert.IsFalse(vm.IsCommitted);
         }
 
@@ -267,7 +266,6 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(1, calls);
             Assert.AreEqual(1, picksAtCallback);
             Assert.AreEqual(1, session.Picks.Count);
-            Assert.AreEqual(1, session.OfferCount);
             Assert.AreEqual(1, session.Rerolls);
             Assert.AreEqual(3, session.SoulShards);
             Assert.IsTrue(vm.IsCommitted);
@@ -292,7 +290,6 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(1, session.Rerolls);
             Assert.AreEqual(1, _changed);
             Assert.IsFalse(Enumerable.Range(0, 3).Any(i => vm.Card(i).IsTarget));
-            Assert.AreEqual(0, session.OfferCount, "다시 뽑기는 제시 횟수에 세지 않는다");
             Assert.AreEqual(string.Format(Text(RunStrings.RerollButton), 1), vm.RerollButtonText);
 
             vm.Reroll();
@@ -348,32 +345,6 @@ namespace Lair.Tests.EditMode
             vm.SelectTarget(0);
 
             Assert.AreEqual(0, _changed);
-        }
-
-        [Test]
-        public void 변신이_보였던_제시를_획득하면_다시_뽑아_사라졌어도_변신_제시로_기록한다()
-        {
-            RunSession session = RunSliceKit.SessionWhere(_db,
-                offer => offer.Any(c => c.Card.Category == ERunCardCategory.Evolve), RunSliceKit.PickBoostForEach);
-            session.AddRerolls(1);
-            RunCardPopupViewModel vm = Make(session);
-            Assert.IsFalse(session.EvolveOffered, "획득 전에는 기록하지 않는다");
-
-            vm.Reroll();
-            vm.Acquire(0);
-
-            Assert.IsTrue(session.EvolveOffered);
-        }
-
-        [Test]
-        public void 변신이_없던_제시를_획득하면_변신_제시_기록이_없다()
-        {
-            RunSession session = RunSliceKit.Session(_db, 3);
-
-            Make(session).Acquire(0);
-
-            Assert.IsFalse(session.EvolveOffered);
-            Assert.AreEqual(1, session.OfferCount);
         }
 
         [Test]

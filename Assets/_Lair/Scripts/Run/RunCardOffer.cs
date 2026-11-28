@@ -27,12 +27,6 @@ namespace Lair.RunMode
             List<RunCardChoice> pool = Candidates(cards, session);
             List<RunCardChoice> result = new List<RunCardChoice>();
 
-            //# 변신 보장 — 이 번째 제시까지 변신이 없었으면 첫 칸을 자격 있는 변신으로. 없으면 일반 추첨.
-            if (session.OfferCount + 1 == db.Config.evolvePityOffer && session.EvolveOffered == false)
-            {
-                Take(rng, pool, result, choice => choice.Card.Category == ERunCardCategory.Evolve, session);
-            }
-
             while (result.Count < db.Config.offerCount)
             {
                 if (TryRollCategory(rng, pool, cards, out ERunCardCategory category) == false)

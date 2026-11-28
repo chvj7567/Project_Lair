@@ -75,22 +75,6 @@ namespace Lair.Tests.EditMode
             }
         }
 
-        [Test]
-        public void 변신이_한_번도_없었으면_4번째_제시의_첫_칸은_변신이다()
-        {
-            for (int seed = 1; seed <= 100; ++seed)
-            {
-                RunSession session = Session(seed);
-                session.RecordPick("Boost_Hp", ERace.Nox, 4);
-                for (int i = 0; i < 3; ++i)
-                {
-                    session.CountOffer();
-                }
-
-                Assert.AreEqual(ERunCardCategory.Evolve, RunCardOffer.Draw(_db, session, 0, 0)[0].Card.Category);
-            }
-        }
-
         [TestCase(0, 1)]
         [TestCase(1, 1)]
         [TestCase(2, 2)]
@@ -159,7 +143,6 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(1, acquired);
             Assert.AreEqual(1, session.Picks.Count);
-            Assert.AreEqual(1, session.OfferCount);
             foreach (RunCard card in _db.Cards.Cards)
             {
                 object[] values = card.Ops.Select(o => (object)"1").ToArray();

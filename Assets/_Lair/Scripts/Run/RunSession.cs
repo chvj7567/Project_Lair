@@ -58,8 +58,6 @@ namespace Lair.RunMode
         public int RunSeed { get; }
         public int Coins { get; private set; }
         public int Rerolls { get; private set; }
-        public int OfferCount { get; private set; }
-        public bool EvolveOffered { get; private set; }
         public IReadOnlyList<string> AwakenedSecrets => _awakened;
 
         //# 고른 순서 그대로의 종족으로 새 런을 만든다. 배정 실패(3종이 아님·후보 밖·중복)면 null.
@@ -136,16 +134,6 @@ namespace Lair.RunMode
         public void RecordPick(string cardId, ERace? race, int grade)
         {
             _picks.Add(new RunPick(cardId, race, grade));
-        }
-
-        public void CountOffer()
-        {
-            ++OfferCount;
-        }
-
-        public void MarkEvolveOffered()
-        {
-            EvolveOffered = true;
         }
 
         public void AddCoins(int amount)

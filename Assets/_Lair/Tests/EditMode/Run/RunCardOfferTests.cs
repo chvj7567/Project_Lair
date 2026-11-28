@@ -85,11 +85,6 @@ namespace Lair.Tests.EditMode
                     }
                     RunCardChoice picked = choices[master.Next(3)];
                     session.RecordPick(picked.Card.Id, picked.Race, 4);
-                    session.CountOffer();
-                    if (choices.Any(c => c.Card.Category == ERunCardCategory.Evolve))
-                    {
-                        session.MarkEvolveOffered();
-                    }
                 }
             }
             Assert.IsEmpty(failures, string.Join("\n", failures));
@@ -141,86 +136,22 @@ namespace Lair.Tests.EditMode
             CollectionAssert.AreEquivalent(new[] { ERace.Lemur, ERace.Hexia }, offeredEvolve);
         }
 
-        private RunSession PityReady(int seed, int offerCount)
+        private RunSession Started(int seed)
         {
             RunSession session = RunSliceKit.Session(_db, seed);
             RunSliceKit.PickBoostForEach(session);
-            for (int i = 0; i < offerCount; ++i)
-            {
-                session.CountOffer();
-            }
             return session;
         }
 
         [Test]
-        public void 변신_보장은_4번째_제시의_첫_칸이고_갈래는_무작위다()
-        {
-            HashSet<string> branches = new HashSet<string>();
-            for (int seed = 1; seed <= 1000; ++seed)
-            {
-                RunCardChoice first = RunCardOffer.Draw(_db, PityReady(seed, 3), 0, 0)[0];
-                Assert.AreEqual(ERunCardCategory.Evolve, first.Card.Category, "seed " + seed);
-                branches.Add(first.Card.Id);
-            }
-            Assert.AreEqual(_db.Cards.Cards.Count(c => c.Category == ERunCardCategory.Evolve), branches.Count, "모든 갈래가 보장 칸에 나온다");
-        }
-
-        [TestCase(2, false)]
-        [TestCase(4, false)]
-        [TestCase(3, true)]
-        public void 변신_보장은_다른_제시_번호나_이미_제시된_런에는_걸리지_않는다(int offerCount, bool evolveOffered)
+        public void 변신_보장이_없어_변신이_열린_뒤_제시의_첫_칸이_변신으로_고정되지_않는다()
         {
             bool anyOther = false;
             for (int seed = 1; seed <= 200; ++seed)
             {
-                RunSession session = PityReady(seed, offerCount);
-                if (evolveOffered)
-                {
-                    session.MarkEvolveOffered();
-                }
-                anyOther |= RunCardOffer.Draw(_db, session, 0, 0)[0].Card.Category != ERunCardCategory.Evolve;
+                anyOther |= RunCardOffer.Draw(_db, Started(seed), 0, 0)[0].Card.Category != ERunCardCategory.Evolve;
             }
             Assert.IsTrue(anyOther);
-        }
-
-        [Test]
-        public void 자격_있는_변신이_없는_4번째_제시는_일반_추첨_3장이다()
-        {
-            for (int seed = 1; seed <= 200; ++seed)
-            {
-                RunSession session = RunSliceKit.Session(_db, seed);
-                for (int i = 0; i < 3; ++i)
-                {
-                    session.CountOffer();
-                }
-
-                List<RunCardChoice> choices = RunCardOffer.Draw(_db, session, 0, 0);
-
-                Assert.AreEqual(3, choices.Count);
-                Assert.IsTrue(choices.All(c => c.Card.Category == ERunCardCategory.Boost));
-            }
-        }
-
-        [Test]
-        public void RB4_팝업_흐름_10000런_모두_4번째_제시까지_변신이_한_번_이상_보인다()
-        {
-            Random master = new Random(4);
-            int missed = 0;
-            for (int run = 0; run < 10000; ++run)
-            {
-                RunSession session = RunSliceKit.Session(_db, master.Next(1, int.MaxValue));
-                for (int offer = 0; offer < 4; ++offer)
-                {
-                    RunCardPopupViewModel vm = new RunCardPopupViewModel(session, _db, new FakeSoulRandom(), offer % 3, string.Empty,
-                        id => "{0}{1}{2}{3}{4}", race => string.Empty, null);
-                    vm.Acquire(master.Next(vm.ChoiceCount));
-                }
-                if (session.EvolveOffered == false)
-                {
-                    ++missed;
-                }
-            }
-            Assert.AreEqual(0, missed);
         }
 
         [Test]
@@ -228,8 +159,8 @@ namespace Lair.Tests.EditMode
         {
             for (int seed = 1; seed <= 300; ++seed)
             {
-                RunSession a = PityReady(seed, 1);
-                RunSession b = PityReady(seed, 1);
+                RunSession a = Started(seed);
+                RunSession b = Started(seed);
 
                 CollectionAssert.AreEqual(RunSliceKit.Keys(RunCardOffer.Draw(_db, a, 2, 1)), RunSliceKit.Keys(RunCardOffer.Draw(_db, b, 2, 1)));
             }
@@ -338,7 +269,6 @@ namespace Lair.Tests.EditMode
             {
                 session.RecordPick(card.Id, null, 4);
             }
-            session.MarkEvolveOffered();
             return session;
         }
 

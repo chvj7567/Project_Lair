@@ -13,7 +13,6 @@ namespace Lair.Data
         public float battleSeconds;        //# 전투 제한 시간
         public float[] cardHpThresholds;   //# 1.0 이면 전투 시작 제시, 그 외는 그 영웅 HP 비율에서 제시(내림차순)
         public int offerCount;             //# 한 번에 제시하는 카드 수
-        public int evolvePityOffer;        //# 이 번째 제시까지 변신이 없었으면 첫 칸을 변신으로 고정
         public int[] growthCardCounts;     //# 성장 등급 2~5 에 필요한 보유 카드 수
         public float heroHpBase;           //# 영웅 HP 배율 = base + step x (n-1)
         public float heroHpStep;

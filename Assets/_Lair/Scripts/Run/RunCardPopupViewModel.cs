@@ -45,7 +45,6 @@ namespace Lair.RunMode
         private List<RunCardChoice> _choices;
         private SoulSlotService _slot;
         private int _rerollCount;
-        private bool _evolveShown;
 
         //# onAcquired = 획득 확정 시 1회(카드, 적용 등급).
         public RunCardPopupViewModel(
@@ -194,11 +193,6 @@ namespace Lair.RunMode
             RunCardChoice choice = _choices[index];
             if (_slot.TryCommit(index, out int grade) == false)
                 return;
-            _session.CountOffer();
-            if (_evolveShown)
-            {
-                _session.MarkEvolveOffered();
-            }
             _onAcquired?.Invoke(choice, grade);
         }
 
@@ -216,7 +210,6 @@ namespace Lair.RunMode
             {
                 bool boost = choice.Card.Category == ERunCardCategory.Boost;
                 slots.Add(new SoulChoice(choice.Card.Id, choice.Race, boost));
-                _evolveShown |= choice.Card.Category == ERunCardCategory.Evolve;
             }
             _slot = new SoulSlotService(_session, _db, _random, slots);
             _slot.Changed += RaiseChanged;
