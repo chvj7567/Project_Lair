@@ -1,33 +1,188 @@
 [
-  {"relicId": "HeartOfStone", "effectIndex": 1, "paramKey": "statKind", "value": 0},
-  {"relicId": "HeartOfStone", "effectIndex": 1, "paramKey": "amount", "value": 0.06},
-  {"relicId": "RustyBlade", "effectIndex": 1, "paramKey": "statKind", "value": 1},
-  {"relicId": "RustyBlade", "effectIndex": 1, "paramKey": "amount", "value": 0.05},
-  {"relicId": "SwiftBoots", "effectIndex": 1, "paramKey": "statKind", "value": 4},
-  {"relicId": "SwiftBoots", "effectIndex": 1, "paramKey": "amount", "value": 0.05},
-  {"relicId": "BrokenHourglass", "effectIndex": 1, "paramKey": "statKind", "value": 2},
-  {"relicId": "BrokenHourglass", "effectIndex": 1, "paramKey": "amount", "value": -0.05},
-  {"relicId": "BreedingCharm", "effectIndex": 1, "paramKey": "amount", "value": -0.07},
-  {"relicId": "KingsCrownShard", "effectIndex": 1, "paramKey": "statKind", "value": 0},
-  {"relicId": "KingsCrownShard", "effectIndex": 1, "paramKey": "amount", "value": 0.10},
-  {"relicId": "KingsCrownShard", "effectIndex": 2, "paramKey": "statKind", "value": 1},
-  {"relicId": "KingsCrownShard", "effectIndex": 2, "paramKey": "amount", "value": 0.10},
-  {"relicId": "EmberBrand", "effectIndex": 1, "paramKey": "hpRatioPerSec", "value": 0.0005},
-  {"relicId": "AmbushHorn", "effectIndex": 1, "paramKey": "durationSec", "value": 15},
-  {"relicId": "AmbushHorn", "effectIndex": 1, "paramKey": "statKind", "value": 1},
-  {"relicId": "AmbushHorn", "effectIndex": 1, "paramKey": "amount", "value": 0.15},
-  {"relicId": "ThunderShard", "effectIndex": 1, "paramKey": "intervalSec", "value": 10},
-  {"relicId": "ThunderShard", "effectIndex": 1, "paramKey": "hpRatio", "value": 0.006},
-  {"relicId": "CursedBanner", "effectIndex": 1, "paramKey": "amount", "value": 0.08},
-  {"relicId": "WrathSpirit", "effectIndex": 1, "paramKey": "statKind", "value": 1},
-  {"relicId": "WrathSpirit", "effectIndex": 1, "paramKey": "stepFraction", "value": 0.10},
-  {"relicId": "WrathSpirit", "effectIndex": 1, "paramKey": "amountPerStep", "value": 0.04},
-  {"relicId": "WrathSpirit", "effectIndex": 2, "paramKey": "statKind", "value": 4},
-  {"relicId": "WrathSpirit", "effectIndex": 2, "paramKey": "stepFraction", "value": 0.10},
-  {"relicId": "WrathSpirit", "effectIndex": 2, "paramKey": "amountPerStep", "value": 0.04},
-  {"relicId": "HasteHourglass", "effectIndex": 1, "paramKey": "speedScale", "value": 2.0},
-  {"relicId": "SoulPurse", "effectIndex": 1, "paramKey": "amount", "value": 0.10},
-  {"relicId": "LordsTome", "effectIndex": 1, "paramKey": "amount", "value": 0.10},
-  {"relicId": "ConsolationFeather", "effectIndex": 1, "paramKey": "amount", "value": 0.50},
-  {"relicId": "SpawnPrelude", "effectIndex": 1, "paramKey": "advanceSec", "value": 4.0}
+  {
+    "relicId": "HeartOfStone",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 0
+  },
+  {
+    "relicId": "HeartOfStone",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.06
+  },
+  {
+    "relicId": "RustyBlade",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 1
+  },
+  {
+    "relicId": "RustyBlade",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.05
+  },
+  {
+    "relicId": "SwiftBoots",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 4
+  },
+  {
+    "relicId": "SwiftBoots",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.05
+  },
+  {
+    "relicId": "BrokenHourglass",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 2
+  },
+  {
+    "relicId": "BrokenHourglass",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": -0.05
+  },
+  {
+    "relicId": "BreedingCharm",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": -0.07
+  },
+  {
+    "relicId": "KingsCrownShard",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 0
+  },
+  {
+    "relicId": "KingsCrownShard",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.1
+  },
+  {
+    "relicId": "KingsCrownShard",
+    "effectIndex": 2,
+    "paramKey": "statKind",
+    "value": 1
+  },
+  {
+    "relicId": "KingsCrownShard",
+    "effectIndex": 2,
+    "paramKey": "amount",
+    "value": 0.1
+  },
+  {
+    "relicId": "EmberBrand",
+    "effectIndex": 1,
+    "paramKey": "hpRatioPerSec",
+    "value": 0.0005
+  },
+  {
+    "relicId": "AmbushHorn",
+    "effectIndex": 1,
+    "paramKey": "durationSec",
+    "value": 15
+  },
+  {
+    "relicId": "AmbushHorn",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 1
+  },
+  {
+    "relicId": "AmbushHorn",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.15
+  },
+  {
+    "relicId": "ThunderShard",
+    "effectIndex": 1,
+    "paramKey": "intervalSec",
+    "value": 10
+  },
+  {
+    "relicId": "ThunderShard",
+    "effectIndex": 1,
+    "paramKey": "hpRatio",
+    "value": 0.006
+  },
+  {
+    "relicId": "CursedBanner",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.08
+  },
+  {
+    "relicId": "WrathSpirit",
+    "effectIndex": 1,
+    "paramKey": "statKind",
+    "value": 1
+  },
+  {
+    "relicId": "WrathSpirit",
+    "effectIndex": 1,
+    "paramKey": "stepFraction",
+    "value": 0.1
+  },
+  {
+    "relicId": "WrathSpirit",
+    "effectIndex": 1,
+    "paramKey": "amountPerStep",
+    "value": 0.04
+  },
+  {
+    "relicId": "WrathSpirit",
+    "effectIndex": 2,
+    "paramKey": "statKind",
+    "value": 4
+  },
+  {
+    "relicId": "WrathSpirit",
+    "effectIndex": 2,
+    "paramKey": "stepFraction",
+    "value": 0.1
+  },
+  {
+    "relicId": "WrathSpirit",
+    "effectIndex": 2,
+    "paramKey": "amountPerStep",
+    "value": 0.04
+  },
+  {
+    "relicId": "HasteHourglass",
+    "effectIndex": 1,
+    "paramKey": "speedScale",
+    "value": 2.0
+  },
+  {
+    "relicId": "SoulPurse",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.1
+  },
+  {
+    "relicId": "LordsTome",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.1
+  },
+  {
+    "relicId": "ConsolationFeather",
+    "effectIndex": 1,
+    "paramKey": "amount",
+    "value": 0.5
+  },
+  {
+    "relicId": "SpawnPrelude",
+    "effectIndex": 1,
+    "paramKey": "advanceSec",
+    "value": 4.0
+  }
 ]

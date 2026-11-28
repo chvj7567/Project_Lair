@@ -1,20 +1,128 @@
 [
-  {"cardId": "Boost_Hp", "category": "Boost", "targetKind": "EachSpecies", "nameKey": 2002, "descKey": 2003},
-  {"cardId": "Boost_Power", "category": "Boost", "targetKind": "EachSpecies", "nameKey": 2004, "descKey": 2005},
-  {"cardId": "Boost_Period", "category": "Boost", "targetKind": "EachSpecies", "nameKey": 2006, "descKey": 2007},
-  {"cardId": "Boost_WraithShell", "category": "Boost", "targetKind": "Species", "nameKey": 2008, "descKey": 2009},
-  {"cardId": "Boost_ReaperSwing", "category": "Boost", "targetKind": "Species", "nameKey": 2010, "descKey": 2011},
-  {"cardId": "Boost_HexReach", "category": "Boost", "targetKind": "Species", "nameKey": 2012, "descKey": 2013},
-  {"cardId": "Evolve_WraithSplit", "category": "Evolve", "targetKind": "Species", "nameKey": 2014, "descKey": 2015},
-  {"cardId": "Evolve_WraithGiant", "category": "Evolve", "targetKind": "Species", "nameKey": 2016, "descKey": 2017},
-  {"cardId": "Evolve_ReaperThrow", "category": "Evolve", "targetKind": "Species", "nameKey": 2018, "descKey": 2019},
-  {"cardId": "Evolve_ReaperFrenzy", "category": "Evolve", "targetKind": "Species", "nameKey": 2020, "descKey": 2021},
-  {"cardId": "Evolve_HexSnipe", "category": "Evolve", "targetKind": "Species", "nameKey": 2022, "descKey": 2023},
-  {"cardId": "Evolve_HexBrawler", "category": "Evolve", "targetKind": "Species", "nameKey": 2024, "descKey": 2025},
-  {"cardId": "Combo_WallCurse", "category": "Combo", "targetKind": "Species", "nameKey": 2026, "descKey": 2027},
-  {"cardId": "Combo_DeathMarch", "category": "Combo", "targetKind": "Species", "nameKey": 2028, "descKey": 2029},
-  {"cardId": "Combo_CursedBlade", "category": "Combo", "targetKind": "Species", "nameKey": 2030, "descKey": 2031},
-  {"cardId": "Filler_Hp", "category": "Filler", "targetKind": "Team", "nameKey": 2032, "descKey": 2033},
-  {"cardId": "Filler_Power", "category": "Filler", "targetKind": "Team", "nameKey": 2034, "descKey": 2035},
-  {"cardId": "Filler_Coin", "category": "Filler", "targetKind": "Team", "nameKey": 2036, "descKey": 2037}
+  {
+    "cardId": "Boost_Hp",
+    "category": "Boost",
+    "targetKind": "EachSpecies",
+    "nameKey": 2002,
+    "descKey": 2003
+  },
+  {
+    "cardId": "Boost_Power",
+    "category": "Boost",
+    "targetKind": "EachSpecies",
+    "nameKey": 2004,
+    "descKey": 2005
+  },
+  {
+    "cardId": "Boost_Period",
+    "category": "Boost",
+    "targetKind": "EachSpecies",
+    "nameKey": 2006,
+    "descKey": 2007
+  },
+  {
+    "cardId": "Boost_WraithShell",
+    "category": "Boost",
+    "targetKind": "Species",
+    "nameKey": 2008,
+    "descKey": 2009
+  },
+  {
+    "cardId": "Boost_ReaperSwing",
+    "category": "Boost",
+    "targetKind": "Species",
+    "nameKey": 2010,
+    "descKey": 2011
+  },
+  {
+    "cardId": "Boost_HexReach",
+    "category": "Boost",
+    "targetKind": "Species",
+    "nameKey": 2012,
+    "descKey": 2013
+  },
+  {
+    "cardId": "Evolve_WraithSplit",
+    "category": "Evolve",
+    "targetKind": "Species",
+    "nameKey": 2014,
+    "descKey": 2015
+  },
+  {
+    "cardId": "Evolve_WraithGiant",
+    "category": "Evolve",
+    "targetKind": "Species",
+    "nameKey": 2016,
+    "descKey": 2017
+  },
+  {
+    "cardId": "Evolve_ReaperThrow",
+    "category": "Evolve",
+    "targetKind": "Species",
+    "nameKey": 2018,
+    "descKey": 2019
+  },
+  {
+    "cardId": "Evolve_ReaperFrenzy",
+    "category": "Evolve",
+    "targetKind": "Species",
+    "nameKey": 2020,
+    "descKey": 2021
+  },
+  {
+    "cardId": "Evolve_HexSnipe",
+    "category": "Evolve",
+    "targetKind": "Species",
+    "nameKey": 2022,
+    "descKey": 2023
+  },
+  {
+    "cardId": "Evolve_HexBrawler",
+    "category": "Evolve",
+    "targetKind": "Species",
+    "nameKey": 2024,
+    "descKey": 2025
+  },
+  {
+    "cardId": "Combo_WallCurse",
+    "category": "Combo",
+    "targetKind": "Species",
+    "nameKey": 2026,
+    "descKey": 2027
+  },
+  {
+    "cardId": "Combo_DeathMarch",
+    "category": "Combo",
+    "targetKind": "Species",
+    "nameKey": 2028,
+    "descKey": 2029
+  },
+  {
+    "cardId": "Combo_CursedBlade",
+    "category": "Combo",
+    "targetKind": "Species",
+    "nameKey": 2030,
+    "descKey": 2031
+  },
+  {
+    "cardId": "Filler_Hp",
+    "category": "Filler",
+    "targetKind": "Team",
+    "nameKey": 2032,
+    "descKey": 2033
+  },
+  {
+    "cardId": "Filler_Power",
+    "category": "Filler",
+    "targetKind": "Team",
+    "nameKey": 2034,
+    "descKey": 2035
+  },
+  {
+    "cardId": "Filler_Coin",
+    "category": "Filler",
+    "targetKind": "Team",
+    "nameKey": 2036,
+    "descKey": 2037
+  }
 ]
