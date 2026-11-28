@@ -92,6 +92,7 @@ namespace Lair.Tests.EditMode
             yield return Case("카드_시점_1.0_중복", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 1f, 0.25f });
             yield return Case("카드_시점_없음", "cardHpThresholds", d => d.Config.cardHpThresholds = new float[0]);
             yield return Case("카드_시점이_스킬_해금과_겹침", "스킬 해금 비율", d => d.Config.cardHpThresholds = new[] { 1f, 0.85f, 0.25f });
+            yield return Case("카드_시점_1점0없이_스킬_해금과_겹침", "스킬 해금 비율", d => d.Config.cardHpThresholds = new[] { 0.85f, 0.25f });
             yield return Case("카드_시점이_규칙_트리거와_겹침", "규칙 트리거", d => d.Config.cardHpThresholds = new[] { 1f, 0.55f, 0.25f });
         }
 
@@ -107,10 +108,10 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 카드_시점_1.0이_없어도_유효하고_시작_제시는_없다()
+        public void 카드_시점_1점0이_없어도_유효하고_시작_제시는_없다()
         {
             RunTestData data = RunTestData.Shipped();
-            data.Config.cardHpThresholds = new[] { 0.6f, 0.25f };
+            data.Config.cardHpThresholds = new[] { 0.9f, 0.6f, 0.25f };
 
             Assert.DoesNotThrow(() => data.Build());
             Assert.IsFalse(RunDatabase.HasStartCard(data.Config.cardHpThresholds));

@@ -252,7 +252,8 @@ namespace Lair.Battle
             //# 런은 제한 시간·카드 시점이 RunConfig 이고 액티브 트리거가 없다.
             _model.TotalSeconds = _isRun ? RunDatabase.Current.Config.battleSeconds : _balance.RunDuration;
             //# 런은 cardHpThresholds 첫 값이 1.0 이면 전투 시작 제시라 HP 구간(트리거 서비스·보스 바 눈금)은 나머지만 쓴다. 큐 인덱스는 설정 배열 기준(HP 구간 = 서비스 인덱스 + 오프셋).
-            int runTriggerOffset = _isRun && RunDatabase.HasStartCard(RunDatabase.Current.Config.cardHpThresholds) ? 1 : 0;
+            _runHasStartCard = _isRun && RunDatabase.HasStartCard(RunDatabase.Current.Config.cardHpThresholds);
+            int runTriggerOffset = _runHasStartCard ? 1 : 0;
             float[] passiveThresholds = _isRun ? null : _balance.PassiveThresholds;
             if (_isRun)
             {
@@ -2602,8 +2603,9 @@ namespace Lair.Battle
             _processingQueue = false;
         }
 
-        //# 전투 시작 카드의 트리거 인덱스 — cardHpThresholds[0](1.0 고정)에 대응.
+        //# 전투 시작 카드의 트리거 인덱스 — cardHpThresholds[0]이 1.0 일 때만 시작 카드.
         private const int RunStartTriggerIndex = 0;
+        private bool _runHasStartCard;
 
         //# 런 전투 시작 — 효과 적용기와 특성 서비스. 특성은 전 단계 0 으로 만들고 숨은 능력이 단계를 올린다(HasAny 와 무관하게 유지).
         private void SetupRunServices()
@@ -2638,7 +2640,7 @@ namespace Lair.Battle
             _pause.Pause();
             _vm.SetExitAvailable(false);
             //# 전투 시작 카드 — 제시 전에 시작 시점 조건을 판정한다.
-            if (entry.Index == RunStartTriggerIndex && RunDatabase.HasStartCard(RunDatabase.Current.Config.cardHpThresholds))
+            if (entry.Index == RunStartTriggerIndex && _runHasStartCard)
             {
                 await AwakenRunSecrets();
             }
@@ -2744,7 +2746,7 @@ namespace Lair.Battle
         private string RunSubtitle(int triggerIndex, RunConfigRow config)
         {
             string stage = StageProgress.ChapterOf(_spec.LinearStage) + "-" + _spec.StageIndex;
-            if (triggerIndex == RunStartTriggerIndex && RunDatabase.HasStartCard(config.cardHpThresholds))
+            if (triggerIndex == RunStartTriggerIndex && _runHasStartCard)
                 return string.Format(LookupText(RunStrings.SubStart), stage);
             return string.Format(LookupText(RunStrings.SubHp), stage, PassiveTriggerService.ResolveHpPercent(config.cardHpThresholds, triggerIndex));
         }
