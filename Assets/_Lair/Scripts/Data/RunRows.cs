@@ -11,7 +11,7 @@ namespace Lair.Data
         public int pickCount;          //# 고를 종족 수(3)
         public int startStageLinear;   //# 런 첫 전투의 선형 스테이지 번호(1 = 1-1)
         public float battleSeconds;        //# 전투 제한 시간
-        public float[] cardHpThresholds;   //# 첫 값 1.0 = 전투 시작 제시(고정), 이후 = 카드 제시 영웅 HP 비율(내림차순)
+        public float[] cardHpThresholds;   //# 1.0 이면 전투 시작 제시, 그 외는 그 영웅 HP 비율에서 제시(내림차순)
         public int offerCount;             //# 한 번에 제시하는 카드 수
         public int evolvePityOffer;        //# 이 번째 제시까지 변신이 없었으면 첫 칸을 변신으로 고정
         public int[] growthCardCounts;     //# 성장 등급 2~5 에 필요한 보유 카드 수

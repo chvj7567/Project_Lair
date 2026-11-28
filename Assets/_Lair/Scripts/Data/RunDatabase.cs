@@ -153,15 +153,19 @@ namespace Lair.Data
             bool thresholdsOk = thresholds != null && thresholds.Length > 0;
             for (int i = 0; thresholdsOk && i < thresholds.Length; ++i)
             {
-                //# 첫 값 1.0 = 전투 시작 제시(고정), 나머지는 0<v<1 내림차순.
-                thresholdsOk = i == 0
-                    ? Math.Abs(thresholds[0] - 1f) < FractionEpsilon
-                    : thresholds[i] > 0f && thresholds[i] < thresholds[i - 1];
+                //# 각 값 0<v<=1 엄격 내림차순 — 1.0 은 최대 1회·맨 앞(전투 시작 제시).
+                thresholdsOk = thresholds[i] > 0f && thresholds[i] <= 1f && (i == 0 || thresholds[i] < thresholds[i - 1]);
             }
             if (thresholdsOk == false)
             {
-                errors.Add("RunConfig cardHpThresholds 는 첫 값 1.0(전투 시작) 뒤로 0~1 사이 내림차순이어야 함");
+                errors.Add("RunConfig cardHpThresholds 는 0 초과 1 이하의 내림차순이어야 함(1.0 은 맨 앞 1회, 전투 시작 제시)");
             }
+        }
+
+        //# 첫 값이 1.0 이면 전투 시작 제시. 없으면 시작 제시 없이 전투가 시작된다.
+        public static bool HasStartCard(float[] thresholds)
+        {
+            return thresholds != null && thresholds.Length > 0 && Math.Abs(thresholds[0] - 1f) < FractionEpsilon;
         }
 
         //# 카드 제시 시점은 영웅 스킬 해금 비율·보스 규칙 트리거와 겹치면 안 된다(§9.3). DB 가 없으면 그 대조만 생략.
@@ -170,7 +174,7 @@ namespace Lair.Data
             if (chapters == null)
                 return;
             float[] cardThresholds = Config.cardHpThresholds ?? Array.Empty<float>();
-            for (int t = 1; t < cardThresholds.Length; ++t)
+            for (int t = HasStartCard(cardThresholds) ? 1 : 0; t < cardThresholds.Length; ++t)
             {
                 float threshold = cardThresholds[t];
                 if (heroSkills != null)

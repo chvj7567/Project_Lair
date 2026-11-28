@@ -251,8 +251,8 @@ namespace Lair.Battle
             //# Slice C — BalanceConfig 의 런 길이 적용
             //# 런은 제한 시간·카드 시점이 RunConfig 이고 액티브 트리거가 없다.
             _model.TotalSeconds = _isRun ? RunDatabase.Current.Config.battleSeconds : _balance.RunDuration;
-            //# 런은 cardHpThresholds[0](=1.0)이 전투 시작 제시라 HP 구간(트리거 서비스·보스 바 눈금)은 나머지만 쓴다. 큐 인덱스는 설정 배열 기준(HP 구간 = 서비스 인덱스 + 1).
-            int runTriggerOffset = _isRun ? 1 : 0;
+            //# 런은 cardHpThresholds 첫 값이 1.0 이면 전투 시작 제시라 HP 구간(트리거 서비스·보스 바 눈금)은 나머지만 쓴다. 큐 인덱스는 설정 배열 기준(HP 구간 = 서비스 인덱스 + 오프셋).
+            int runTriggerOffset = _isRun && RunDatabase.HasStartCard(RunDatabase.Current.Config.cardHpThresholds) ? 1 : 0;
             float[] passiveThresholds = _isRun ? null : _balance.PassiveThresholds;
             if (_isRun)
             {
@@ -453,11 +453,22 @@ namespace Lair.Battle
                 PopulateCardIcons(activeCards);
             }
 
-            //# 런 — 전투 시작 카드(설정 배열 0번 = 1.0). 첫 소환은 이 선택이 끝난 뒤다.
+            //# 런 — 시작 카드(설정 배열 0번 = 1.0)가 있으면 첫 소환은 이 선택이 끝난 뒤다. 없으면 여기서 바로 시작 판정·첫 소환·나가기 해제.
             if (_isRun)
             {
-                _queue.Enqueue(TriggerQueue.Source.Passive, RunStartTriggerIndex);
-                TryProcessNext();
+                if (runTriggerOffset > 0)
+                {
+                    _queue.Enqueue(TriggerQueue.Source.Passive, RunStartTriggerIndex);
+                    TryProcessNext();
+                }
+                else
+                {
+                    await AwakenRunSecrets();
+                    if (this == null)
+                        return;
+                    ActivateRunSpawners();
+                    _vm.SetExitAvailable(true);
+                }
             }
         }
 
@@ -2627,7 +2638,7 @@ namespace Lair.Battle
             _pause.Pause();
             _vm.SetExitAvailable(false);
             //# 전투 시작 카드 — 제시 전에 시작 시점 조건을 판정한다.
-            if (entry.Index == RunStartTriggerIndex)
+            if (entry.Index == RunStartTriggerIndex && RunDatabase.HasStartCard(RunDatabase.Current.Config.cardHpThresholds))
             {
                 await AwakenRunSecrets();
             }
@@ -2733,7 +2744,7 @@ namespace Lair.Battle
         private string RunSubtitle(int triggerIndex, RunConfigRow config)
         {
             string stage = StageProgress.ChapterOf(_spec.LinearStage) + "-" + _spec.StageIndex;
-            if (triggerIndex == RunStartTriggerIndex)
+            if (triggerIndex == RunStartTriggerIndex && RunDatabase.HasStartCard(config.cardHpThresholds))
                 return string.Format(LookupText(RunStrings.SubStart), stage);
             return string.Format(LookupText(RunStrings.SubHp), stage, PassiveTriggerService.ResolveHpPercent(config.cardHpThresholds, triggerIndex));
         }

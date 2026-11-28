@@ -85,7 +85,8 @@ namespace Lair.Tests.EditMode
             yield return Case("성장_임계값_3개", "growthCardCounts", d => d.Config.growthCardCounts = new[] { 2, 4, 6 });
             yield return Case("성장_임계값_비오름차순", "growthCardCounts", d => d.Config.growthCardCounts = new[] { 2, 4, 4, 8 });
             yield return Case("카드_시점_오름차순", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 0.25f, 0.6f });
-            yield return Case("카드_시점_첫값이_1.0이_아님", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 0.6f, 0.25f });
+            yield return Case("카드_시점_1초과", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1.2f, 0.25f });
+            yield return Case("카드_시점_1.0이_뒤에", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 0.6f, 1f });
             yield return Case("카드_시점_0이하", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 0f });
             yield return Case("카드_시점_음수", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, -0.1f });
             yield return Case("카드_시점_1.0_중복", "cardHpThresholds", d => d.Config.cardHpThresholds = new[] { 1f, 1f, 0.25f });
@@ -103,6 +104,18 @@ namespace Lair.Tests.EditMode
             ChapterDataException e = Assert.Throws<ChapterDataException>(() => data.Build());
 
             StringAssert.Contains(fragment, e.Message);
+        }
+
+        [Test]
+        public void 카드_시점_1.0이_없어도_유효하고_시작_제시는_없다()
+        {
+            RunTestData data = RunTestData.Shipped();
+            data.Config.cardHpThresholds = new[] { 0.6f, 0.25f };
+
+            Assert.DoesNotThrow(() => data.Build());
+            Assert.IsFalse(RunDatabase.HasStartCard(data.Config.cardHpThresholds));
+            Assert.IsTrue(RunDatabase.HasStartCard(new[] { 1f, 0.6f, 0.25f }));
+            Assert.IsFalse(RunDatabase.HasStartCard(new float[0]));
         }
 
         [Test]
