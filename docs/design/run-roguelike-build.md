@@ -262,7 +262,7 @@
 
 - 적용식: `scaled = 1 + (value − 1) × effectMul`(`SoulGrade.effectMul` 0.4~1.8, 효과 줄마다 적용). 검산: 1.3(`Boost_Hp`·`Boost_PlagueVenom`) → 1.12~1.54, 0.85(`Boost_Period`·`Boost_WraithShell`) → 0.94~0.73, 0.88 → 0.952~0.784, 1.12 → 1.048~1.216, 1.15 → 1.06~1.27, 1.1 → 1.04~1.18, 0.9 → 0.96~0.82. 모든 결과 > 0. 런 카드에는 `Card_GradeScale` 이 필요 없다.
 - 회전 비용(1, 2)·확률·시작 조각 3·상태 머신은 `run-start-formation-soul-slot.md` §7 그대로다. 조각 수급은 상점 구매만이다.
-- 획득 기록에 등급을 함께 저장한다. 강화 외 카드는 중립 등급(4)으로 기록한다.
+- 획득 기록에 등급을 함께 저장한다. 룰렛 결과가 없는 획득(강화 외 카드, 룰렛을 안 돌린 강화 카드, 상점 강화 카드)은 효과 계산용 등급이 중립(4)이고, 룰렛 결과가 적용됐는지는 `Rolled` 로 따로 기록한다(§6.7 "획득 기록 구조 변경").
 
 ### 4.8 숨은 능력(발견)
 
@@ -344,7 +344,7 @@
 | `RunSecret_Condition_Card.json` | 추가 행 없음(두 능력에 카드 조건이 없다) |
 | `RunSecret_Reward.json` | (`Secret_Reaper`, 0, `TraitTier`, 3), (`Secret_Hex`, 0, `TraitTier`, 3), (`Secret_Hex`, 1, `PowerMul`, 1.25) |
 
-`Strings_Ko` 신규(현행 최대 ID 2085, 2026-11-29 확인. 결과창 문구는 §6.7 의 2090~2099):
+`Strings_Ko` 신규(현행 최대 ID 2085, 2026-11-29 확인. 결과창 문구는 §6.7 의 2090~2100):
 
 | ID | 문구 |
 |---:|---|
@@ -845,11 +845,35 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 
 - 출처 `RunSession.Picks`(전투 카드 + 상점 강화 카드).
 - **시험판 상한 12장** = 전투 3회 × 제시 3회 = 9 + 상점 강화 카드 3. 다시 뽑기는 3장을 바꿀 뿐 획득 수를 늘리지 않는다. 강화 카드 3의 근거: 한 번의 진열에 `BoostCard` 칸은 최대 1개, 클리어 엽전은 최대 195(`120 + floor(150/10)×5`), 첫 상점에서 2장은 90+30+90 = 210 > 195 라 1장, 두 번 합쳐 390 으로 3장(90 + 90+30+90 = 300)이 한계이고 4장은 첫 상점 1장 + 둘째 상점 3장(90 + 350 = 440 > 390)이라 불가. 채움 카드 `Filler_Coin`(엽전 40)은 비채움 후보가 3장 미만일 때만 나와 시험판에서는 나오지 않는다.
-- 중복은 (cardId, 대상 몬스터)가 같으면 한 칸으로 합쳐 "{이름} x{n}"(2097)으로 쓴다. n = 1 이면 이름만. 순서는 처음 획득한 순서. 이름은 카드 팝업과 같은 규칙(`EachSpecies` 는 몬스터 이름 치환).
+- 중복은 **(cardId, 대상 몬스터, 표시 등급)** 이 모두 같으면 한 칸으로 합쳐 "x{n}"(2097)을 붙인다. n = 1 이면 붙이지 않는다. 같은 카드라도 등급이 다르면(등급 없음 포함) 칸을 나눈다. 순서는 칸이 처음 생긴 획득 순서. 이름은 카드 팝업과 같은 규칙(`EachSpecies` 는 몬스터 이름 치환).
+- **표시 등급 = 영혼 룰렛 결과가 적용된 획득(`RunPick.Rolled`)에만 있다**(§14 질문 18 확정). 칸 글자는 "이름 [등급] x{n}"이며, "[등급]"(2100 "[{0}]")의 {0} 은 `SoulGrade.nameKey`(1933~1939: 잔재·최하급·하급·중급·상급·최상급·초월), 색은 같은 행의 `colorHex` 를 TMP 리치 텍스트로 대괄호 부분에만 입힌다(카드 팝업·영혼 슬롯과 같은 이름·색). 등급은 글자로 읽히므로 색만으로 구분하지 않는다.
+
+| 획득 경로 | `Rolled` | 표시 예 |
+|---|---|---|
+| 전투 강화 카드, 룰렛을 돌린 대상 카드를 획득 | 참 | 저주술사 날 갈기 [최상급] / 돌려서 4등급이 나오면 [중급] |
+| 전투 강화 카드, 룰렛을 안 돌림(대상 아님, 대상 지정만 함, 돌린 카드가 아닌 다른 카드를 획득) | 거짓 | 저주술사 날 갈기 |
+| 상점에서 산 강화 카드 | 거짓 | 저주술사 날 갈기 |
+| 변신·조합·채움 | 거짓 | 낫 던지기 |
+
+- 등급이 없는 칸에는 대괄호도 빈 자리 표시도 넣지 않는다. 효과 수치는 기존대로 중립(`neutralGrade` 4, 배율 1.0)이지만 "중급"으로 표시하지 않는다(§14 질문 19).
 - 머리글 "획득한 카드 {0}장"(2096)의 {0} 은 합치기 전 총 장수다.
-- 칸은 3열 × 4행 = **12칸 고정**, 스크롤 없음(`CHPoolingScrollView` 를 쓰지 않는다). 합친 항목이 12개를 넘으면 앞 11개를 보여 주고 12번째 칸에 "외 {0}장"(2098, 남은 항목의 장수 합). 시험판에서는 항목이 12개를 넘을 수 없고, 전체 런(슬라이스 3)에서 쓰인다.
+- 칸은 2열 × 6행 = **12칸 고정**, 스크롤 없음(`CHPoolingScrollView` 를 쓰지 않는다). 합친 항목이 12개를 넘으면 앞 11개를 보여 주고 12번째 칸에 "외 {0}장"(2098, 남은 항목의 장수 합). 항목 수는 획득 장수를 넘지 않으므로 합치기 기준에 등급을 더해도 시험판(최대 12장)에서는 넘침이 없고, 전체 런(슬라이스 3)에서 쓰인다.
+- 폭 검산: 현재 최장 문구 "저주술사 날 갈기 [최상급] x3" 은 공백 포함 18자다. 모든 글자를 글자 크기 13 의 전각 폭으로 잡아도 18×13 = 234 ≤ 칸 폭 240. 전체 런에서 두 자리 "x12" 는 19×13 = 247 이라 자동 크기로 줄고 하한 11 에서 19×11 = 209 ≤ 240.
 - 0장(1번째 카드 전 패배)이면 머리글 "획득한 카드 0장"만 두고 카드 상자를 숨긴다.
-- **룰렛 등급은 표시하지 않는다**(§14 질문 18). 합친 칸에 서로 다른 등급이 섞인다.
+
+#### 획득 기록 구조 변경(승인 대상, 메모리 전용)
+
+현행 코드는 "룰렛으로 4등급"과 "등급 없음"을 구분하지 못한다. `SoulSlotService.GradeOf` 는 결과가 없는 획득에 `neutralGrade` 4 를 돌려주고, `RunShop` 의 강화 카드도 `neutralGrade` 4 로 기록하며, `RunPick` 의 필드는 `CardId`·`Race`·`Grade` 뿐이다.
+
+| 대상 | 현행 | 변경 |
+|---|---|---|
+| `RunPick`(readonly struct) | `CardId`, `Race?`, `Grade` | **`bool Rolled` 추가**: 이 획득에 영혼 룰렛 결과가 적용됐는가. `Grade` 는 그대로(효과 계산용, 룰렛 없음 = 4) |
+| `IRunSession.RecordPick` | `(cardId, race, grade)` | `(cardId, race, grade, bool rolled = false)` |
+| `SoulSlotService.TryCommit` | 등급만 기록 | `rolled` = `Target == index && RevealedGrade.HasValue` |
+| `RunShop.Apply`(`BoostCard`) | `neutralGrade` 기록 | 변경 없음(`rolled` 기본값 거짓) |
+| 인계 재적용(`ReplayRunCarryOver`)·`RunCardApplier`·`RunSecretRules`·`CardCountOf` | `Grade` 사용 또는 미사용 | 변경 없음 |
+
+대안 비교: `Grade` 를 `int?` 로 바꾸면 재적용 경로와 기존 호출부를 모두 고쳐야 해 기각. "등급 ≠ 4 면 룰렛"으로 추정하면 돌려서 나온 4등급이 사라져 기각.
 
 #### 발견한 숨은 능력
 
@@ -872,30 +896,31 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 
 | 이름 | 부모 | anchoredPosition | 크기 | 화면 좌표 | 글자·스프라이트 |
 |---|---|---|---|---|---|
-| `RunSection` | `ResultPopup` | (0, -86) | 520x264 | x 380~900, y 314~578 | 그래픽 없음 |
+| `RunSection` | `ResultPopup` | (0, -84) | 520x260 | x 380~900, y 314~574 | 그래픽 없음 |
 | `CardHeaderText` | `RunSection` | (0, 0) | 520x24 | y 314~338 | CHText 15, 가운데, 금색(`UiDotPalette.Gold`) |
-| `CardBox` | `RunSection` | (0, -28) | 520x120 | y 342~462 | Image `ResultRewardBox`, Sliced |
-| `CardCell_00`~`CardCell_11` | `CardBox` | x 16 / 180 / 344, y -16 / -38 / -60 / -82(행 우선 순서) | 160x22 | - | CHText 13, 자동 11~13, 줄바꿈 없음, 넘침 말줄임, 왼쪽 |
-| `SecretSection` | `RunSection` | (0, -156) | 520x104 | y 470~574 | 그래픽 없음, 기본 비활성 |
-| `SecretHeaderText` | `SecretSection` | (0, 0) | 520x22 | y 470~492 | CHText 15, 가운데, 금색, `_stringID` 2099 |
-| `SecretCell_0`~`SecretCell_5` | `SecretSection` | x 0 / 264, y -26 / -50 / -74(행 우선 순서) | 256x24 | - | CHText 13, 자동 11~13, 줄바꿈 없음, 가운데 |
+| `CardBox` | `RunSection` | (0, -28) | 520x152 | y 342~494 | Image `ResultRewardBox`, Sliced |
+| `CardCell_00`~`CardCell_11` | `CardBox` | x 16 / 264, y -16 / -36 / -56 / -76 / -96 / -116(행 우선 순서) | 240x20 | - | CHText 13, 자동 11~13, 줄바꿈 없음, 넘침 말줄임, 왼쪽, 리치 텍스트 켬 |
+| `SecretSection` | `RunSection` | (0, -188) | 520x68 | y 502~570 | 그래픽 없음, 기본 비활성 |
+| `SecretHeaderText` | `SecretSection` | (0, 0) | 520x22 | y 502~524 | CHText 15, 가운데, 금색, `_stringID` 2099 |
+| `SecretCell_0`~`SecretCell_5` | `SecretSection` | x 0 / 175 / 350, y -24 / -46(행 우선 순서) | 170x22 | - | CHText 13, 자동 11~13, 줄바꿈 없음, 가운데 |
 | `ShopButton`(기존) | `ResultPopup` | (118, -268) → **(0, -268)** | 220x68 | x 530~750, y 594~662 | 런 전용 위젯이라 프리팹 값 변경 |
 | `VillageButton`(기존) | `ResultPopup` | (-118, -268) 그대로 | 220x68 | 런에서만 코드가 x 0 | 변경 없음 |
 
-- 검산: 카드 칸 오른쪽 344+160 = 504, 상자 여백 16. 아래 82+22 = 104, 여백 16. 숨은 능력 칸 264+256 = 520, 아래 74+24 = 98 ≤ 104. `RunSection` 아래 578 과 버튼 위 594 사이 16. 패널 안전 영역(x 369~911, y 73~667) 안.
+- 검산: 카드 칸 오른쪽 264+240 = 504, 상자 여백 16. 아래 116+20 = 136, 상자 152 의 여백 16. 상자 아래 494 와 숨은 능력 위 502 사이 8. 숨은 능력 칸 350+170 = 520, 아래 46+22 = 68. 가장 긴 능력 칸 "저주술사: 빈손의 저주" 12자×13 = 156 ≤ 170. `RunSection` 아래 574 와 버튼 위 594 사이 20. 패널 안전 영역(x 369~911, y 73~667) 안.
 - 그 밖의 기존 위젯은 위치·크기·참조를 바꾸지 않는다.
 
 #### 데이터 흐름(gameplay-programmer)
 
 | 위치 | 할 일 |
 |---|---|
-| `Run/RunResultBuilder.cs`(신규, Unity 비의존 순수 함수) | `Build(RunDatabase db, IRunSession session, bool isRunCleared, Func<int,string> text, Func<ERace,string> speciesName)` → `RunResultData { bool IsRunCleared; string StageText; string CardHeaderText; List<string> CardCells; List<string> SecretCells; }`. `StageText` = `StageLabels.Number(session.StageLinear)`. 합치기·12칸 넘침·"{몬스터}: {이름}" 조립. 카드 이름 치환은 static 1개로 빼서 `RunCardPopupViewModel.Card` 와 함께 쓴다 |
+| `Run/RunResultBuilder.cs`(신규, Unity 비의존 순수 함수) | `Build(RunDatabase db, IRunSession session, bool isRunCleared, Func<int,string> text, Func<ERace,string> speciesName)` → `RunResultData { bool IsRunCleared; string StageText; string CardHeaderText; List<string> CardCells; List<string> SecretCells; }`. `StageText` = `StageLabels.Number(session.StageLinear)`. 합치기(키 = cardId·race·`Rolled ? Grade : 없음`)·12칸 넘침·"{몬스터}: {이름}" 조립. `CardCells` 는 완성 문자열이다: `Rolled` 면 `db.GradeRow(grade)` 의 이름·`colorHex` 로 `이름 + " <color=#rrggbb>[등급]</color>"` 를 만든 뒤 2097 을 적용. 카드 이름 치환은 static 1개로 빼서 `RunCardPopupViewModel.Card` 와 함께 쓴다. `RunResultData` 의 필드 구성은 등급 때문에 늘지 않는다 |
+| `RunPick`·`IRunSession.RecordPick`·`SoulSlotService.TryCommit` | 위 "획득 기록 구조 변경" 표 |
 | `ResultPopupArg` | `RunResultData Run`(런이 아니면 null). `IsRun`·`OnRunShop` 은 유지 |
 | `BattleController.EndBattle` | `ShowUIAsync` 전에 §6.1 클리어 판정을 계산해 `Build` 호출. 판정에 `OnRunShop` 을 쓰지 않는다 |
 | `ResultPopup.WithRun(ResultRowsData rows, ResultPopupArg arg)` | 위 상태표대로 `ResultRowsData` 를 채운다(순수 static). 신규 필드: `TitleText`(null = 기존 "승리"/"패배"), `ShowRunSection`, `RunCardHeaderText`, `RunCardCells`, `RunSecretCells`, `HideVillage`, `CenterVillage`. 도달 스테이지는 기존 `ShowDifficultyRow`·`DifficultyLabelText`·`DifficultyText`. `Run` 이 null 이면 `ShowRunSection` 거짓 |
 | `ResultPopup` View | `[SerializeField]`: `_runSection`(GameObject), `_runCardHeaderText`(CHText), `_runCardBox`(GameObject), `_runCardCells`(CHText[12]), `_runSecretSection`(GameObject), `_runSecretCells`(CHText[6]). **매 InitUI 에서 전부 덮어쓴다**(풀 재사용: 런이 아니면 `_runSection` 끔, `VillageButton` 표시·원래 x 복원, 안 쓰는 칸 끔). 원래 x 는 처음 1회 캐싱(`_relicBandRest` 방식). View 에 판정 로직 없음 |
 | `RunShopPresenter.Show` | 팝업 null 이면 오류 로그 → `_open = false` → `onNextBattle` 호출 |
-| `RunStrings` + `Strings_Ko` | 2090 "런 · 영웅을 처치했다", 2091 "런 종료 · 영웅이 던전을 돌파했다", 2092 "{0}까지 모두 돌파했다", 2093 "상점을 열 수 없어 런이 끝났다", 2094 "런 클리어", 2095 "도달 스테이지", 2096 "획득한 카드 {0}장", 2097 "{0} x{1}", 2098 "외 {0}장", 2099 "발견한 숨은 능력". 기존 `ResultSub`(1943 "런 · 첫 전투")는 참조 0 이 되므로 상수와 문구 행을 지운다 |
+| `RunStrings` + `Strings_Ko` | 2090 "런 · 영웅을 처치했다", 2091 "런 종료 · 영웅이 던전을 돌파했다", 2092 "{0}까지 모두 돌파했다", 2093 "상점을 열 수 없어 런이 끝났다", 2094 "런 클리어", 2095 "도달 스테이지", 2096 "획득한 카드 {0}장", 2097 "{0} x{1}", 2098 "외 {0}장", 2099 "발견한 숨은 능력", 2100 "[{0}]"(등급 표기, {0} = `SoulGrade` 이름 1933~1939 재사용). 기존 `ResultSub`(1943 "런 · 첫 전투")는 참조 0 이 되므로 상수와 문구 행을 지운다 |
 | `PlayDriver.Result.cs` | 런 결과 미리보기 3개 추가(승리·다음 있음 / 패배 / 런 클리어). 메모리 Arg 만 만들고 세션·프로필은 바꾸지 않는다 |
 
 ## 7. 마을 해금(슬라이스 4)
@@ -1124,7 +1149,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 
 ### 11.2 Interface(`Run/CommonInterface.cs`)
 
-- `IRunSession` 확장: 읽기 `RunSeed`, `Coins`, `Rerolls`, `NestOutputBonus`, `NestHasteCount`, `Picks`(cardId·race·grade), 쓰기 `RecordPick(string cardId, ERace? race, int grade)`(`race` null = `Team`·조합), `TrySpendCoins(int)`, `AddCoins(int)`, `TryUseReroll()`, `RecruitNest(int slot, ERace race)`(처음 합류면 합류 보정 계산·보장 대기 등록), `ConsumeJoinGuarantees()`, `AdvanceStage()`; 읽기 `CardCountOf(ERace)`(보정 포함), `PickCountOf(ERace)`(실제 획득), `NestCountOf(ERace)`, `ActiveRaceCount`, `PendingJoinRaces`; 숨은 능력용 읽기 `AwakenedSecrets`, `ShopSkipStreak` / 쓰기 `MarkAwakened(string secretId)`, `CloseShopVisit(bool boughtAnything)`(구매 0건이면 `ShopSkipStreak` +1, 아니면 0. 새로고침은 구매가 아니다); 티어용 읽기 `TierOf(ERace)`(0~3, 기본 0) / 쓰기 `AdvanceTier(ERace race)`(현재 티어 +1, 3 이면 거절. 몬스터의 둥지가 0곳이어도 값은 보존); 유물 상인용 읽기 `ShopVisitCount`(이 런의 상점 방문 수), `OwnedRelicIds`, `MerchantAppearedAtVisit(int v)` / 쓰기 `RecordMerchantRoll(int visit, bool appeared, string relicIdOrNull)`(방문마다 1회 기록, 같은 방문 재판정 거절), `AddRelic(string relicId)`
+- `IRunSession` 확장: 읽기 `RunSeed`, `Coins`, `Rerolls`, `NestOutputBonus`, `NestHasteCount`, `Picks`(cardId·race·grade), 쓰기 `RecordPick(string cardId, ERace? race, int grade, bool rolled = false)`(`race` null = `Team`·조합, `rolled` = 룰렛 결과 적용, §6.7), `TrySpendCoins(int)`, `AddCoins(int)`, `TryUseReroll()`, `RecruitNest(int slot, ERace race)`(처음 합류면 합류 보정 계산·보장 대기 등록), `ConsumeJoinGuarantees()`, `AdvanceStage()`; 읽기 `CardCountOf(ERace)`(보정 포함), `PickCountOf(ERace)`(실제 획득), `NestCountOf(ERace)`, `ActiveRaceCount`, `PendingJoinRaces`; 숨은 능력용 읽기 `AwakenedSecrets`, `ShopSkipStreak` / 쓰기 `MarkAwakened(string secretId)`, `CloseShopVisit(bool boughtAnything)`(구매 0건이면 `ShopSkipStreak` +1, 아니면 0. 새로고침은 구매가 아니다); 티어용 읽기 `TierOf(ERace)`(0~3, 기본 0) / 쓰기 `AdvanceTier(ERace race)`(현재 티어 +1, 3 이면 거절. 몬스터의 둥지가 0곳이어도 값은 보존); 유물 상인용 읽기 `ShopVisitCount`(이 런의 상점 방문 수), `OwnedRelicIds`, `MerchantAppearedAtVisit(int v)` / 쓰기 `RecordMerchantRoll(int visit, bool appeared, string relicIdOrNull)`(방문마다 1회 기록, 같은 방문 재판정 거절), `AddRelic(string relicId)`
 - `IRunShop`: `Items`, `Recruits`, `MerchantRelic`(유물 칸, 없으면 null), `TryBuy(int index, int nestSlot, ERace? race)`, `TryBuyTier(int index)`(`TierUp` 칸 전용: 둥지 선택 없음, 가격 = 그 칸의 몬스터가 가진 다음 티어의 `RunShopItem_TierPrice`, 효과 = 같은 티어의 `RunShopItem_TierEffect` 와 그 종의 `Race_Run_Strike` 로 만든 강타 규칙, 성공 시 `AdvanceTier` + 엽전 한 번 차감), `TryBuyRelic()`(성공 시 `AddRelic` + 엽전 한 번 차감, 구매 1건), `TryRecruit(int index, int nestSlot)`, `TryRefresh()`(유물 칸 불변), `RefreshCost`, `Close()`(`CloseShopVisit` 호출)
 
 ### 11.3 순수 로직(Unity 비의존, EditMode 대상)
@@ -1195,7 +1220,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 | RB9 | 연장 | `RunConfig_StageCap` 이 0행인 테스트 데이터에 챕터 1행 + 스테이지 5행을 더하면 런이 이어짐 |
 | RB18 | 상한 | 상한 3: `HasNextStage` 가 1·2 에서 true, 3·4 에서 false. 1-3 승리: 엽전 불변, 상점 진입점 null, 클리어 참. 1-1 승리 + 표시기 미등록: 진입점 null 이고 클리어 거짓. §9.3 의 2행·값 < 시작 번호·없는 번호 각각 예외, 0행 통과 |
 | RB19 | 사신·저주술사 능력 | 사신: 선형 2/3, 사신 카드 0/1장(전투 카드·상점 강화 카드·사신 조합 각각), 둥지 1/2 경계. 저주술사: 지나감 1/2회, 새로고침만 한 방문은 지나감, 중간 구매 시 초기화. 1-3 시작에 배너 View 로드가 늦어도 배너가 재생된 뒤 첫 소환, 둘 다 충족하면 사신 → 저주술사 순 4번. 보상: 처형(영웅 HP 30% 이하 사신 `PowerScale` ×1.4), 저주 누적 적중당 0.03·최대 5, 저주술사 공격력 ×1.25. 카드 조건이 아닌 줄의 `Condition_Card` 행은 예외. `RunSecretRulesTests` 는 조건 종류별로 충족·경계를 준비하도록 수정 |
-| RB20 | 결과창 | §6.7 4상태의 제목·부제·결과 줄·버튼(정확히 1개, 가운데). 카드 합치기·"x n"·0장·12항목·13항목 이상("외 N장" 합계). 숨은 능력 0개면 구역 비활성. 런 결과 다음에 연 챕터·탑·데일리 결과: `RunSection` 비활성, 다시 도전 표시, `VillageButton` 원래 위치. 상점 팝업 로드 실패 시 다음 전투로 진행 |
+| RB20 | 결과창 | §6.7 4상태의 제목·부제·결과 줄·버튼(정확히 1개, 가운데). 카드 합치기·"x n"·0장·12항목·13항목 이상("외 N장" 합계). 등급: 룰렛을 돌린 획득만 "[등급]"(7등급 각각의 이름·`colorHex`), 돌려서 나온 4등급은 "[중급]", 안 돌린 강화·대상 지정만 한 강화·돌린 카드가 아닌 카드 획득·상점 강화·변신·조합·채움은 대괄호 없음, 같은 카드의 다른 등급(없음 포함)은 다른 칸, `Rolled` 추가 후에도 재적용 효과 불변. 숨은 능력 0개면 구역 비활성. 런 결과 다음에 연 챕터·탑·데일리 결과: `RunSection` 비활성, 다시 도전 표시, `VillageButton` 원래 위치. 상점 팝업 로드 실패 시 다음 전투로 진행 |
 | RB10 | 비오염·회귀 | 런 전후 `MetaProfile` 동일, 챕터·탑·데일리 카드 흐름 불변 |
 | RB11 | 기존 팝업 불변 | `CardSelectionPopup.cs`·`CardSelectionPopup.prefab` 변경 0, 챕터·탑·데일리는 `EUI.CardSelectionPopup` 을 띄우고 HUD 의 카운트다운·빌드·시너지 패널이 보인다. 기존 카드 선택 테스트 통과 |
 | RB12 | 런 팝업 흐름 | 선택 중 `timeScale` 0·시계 정지, 30초를 기다려도 자동 선택 없음, ESC 로 안 닫힘, 같은 프레임 연타에도 획득 1회·조각 차감 1회, 회전 중 선택·다시 뽑기 거절, 획득 후 `timeScale` 복구. 다시 뽑기로 줄을 다시 바인딩한 뒤 한 번 누르면 새 카드 1장만 획득(옛 리스너 호출 0). 룰렛 대상 버튼을 눌러도 카드가 획득되지 않음. `cardHpThresholds` 에 1.0 이 있으면 시작 카드를 획득하기 전에는 필드 몬스터 0(10초 대기 후 확인), 획득 후 첫 소환에 그 카드 효과 반영. 1.0 을 뺀 값(예: [0.9,0.5])이면 시작에 카드 없이 바로 첫 소환, 0.9 에서 제시. 값 검증(0 이하·1 초과·비내림차순·1.0 중복·1.0 이 맨 앞 아님)은 에러 |
@@ -1231,7 +1256,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 - 런 전투 화면: 전장이 전체 폭이고 숨긴 패널의 장식 잔재가 없음. 챕터 팝업·HUD 캡처는 변경 전과 같음.
 - 상점 팝업(영입 칸·종류 보너스 줄·둥지 선택·`TierUp` 칸의 "T0→T1·강타 이름·N번째 적중마다 추가 피해 +N%·가격·다음 전투부터" 표기. 전투 중 강타 순간의 금색 추가 피해 숫자와 타격 연출이 일반 피해 숫자와 구별되고 겹쳐 가려지지 않음, 유물 상인 칸 4종의 이름·효과 한 줄·가격이 한 줄에 들어감, 유물 상인 줄 "유물 상인이 왔어요"와 5번째 유물 칸)·결과창의 글자 넘침 0. 티어 구매 후 다음 전투에서 해당 몬스터의 T 시트가 보이고 구매 안 한 몬스터는 기본 시트. 변신 12종이 전투 화면에서 구별됨.
 - 숨은 능력 배너 2종이 한 줄로 잘리지 않고, 발견 전 화면에 관련 장식·빈 칸이 없음.
-- 런 결과창 3상태(승리·다음 있음 / 패배 / 런 클리어): 카드 12칸이 상자 안, 글자 11 이상, 숨은 능력 0개일 때 구역 잔재 없음, 버튼 1개가 가운데, 챕터 결과창은 변경 전과 같음.
+- 런 결과창 3상태(승리·다음 있음 / 패배 / 런 클리어): 카드 12칸이 상자 안, 최장 문구 "저주술사 날 갈기 [최상급] x3" 이 잘리지 않음, 7등급 색 글자가 상자 배경에서 읽힘, 글자 11 이상, 숨은 능력 0개일 때 구역 잔재 없음, 버튼 1개가 가운데, 챕터 결과창은 변경 전과 같음.
 
 ## 13. CLAUDE.md §8 충돌과 승격 문구 초안(CLAUDE.md 는 수정하지 않음)
 
@@ -1274,9 +1299,10 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 |---|---|---|
 | 확정 | 1, 2, 4, 8, 9, 14, 15 | CLAUDE.md §8 "런 로그라이크 시험판 허용" 에 추천안이 승인 내용으로 적혀 있다 |
 | 확정 | 16 | 사용자 확정(2026-11-28) |
+| 확정 | 18(표시함) | 사용자 답변(2026-11-29) "카드 등급도 표시해줘". 추천안(미표시)을 바꿨다 |
 | 추천안대로 시험판에 구현(별도 확정 기록 없음, 수치는 RQ11 로 조정) | 10, 11, 12, 13 | 슬라이스 2 데이터·코드 |
 | 후속 슬라이스에서 다시 물음 | 3(슬라이스 3), 5·6(2B), 7(슬라이스 5) | - |
-| **이번 개정에서 새로 물음** | 17, 18 | 추천안으로 명세(§6.7) |
+| **답을 기다림** | 17, 19 | 추천안으로 명세(§6.7) |
 
 | # | 질문 | 추천 | 대안 |
 |---|---|---|---|
@@ -1297,7 +1323,8 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 | 15 | **유물 구성·가격**(§5.7) | **4종**: 잿불 낙인 220(+25.0%p), 빛바랜 깃발 220(+24.0%p), 쇠말뚝 부적 240(넉백 무효, +28.5~38.3%p), 출정 북 110(첫 소환 즉시, +11.9%p). 벼락 조각은 뺌(강타·잿불과 계열이 같음). 가격을 효율에 맞춰 유물별로 다르게 한 제안이며 사용자가 앞서 정한 "전부 220"을 바꾸는 것임. 출정 북이 110 이라 방문 1 에서도 살 수 있음 | 5종(벼락 조각 220 유지) / 전부 220 통일(쇠말뚝은 정답 유물이 되고 출정 북은 죽은 유물이 됨: 효율 0.130~0.174 / 0.054) / 쇠말뚝·출정 북을 한 유물로 합침(효과 +40~50%p 라 가격 350~440 이 되어 시험판 엽전 270~310 으로 못 삼) |
 | 16 | **강타 피해의 기준 — 확정(2026-11-28, 사용자): 현재 공격력 기준, 공격력 카드 포함** | **현재 공격력 기준**(`Power × 오버레이`): 공격력 카드·처형이 강타도 키움. u 가 후반에도 일정(0.40/0.85/1.15)해 단계 설계가 유지됨. 평균으로는 공격력 카드와 겹쳐 보일 수 있음을 §5.6 에 적음 | 기본 공격력 기준(`MonsterStat.json` 값, 카드·등급 배율 전): 카드와 독립이라 "카드와 다른 축"이 확실하나 카드를 모을수록 상대적으로 약해져 u 를 후반용으로 다시 잡아야 함 |
 | 17 | 이긴 뒤(다음 스테이지 있음) 결과창에 [마을로] 도 두나 | 두지 않는다. [상점으로] 하나. 확인 없이 런을 버리는 버튼이 생기지 않는다 | [마을로](런 포기) + 확인 팝업을 함께 둠(버튼 2개와 확인 흐름 추가) |
-| 18 | 결과창 카드 목록에 룰렛 등급을 표시하나 | 표시하지 않는다. 같은 카드를 한 칸으로 합쳐 12칸에 모두 들어간다 | 등급이 다르면 칸을 나눠 등급 색·이름 표시(칸이 늘어 "외 N장"이 시험판에서도 생길 수 있음) |
+| 18 | **확정(2026-11-29, 사용자): 결과창 카드 목록에 등급을 표시한다** | 등급이 다르면 칸을 나눠 이름 뒤에 "[등급]"(등급 색). 12장 상한 안에서는 칸을 나눠도 넘치지 않는다(§6.7) | (기각) 미표시 |
+| 19 | 룰렛을 돌리지 않고 얻은 강화 카드(상점 구매 포함)도 "중급"으로 표시하나 | 표시하지 않는다. 룰렛에서 나온 등급만 붙어 "내가 돌려서 얻은 결과"가 구별된다 | 모든 강화 카드에 "[중급]" 표시(변신·조합·채움은 어느 안이든 표시 없음) |
 
 숨은 능력과의 충돌 규칙(이전 질문 15, R1/R2/R3)은 티어가 특성을 쓰지 않게 되어 **소멸했다.** 유물 상인 값 중 등장 확률 50%·보장 없음(이전 질문 16)은 사용자가 이미 정했고 유지한다. 유물별 가격(질문 15)도 위 상태표대로 확정이다.
 
@@ -1355,7 +1382,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 - JSON 25개(티어 상품으로 `RunShopItem_Price`·`RunShopItem_TierPrice`·`RunShopItem_TierEffect`, 종별 강타로 `Race_Run_Strike` 추가), `RunCard_IconRace` 6행·`RunCard_IconSymbol` 3행이 §6.6·§9·§11 에서 일치.
 - 티어 상품(§5.6, 2026-11-28 재개정): 가격 150/260/200, 효과 = T 시트 + 종족 고유 강타(`baseHits` 5/4/3, `extraRatio` 0.40/0.85/1.15, 종별 `hitsScale`·`powerFactor`, HP·공격 배율·특성 단계 없음), 효율 0.103/0.093/0.114, 진열 가중치 12, 합 112, 출현 0.225·0.40 이 §5.3·§5.6·§9.2·§12·§13·§14 에서 일치. 식별자 `TierUp`·`RunShopItem_Price`·`RunShopItem_TierPrice`·`RunShopItem_TierEffect`·`Race_Run_Strike`·`baseHits`·`extraRatio`·`hitsScale`·`powerFactor`·`TierOf`·`AdvanceTier`·`TryBuyTier` 표기 일치. 이전 안의 `knockbackTakenMul`·`firstSpawnAdvanceSec` 필드명은 §9.1 차이 표(이전 → 이번)에만 남기고 쓰지 않는다. 가격-효과 어긋남은 효율 표와 §5.6 한계 항목에 숨김없이 적었다(증원보다 근소하게 낮음).
 - 유물 상인(§5.7): `relicMerchantChance`(50, 보장 필드 없음), 방문 1·2 등장 각 0.50(독립)·한 번이라도 0.75, 유물 4종(잿불 낙인 220·빛바랜 깃발 220·쇠말뚝 부적 240·출정 북 110, 벼락 조각 삭제)이 §5.7·§9.2·§12(RB17·RQ12)·§13·§15 에서 일치. 식별자 `RunRelic`·`RunRelic_Param`·`RunRelicMerchant`·`MerchantRelic`·`TryBuyRelic`·`RecordMerchantRoll`·`RunRelic_Stake`·`RunRelic_Drum` 표기 일치. §9.1 차이 표 5건은 구현에 반영됐다.
-- 2026-11-29 개정: 상한(`RunConfig_StageCap`, `lastStageLinear`, `HasNextStage`, RB18)·능력 2개(문구 2086~2089, RB19)·결과창(`RunResultBuilder`·`RunResultData`·`RunSection`·문구 2090~2099, 카드 상한 12, RB20)이 §4.8·§6·§9·§11·§12 와 목업에서 일치. 새 데이터 구조 확인 대상은 `RunConfig_StageCap` 1건, 새 질문은 17·18.
+- 2026-11-29 개정: 상한(`RunConfig_StageCap`, `lastStageLinear`, `HasNextStage`, RB18)·능력 2개(문구 2086~2089, RB19)·결과창(`RunResultBuilder`·`RunResultData`·`RunSection`·문구 2090~2100, 카드 상한 12, 2열 × 6행, 등급 표시 = `RunPick.Rolled`, RB20)이 §4.7·§4.8·§6·§9·§11·§12 와 목업에서 일치. 구조 확인 대상은 `RunConfig_StageCap`(JSON)과 `RunPick.Rolled`(메모리) 2건, 답을 기다리는 질문은 17·19.
 - RunConfig 시험판 값(§9.2)을 현행 JSON(cardHpThresholds [0.8,0.6,0.3], 변신 보장 필드 삭제)과 맞췄고 JSON 에 없는 `joinCardsMin`·`joinGuaranteeCount`·유물 필드는 "2B 추가"로 표시했다.
 - UI 목업(`.mockups/run-roguelike-build.html`)은 이번에 갱신하지 않았다(상점 5번째 유물 칸·티어 칸 문구 변경 포함 — 목업 승인 게이트는 메인이 판단).
 - UI 목업: `.mockups/run-roguelike-build.html`.
