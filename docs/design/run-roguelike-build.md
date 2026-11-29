@@ -879,7 +879,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 
 - `RunSession.AwakenedSecrets` 순서대로 "{몬스터}: {이름}"(기존 2084 형식). 효과 설명은 쓰지 않는다(발견 순간 배너가 보여 줬다).
 - 0개면 구역 전체(머리글 2099 포함)를 끈다. 빈 칸·잠금 칸·개수 표시 없음. 카드 상자의 위치와 크기는 그대로다.
-- 2열 × 3행 = 6칸. 기획상 능력 총수가 6개(§4.8)다. 7번째 능력을 추가하려면 칸 추가가 먼저다.
+- 3열 × 2행 = 6칸. 기획상 능력 총수가 6개(§4.8)다. 7번째 능력을 추가하려면 칸 추가가 먼저다.
 
 #### 프리팹 방식
 
@@ -898,7 +898,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 |---|---|---|---|---|---|
 | `RunSection` | `ResultPopup` | (0, -84) | 520x260 | x 380~900, y 314~574 | 그래픽 없음 |
 | `CardHeaderText` | `RunSection` | (0, 0) | 520x24 | y 314~338 | CHText 15, 가운데, 금색(`UiDotPalette.Gold`) |
-| `CardBox` | `RunSection` | (0, -28) | 520x152 | y 342~494 | Image `ResultRewardBox`, Sliced |
+| `CardBox` | `RunSection` | (0, -28) | 520x152 | y 342~494 | Image `ResultRewardBox`, Sliced, `Pixels Per Unit Multiplier` 1.5(배율 1 이면 모서리 금장식이 x 16 의 카드 칸과 겹친다. 같은 스프라이트를 쓰는 `RelicBand` 의 1.0 과는 한 화면에 함께 나오지 않는 의도한 예외) |
 | `CardCell_00`~`CardCell_11` | `CardBox` | x 16 / 264, y -16 / -36 / -56 / -76 / -96 / -116(행 우선 순서) | 240x20 | - | CHText 13, 자동 11~13, 줄바꿈 없음, 넘침 말줄임, 왼쪽, 리치 텍스트 켬 |
 | `SecretSection` | `RunSection` | (0, -188) | 520x68 | y 502~570 | 그래픽 없음, 기본 비활성 |
 | `SecretHeaderText` | `SecretSection` | (0, 0) | 520x22 | y 502~524 | CHText 15, 가운데, 금색, `_stringID` 2099 |
