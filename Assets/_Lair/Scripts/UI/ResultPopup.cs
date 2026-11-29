@@ -100,6 +100,9 @@ namespace Lair.UI
         public bool ShowRelicMissRow;      //# 승리 + 미획득
         public string RelicMissText;       //# "유물 없음 · 다음 승리 시 획득 확률 N%"
         public string DifficultyLabelText; //# 난이도 줄 라벨 — 챕터 "난이도", 탑 "도달 층" (재사용 팝업이 이전 문구를 남기지 않게 매번 확정)
+        //# 라벨 CHText 의 문구 ID — 프리팹 라벨이 ID 를 들고 있으면 SetText 는 인자를 버려 ID 문구가 보인다.
+        //# 챕터·탑·데일리는 난이도 ID(현재 화면 그대로), 런만 "도달 스테이지" ID.
+        public int DifficultyLabelStringId;
         public string RetryLabelText;      //# 왼쪽 버튼 라벨 — "다시 도전" / 탑 승리 "다음 층" / 데일리 "다시 도전 (남은 n)"
         public bool RetryInteractable;     //# 데일리 남은 도전 0 이면 false
         public bool HideRetry;             //# 런 — 다시 도전 버튼 자체를 숨긴다(기본 false = 기존 동작)
@@ -291,6 +294,7 @@ namespace Lair.UI
                 ShowUnlockBanner = win && arg.DifficultyUnlocked >= 1,
                 UnlockBannerText = string.Format(LookupString(StrUnlockBanner, "{0} 해금!"), DifficultyTable.LabelOf(arg.DifficultyUnlocked)),
                 DifficultyLabelText = LookupString(StrDifficultyLabel, "난이도"),
+                DifficultyLabelStringId = StrDifficultyLabel,
                 RetryLabelText = LookupString(TowerStrings.Retry, "다시 도전"),
                 RetryInteractable = true,
             }, arg);
@@ -364,6 +368,7 @@ namespace Lair.UI
             rows.ShowNewBadge = false;
             rows.ShowDifficultyRow = run != null;
             rows.DifficultyLabelText = LookupString(RunStrings.ResultStage, "도달 스테이지");
+            rows.DifficultyLabelStringId = RunStrings.ResultStage;
             rows.DifficultyText = run?.StageText;
             rows.DifficultyIndex = 0;
             rows.ShowUnlockBanner = false;
@@ -493,6 +498,11 @@ namespace Lair.UI
             ApplyRunSection(rows);
             ApplyVillageButton(rows);
             SetText(_subText, rows.SubText);
+            //# 매 InitUI 마다 ID 를 다시 지정 — 런 결과의 라벨이 재사용 팝업에 남지 않는다.
+            if (_difficultyLabelText != null)
+            {
+                _difficultyLabelText.SetStringID(rows.DifficultyLabelStringId);
+            }
             SetText(_difficultyLabelText, rows.DifficultyLabelText);
             SetText(_retryLabelText, rows.RetryLabelText);
             //# 풀 재사용 팝업 — 매 InitUI 마다 확정(데일리 소진 판의 비활성이 다음 판에 남지 않게).
