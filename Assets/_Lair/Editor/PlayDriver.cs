@@ -40,6 +40,66 @@ namespace Lair.EditorTools
             return sb.ToString();
         }
 
+        //# ---------------- 백그라운드 실행 ----------------
+
+        private const string SettingsFile = "ProjectSettings/ProjectSettings.asset";
+        private const string KeyRunInBackground = "lair.playdriver.runInBackground";   //# 원래 값 0/1, 없으면 -1
+
+        //# 에디터 창이 뒤에 있어도 Play 프레임이 돌게 한다. 에디터에선 프로젝트 설정과 같은 값이라 Edit 모드 복귀 때 되돌린다.
+        public static string KeepRunning()
+        {
+            if (Application.isPlaying == false)
+                return NotPlaying;
+
+            //# 여러 번 불러도 처음의 원래 값만 남긴다.
+            if (SessionState.GetInt(KeyRunInBackground, -1) < 0)
+                SessionState.SetInt(KeyRunInBackground, PlayerSettings.runInBackground ? 1 : 0);
+
+            Application.runInBackground = true;
+            EditorApplication.QueuePlayerLoopUpdate();
+            return "OK runInBackground=true frame=" + Time.frameCount;
+        }
+
+        [InitializeOnLoadMethod]
+        private static void RunInBackgroundBoot()
+        {
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.EnteredEditMode)
+                    RestoreRunInBackground();
+            };
+            EditorApplication.quitting += RestoreRunInBackground;
+            //# Edit 모드 도메인 리로드 때 남은 복원분 처리.
+            if (EditorApplication.isPlayingOrWillChangePlaymode == false)
+                EditorApplication.delayCall += RestoreRunInBackground;
+        }
+
+        private static void RestoreRunInBackground()
+        {
+            int saved = SessionState.GetInt(KeyRunInBackground, -1);
+            if (saved < 0)
+                return;
+
+            bool original = saved == 1;
+            Application.runInBackground = original;
+            PlayerSettings.runInBackground = original;
+            SessionState.EraseInt(KeyRunInBackground);
+
+            //# Play 중에 프로젝트 저장이 일어났으면 바뀐 값이 파일에 남아 있다 — 그때만 설정 에셋을 다시 저장한다.
+            string stale = "runInBackground: " + (original ? "0" : "1");
+            if (File.ReadAllText(SettingsFile).Contains(stale) == false)
+                return;
+
+            foreach (UnityEngine.Object settings in AssetDatabase.LoadAllAssetsAtPath(SettingsFile))
+            {
+                EditorUtility.SetDirty(settings);
+                AssetDatabase.SaveAssetIfDirty(settings);
+            }
+
+            if (File.ReadAllText(SettingsFile).Contains(stale))
+                Debug.LogWarning("[PlayDriver] " + SettingsFile + " 의 runInBackground 가 복원되지 않음 — File > Save Project 후 확인");
+        }
+
         public static string ClickArg() => Click(ReadArg());
 
         public static string ClickIndexArg()

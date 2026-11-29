@@ -88,6 +88,7 @@ namespace Lair.EditorTools
             if (Application.isPlaying == false)
                 return NotPlaying;
 
+            KeepRunning();
             Lines.Clear();
             Fails.Clear();
             ErrMsgs.Clear();
