@@ -10,6 +10,8 @@
 
 > **개정 (2026-11-29, 슬라이스 2 남은 3건)**: ① 스테이지 상한 1-3(`RunConfig_StageCap`, §6.1) ② 숨은 능력 `Secret_Reaper`·`Secret_Hex` 의 데이터 행·문구·코드 확인(§4.8) ③ 런 결과창(§6.7, 목업 `.mockups/run-result.html`). 함께 현행 값과 어긋난 서술(카드 시점 80·60·30%, 시험판 슬라이스 1·2 의 3종, 행 수)을 고쳤다. **세 건과 데이터 구조 2건(`RunConfig_StageCap`, `RunPick.Rolled`)은 2026-11-29 사용자 승인(질문 17·19 추천안 확정).**
 
+> **개정 (2026-11-29, 카드 아이콘·줄 안 룰렛 칸 승인)**: 런 카드 선택창의 아이콘과 룰렛 조작은 `run-card-icons.md` 가 기준이다. §6.6·§9·§12.1 RB12 를 보정했다. §11·§12.3·§13·§16 에 남은 "대표 아이콘"·`RunCard_IconRace`·"룰렛 대상 버튼(줄 밖)"·이 화면의 "신규 아트 0" 서술은 이전 판이며 `run-card-icons.md` 를 따른다.
+
 ## 0. 헤더
 
 - **목표**: 게임의 중심을 "매 판 풋내기에서 시작해 카드와 상점으로 몬스터를 키우는 런"으로 바꾼다.
@@ -757,7 +759,7 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 | `Dim`·제목·부제 칩·장식·`CardView_0~2` | Variant 상속 |
 | 4축 시너지 칩 `SynergyChip_0~3`·`SynergyCaption`·캡션 장식 | Variant 에서 비활성(런에 4축 시너지가 없다). 칩 자리에 영혼 슬롯 바를 둔다 |
 | 4축 Tier 보석 3개 | 숨김 |
-| `CardView` | 기존 메서드 시그니처·동작 불변. 추가만: `BindRun(RunCardViewData data, Sprite icon, Action onClick)`, `SetInteractable(bool)`. `BindRun` 은 이름·설명을 넣고, **대표 아이콘 1개**를 축 아이콘 자리(`AxisIcon`, 후광 포함)에 표시하며, 강화 카드의 "N/3" 배지를 채운다. 다시 뽑기로 같은 줄에 다시 바인딩하므로 **이전 클릭 리스너를 해제한 뒤** 새로 붙이고 호버·눌림 상태를 초기화한다 |
+| `CardView` | 기존 메서드 시그니처·동작 불변. 추가만: `BindRun(RunCardViewData data, Sprite icon, Action onClick)`, `SetInteractable(bool)`. `BindRun` 은 이름·설명을 넣고, 축 아이콘은 끄고(`icon` = null) `RunCardIconView` 가 합성 아이콘을 그리며(`run-card-icons.md` §4), 강화 카드의 "N/3" 배지를 채운다. 다시 뽑기로 같은 줄에 다시 바인딩하므로 **이전 클릭 리스너를 해제한 뒤** 새로 붙이고 호버·눌림 상태를 초기화한다 |
 | 분류 표시 | 줄의 장식 색(`_kindTintImages`)과 짧은 라벨("강화"·"변신"·"조합"·"채움")만 분류 색으로 바꾼다. 줄 모양·크기는 모든 분류가 같다 |
 | 선택 버튼 모양 | 기존 패시브 버튼 그대로(`SetKind(true)` 후 분류 색·라벨을 덮는다) |
 | 일러스트 | 쓰지 않는다(`ArtSlot`·`CardArt` 비활성 유지) |
@@ -766,22 +768,9 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 | `RunCardPanel` 의 릴 연출 | `RunCardSelectionPopup` 에 같은 방식으로 구현(unscaled time) |
 | `RunCardPanel`·`RunCardSlotView`·`RunCardPanelViewModel`·`BattleHud.SetRightInset` | 런 호출은 제거됐고 파일은 남아 있다. 참조 0 확인 후 삭제 **제안**(사용자 승인). 챕터 HUD 가 아직 `RunCardPanel.ComputeDockFraction` 을 부르므로 삭제 전에 `BattleHud` 로 옮기고, `BattleCamera.SetRightInset` 은 챕터가 쓰므로 남긴다 |
 
-#### 대표 아이콘(줄마다 1개, 신규 아트 0)
+#### 카드 아이콘
 
-| 카드 | 아이콘 | 출처 |
-|---|---|---|
-| 공통 강화(`EachSpecies`)·고유 강화·변신 | 대상 몬스터 아이콘 | 카드 대상에서 자동 결정(데이터 행 없음). 이미지는 `MonsterIcons/{Wisp·Wraith·Reaper·Hex·Plague·Phantom}.png` |
-| `Combo_WallCurse` | 저주술사 | `RunCard_IconRace` |
-| `Combo_DeathMarch` | 망령 | `RunCard_IconRace` |
-| `Combo_CursedBlade` | 사신 | `RunCard_IconRace` |
-| `Combo_RottenLight` | 역병귀 | `RunCard_IconRace` |
-| `Combo_FoxFire` | 도깨비불 | `RunCard_IconRace` |
-| `Combo_Epidemic` | 환령 | `RunCard_IconRace` |
-| `Filler_Hp` / `Filler_Power` / `Filler_Coin` | 방패 / 칼 / 동전 | `RunCard_IconSymbol` → `VillageIcons/Icon_Shield` / `UiDot/DiffIcon_Swords` / `ResultUI/ResultSoulCoin` |
-
-- 조합은 아이콘이 하나이므로 설명에 두 몬스터 이름을 모두 쓴다. 대표 몬스터는 여섯 조합이 서로 다르게 잡았다.
-- 동전은 소울 동전 그림을 빌려 쓴다. 소울과 헷갈리면 후속에서 엽전 아트를 만든다.
-- 스프라이트는 팝업의 `[SerializeField]` 배열(몬스터 6·기호 3)에 꽂는다. 몬스터 배열은 기존 `RunStartPopup` 과 같은 방식이다.
+카드 아이콘: `run-card-icons.md` §2~§4. 채움 3장은 `RunCard_IconSymbol` 기호를 유지한다.
 
 #### 팝업 배치(1280x720, 원점 = 화면 왼쪽 위)
 
@@ -789,31 +778,32 @@ n = 선형 스테이지 번호, 반올림은 StageProgress.RoundHeroStat 로 1�
 |---|---|---|
 | 제목 명패 / 부제 칩 | 상속. y 80~128 / y 132~162. 부제 "1-2 · 영웅 HP 80% 도달"(`cardHpThresholds` 에 1.0 이 있을 때의 시작 제시만 "1-2 · 전투 시작") | 22 / 14 |
 | 카드 줄 `CardView_0~2` | 상속. x 200~1080, y 174~286 / 298~410 / 422~534 | - |
-| 대표 아이콘(줄 기준) | 틀 x 30~94, y 16~80(64x64), 안쪽 그림 42x42 | - |
+| 카드 아이콘(줄 기준) | x 20~100, y 14~94(80x80, `run-card-icons.md` §4·§5) | - |
 | 분류 라벨 / "N/3" 배지(줄 기준) | x 124~208 / x 216~288, y 15~39 | 15 |
-| 이름(줄 기준) | x 124~604, y 36~64 | 22(자동 16~22) |
-| 설명(줄 기준) | x 128~638, y 63.5~98.5. Variant 값: 510x35, `anchoredPosition` (383, -81) | 자동 11~14(원본 설정 상속, Variant 는 글자 크기를 바꾸지 않음) |
+| 이름(줄 기준) | x 124~494, y 36~64. Variant 값: 폭 370, `anchoredPosition.x` 309 | 22(자동 16~22) |
+| 설명(줄 기준) | x 128~494, y 63.5~98.5. Variant 값: 366x35, `anchoredPosition` (311, -81) | 자동 11~14(원본 설정 상속, Variant 는 글자 크기를 바꾸지 않음) |
 | 선택 버튼(줄 기준) | x 650~850, y 28~84 | 22 |
-| 룰렛 대상 버튼 x3(줄 밖 오른쪽) | x 1096~1232, y 208~252 / 332~376 / 456~500 (136x44) | 14(자동 11~14) |
+| 룰렛 칸(줄 기준) | x 506~614, y 8~100 (108x92, `run-card-icons.md` §6) | 14(자동 11~14) |
 | 영혼 슬롯 바(기존 칩 자리) | x 200~1080, y 548~620 | - |
-| 조각 수 / 안내 | x 212~412, 조각 y 556~576, 안내 y 578~614(2줄) | 16 / 12 |
+| 조각 수 / 안내 | x 212~412, 조각 y 556~576, 안내 y 578~614(2줄) | 16 / 자동 11~12 |
 | 릴 | x 424~624, y 556~612 | 20(자동 14~20) |
 | [돌리기 · 조각 1개] / [한 번 더 · 조각 2개] | x 636~846, y 560~608 (210x48) | 18(자동 11~18) |
 | [다시 뽑기 (남은 수)] | x 858~1068, y 560~608 (210x48) | 16(자동 11~16) |
 
 버튼 모양:
-- 배경은 돌리기 `CommonUIBtnGold`, 룰렛 대상·다시 뽑기 `CommonUIBtn`. 비활성은 배경을 `CommonUIBtnOff` 로 바꾸고 라벨 색도 바꾼다(룰렛 대상·다시 뽑기는 알파 0.45, 돌리기는 `#E4D5C0`). 대상으로 고른 줄의 라벨은 흐리게 하지 않는다.
-- 룰렛 대상 강조는 버튼이 아니라 **그 카드 줄 전체의 금색 틀**(`CardSelectFrame`, 줄 크기 stretch)이다.
-- **크기 예외**: `CommonUIBtn` 계열을 136x44(룰렛 대상)·210x48(돌리기·다시 뽑기)로 서로 다르게 쓴다. 줄 밖 오른쪽에 남는 화면 폭과 영혼 슬롯 바 880 폭에 맞춘 예외다.
+- 배경은 돌리기 `CommonUIBtnGold`, 다시 뽑기 `CommonUIBtn`. 비활성은 배경을 `CommonUIBtnOff` 로 바꾸고 라벨 색도 바꾼다(다시 뽑기는 알파 0.45, 돌리기는 `#E4D5C0`).
+- 룰렛 칸은 `run-card-icons.md` §6.
+- 룰렛 대상 강조는 칸과 함께 **그 카드 줄 전체의 금색 틀**(`CardSelectFrame`, 줄 크기 stretch)이다. 결과 공개 후 색은 `run-card-icons.md` §6.2.
+- **크기**: `CommonUIBtn` 계열은 210x48(돌리기·다시 뽑기)로 쓴다. 영혼 슬롯 바 880 폭에 맞춘 크기다.
 
-검산: 눌린 줄(1.02배, 오른쪽 6px)의 오른쪽 끝 = 640+6+880×1.02/2 = 1094.8 < 1096. 3번째 줄의 눌림 아래 끝 = 534+112×0.01 = 535.1 < 548. 룰렛 버튼 세로 중심 = 줄 중심 230 / 354 / 478. 전투 캔버스는 Expand 방식(`Battle.unity` `m_ScreenMatchMode` 1, 팝업 루트 중앙 1280x720)이라 논리 화면이 항상 1280x720 이상이고, 줄 밖 버튼(x 1232 까지)은 어떤 화면 비율에서도 화면 안이다.
+검산: 3번째 줄의 눌림 아래 끝 = 534+112×0.01 = 535.1 < 548. 전투 캔버스는 Expand 방식(`Battle.unity` `m_ScreenMatchMode` 1, 팝업 루트 중앙 1280x720)이라 논리 화면이 항상 1280x720 이상이다.
 
 #### 동작
 
 | 상황 | 동작 |
 |---|---|
 | 시작 제시(`cardHpThresholds` 에 1.0 이 있을 때, 전투 시작) | §6.4 의 1~5번 뒤에 트리거를 큐에 넣어 같은 팝업을 연다. 1.0 이 없으면 이 행은 없고 첫 소환·나가기 잠금 해제가 전투 시작 시점에 바로 일어난다. **1.0 이 있으면 첫 소환은 이 선택이 끝난 뒤다.** 정지만으로는 막히지 않는다(`BattleController.Update` 는 정지 중에도 `Spawner.Tick(0)` 을 부르고, 첫 소환 지연이 0 인 둥지는 그 호출에서 소환한다). 런은 시작 카드를 획득한 뒤(1.0 이 없으면 전투 시작 시점에) 첫 소환 지연 계산(`ApplyFirstSpawnDelays`)과 스포너 가동(`_spawnersActive`)을 실행한다 |
-| 룰렛 대상 버튼 | 강화 카드 줄 옆에만 보인다. "룰렛 대상" → 지정하면 라벨 "대상" + 그 줄 금색 틀 → 결과 공개 후 등급 이름(등급 색). 그 외 분류는 버튼이 없다. 안내는 최대 2줄: 강화 카드가 있으면 슬롯 상태 한 줄, 다른 분류가 섞여 있으면 "강화 카드에만" 제한 한 줄 |
+| 룰렛 칸 | 모든 줄에 룰렛 칸이 있고 강화 줄만 누를 수 있다. 문구는 "룰렛 걸기 → 룰렛 걸림" → 등급 이름(등급 색), 그 외 줄은 흐린 "강화 카드만". 칸을 눌러도 획득하지 않는다. 지정하면 그 줄에 금색 틀. 안내는 최대 2줄: 강화 카드가 있으면 슬롯 상태 한 줄, 다른 분류가 섞여 있으면 "강화 카드에만" 제한 한 줄 |
 | 회전 중 | 카드 선택·대상·다시 뽑기 입력 잠금(카드 줄은 어둡게) |
 | 결과 공개 | 대상 줄의 설명 수치와 버튼의 등급 이름 갱신 |
 | 다시 뽑기 | 팝업을 닫지 않고 3장을 교체. 회전 후이거나 남은 수 0 이면 비활성 |
@@ -972,7 +962,7 @@ RunCard (신규 엔티티: 런 카드 1장)
  ├─ RunCard_Op        (cardId+opIndex: 효과 한 줄)
  │    └─ RunCard_Op_Race (선택적: 조합에서 한 몬스터에만 거는 효과 줄)
  ├─ RunCard_ShotFx    (선택적: 발사 연출이 붙는 카드)
- ├─ RunCard_IconRace    (선택적: 대상이 둘 이상이라 대표 몬스터를 지정하는 카드)
+ ├─ RunCard_Icon        (선택적: 아이콘 그림이 있는 카드, run-card-icons §3)
  └─ RunCard_IconSymbol  (선택적: 대상 몬스터가 없어 기호 아이콘을 쓰는 카드)
 
 RunSecret (신규 엔티티: 숨은 능력 1개)
@@ -991,7 +981,7 @@ RunShopItem (신규 엔티티: 일반 칸 상품. 가격 필드는 없다 — �
  ├─ RunShopItem_Value      (선택적: 수치가 있는 상품)
  └─ RunShopItem_NestLimit  (선택적: 둥지당 한도가 있는 상품)
 
-Race_Run (기존: 런에 나오는 종, race·order)
+Race_Run (기존: 런에 나오는 종, race·order·iconBgHex)
  └─ Race_Run_Strike (신규 관계 데이터: 런에 나오는 종마다 정확히 1행 = 그 종의 강타 이름·횟수 보정·공격력 보정)
 
 RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 종류는 모든 유물이 항상 하나씩 가지는 필수 1:1 이라 직접 필드)
@@ -1017,7 +1007,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 |---|---|---|---|
 | `RunConfig`(단일 객체, 필드 추가) | - | `relicMerchantChance`(int 0~100) | §5.7. 보장 필드 없음 |
 | `RunShopItem_TierEffect` | `itemId`+`tier` | `itemId`(FK RunShopItem, `TierUp` 행), `tier`(1~3), `baseHits`(int ≥ 1: 기준 횟수, 종별 `hitsScale` 을 곱해 반올림하기 전 값. 단계가 오를수록 같거나 작아야 한다), `extraRatio`(float > 0: u. 단계가 오를수록 커야 한다) | 모든 티어 행이 두 값을 항상 갖는 필수 1:1 이라 직접 필드(§11-1-3, sentinel 없음). 단계별 절댓값이다(누적 가산이 아님) |
-| `Race_Run_Strike` | `race` | `race`(FK Race_Run, ERace 값명), `hitsScale`(float > 0), `powerFactor`(float > 0), `nameKey`(Strings_Ko ID) | 런에 나오는 모든 종이 항상 하나씩 갖는 필수 1:1. 기존 `Race_Run`(race·order)은 영입·시작 선택 용이라 필드를 더하지 않고 하위 관계로 분리한다 |
+| `Race_Run_Strike` | `race` | `race`(FK Race_Run, ERace 값명), `hitsScale`(float > 0), `powerFactor`(float > 0), `nameKey`(Strings_Ko ID) | 런에 나오는 모든 종이 항상 하나씩 갖는 필수 1:1. 기존 `Race_Run`(race·order·iconBgHex)은 영입·시작 선택과 카드 아이콘 바탕색 용이라 강타 필드를 더하지 않고 하위 관계로 분리한다 |
 | `RunRelic` | `relicId` | `relicId`(string), `effectKind`(ERelicEffectKind 값명), `price`(int > 0), `weight`(int > 0), `nameKey`, `descKey` | 필수 1:1 필드는 직접 보유(Rule 02 §11-1-3) |
 | `RunRelic_Param` | `relicId`+`paramKey` | `relicId`(FK RunRelic), `paramKey`(string), `value`(float) | 효과 종류별 필수 키: `HeroBurn` = `hpRatioPerSec`, `HeroAttackDown` = `amount`, `MonsterStat` = `statKind`·`amount`, `SpawnPrelude` = `advanceSec` |
 | `RunShopItem_TierPrice` | `itemId`+`tier` | `itemId`, `tier`(1~3), `price` | FK 제거(위) |
@@ -1045,7 +1035,8 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 | `RunCard_Op` | `cardId`+`opIndex` | `cardId`, `opIndex`, `op`(ERunOp), `value` | §4.3 의 효과 한 항목 = 1행 |
 | `RunCard_Op_Race` | `cardId`+`opIndex` | `cardId`, `opIndex`, `race` | `Combo_WallCurse`·`Combo_DeathMarch`·`Combo_RottenLight`·`Combo_FoxFire` 각 2행 |
 | `RunCard_ShotFx` | `cardId` | `cardId`, `fx`(EVisual 값명) | `Evolve_WispShot`·`Evolve_ReaperThrow`·`Evolve_HexSnipe`·`Evolve_PlagueSpit` = `ArcherArrowFx` |
-| `RunCard_IconRace` | `cardId` | `cardId`, `race`(ERace, 그 카드의 `RunCard_Species` 중 하나) | WallCurse = Hexia, DeathMarch = Lemur, CursedBlade = Nox, RottenLight = Miar, FoxFire = Ignis, Epidemic = Phantas |
+| `RunCard_Icon` | `cardId` | `cardId`, `icon`(ERunCardIcon 값명) | 채움이 아닌 카드마다 1행. 지금 15행, 2B 에서 카드 12장과 함께 12행 추가(`run-card-icons.md` §2) |
+| `Race_Run` | `race` | `race`, `order`, `iconBgHex`(`#RRGGBB`) | 값은 `run-card-icons.md` §3.1(지금 Lemur·Nox·Hexia 3행) |
 | `RunCard_IconSymbol` | `cardId` | `cardId`, `symbol`(ERunCardSymbol 값명) | `Filler_Hp` = Shield, `Filler_Power` = Swords, `Filler_Coin` = Coin |
 | `RunSecret` | `secretId` | `secretId`(string), `race`(ERace, 보상 대상·출전 필요), `nameKey`, `descKey` | §4.8 의 6행(Ignis·Miar·Phantas·Lemur·Nox·Hexia). 슬라이스 2 는 Lemur·Nox·Hexia 3행 |
 | `RunSecret_Condition` | `secretId`+`conditionIndex` | `secretId`, `conditionIndex`, `kind`(ERunSecretCondition), `value`(int) | Wisp: `NestCountAtLeast` 3 / Plague·Phantom·Wraith: `CardPickAtLeast` 2 / Reaper: `SpeciesCardsAtMost` 0, `StageAtLeast` 3, `NestCountAtLeast` 2 / Hex: `ShopSkipStreakAtLeast` 2 (2B 8행, 슬라이스 2 는 Wraith·Reaper·Hex 5행) |
@@ -1067,7 +1058,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 - `targetKind`: `EachSpecies` = 출전 몬스터마다 한 장씩 생김(`{0}` 이름 치환, 중복 상한은 몬스터별), `Species` = `RunCard_Species` 행의 몬스터(전부 출전해야 후보), `Team` = 출전 전원.
 - `RunCard_Op_Race` 행이 없는 효과 줄은 그 카드의 대상 전원에 적용한다.
 - 숨은 능력의 모든 조건은 그 행의 `RunSecret.race` 기준으로 판정한다. `CardPickAtLeast` 는 그 카드 중 **대상이 그 몬스터인 획득만** 센다(`Boost_Power` 같은 템플릿도 다른 몬스터 것은 제외). `SpeciesCardsAtMost` 는 그 몬스터의 **실제 획득** 카드 수(합류 보정 제외)다. `NestCountAtLeast` 는 그 몬스터의 둥지 수다. `StageAtLeast`·`ShopSkipStreakAtLeast` 는 런 전체 값이다.
-- 대표 아이콘은 카드마다 **정확히 1개**다(§6.6). 대상 몬스터가 하나면 그 몬스터 아이콘(행 없음), 둘 이상이면 `RunCard_IconRace`, 대상이 없으면(`Team`) `RunCard_IconSymbol`. 새 아트는 없다.
+- 카드 아이콘은 카드마다 **정확히 한 관계**로 정해진다. 채움이 아닌 카드는 `RunCard_Icon`, 대상이 없는 채움 카드(`Team`)는 `RunCard_IconSymbol`. 바탕색은 `Race_Run.iconBgHex`, 얼굴·색 순서는 `RunCard_Species` 행 순서(`run-card-icons.md` §3·§4).
 - `Strings_Ko` 신규 ID 는 기존 최대 ID + 1 부터.
 
 #### `RunConfig_StageCap` 필드표(승인 2026-11-29)
@@ -1108,7 +1099,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 - 티어 효과: `RunShopItem_TierEffect` 의 `itemId` 는 `kind` 가 `TierUp` 인 행이어야 하고 `tier` 는 1부터 연속·중복 없음. `baseHits` 는 1 이상 정수이며 단계가 오를수록 같거나 작아야 하고(같은 값이 이어져도 `extraRatio` 가 커야 한다), `extraRatio` 는 0 초과이며 단계가 오를수록 커야 한다(같으면 예외).
 - 종별 강타: `Race_Run_Strike` 는 `race` 유일이고 `Race_Run` 의 모든 종이 정확히 1행씩 있어야 하며(누락·여분 예외) `hitsScale`·`powerFactor` 는 0 초과, `nameKey` 는 `Strings_Ko` 에 존재해야 한다. 반올림 후 모든 (종, 단계)의 횟수 N 이 1 이상이어야 하고, 같은 종에서 단계가 오를수록 추가 배율(N × `extraRatio` × `powerFactor`)이 같거나 커야 한다(작아지면 예외 — T3 가 T2 보다 약해지는 데이터 방지).
 - 유물 상인: `relicMerchantChance` 는 0~100 정수(범위 밖·소수는 예외). `RunRelic` 은 `relicId` 유일, `price` > 0, `weight` > 0, `effectKind` 는 `HeroBurn`·`HeroAttackDown`·`MonsterStat`·`SpawnPrelude` 만 허용(`HeroLightning` 등 그 밖은 예외), 각 유물은 효과 종류별 필수 `paramKey`(§9.1 필드표)를 모두 가지고 `RunRelic_Param` 의 `relicId` 는 `RunRelic` 에 있어야 한다(없으면 예외). `RunRelic` 이 0행이면 유물 상인은 나타나지 않는다(예외 아님). `HeroBurn.hpRatioPerSec` 는 0 초과 1 미만, `HeroAttackDown.amount` 는 0 초과 1 미만, `SpawnPrelude.advanceSec` > 0. `MonsterStat` 은 `statKind` 가 `EMonsterStatKind.KnockbackTaken` 의 정수 값이어야 하며(다른 스탯은 예외 — 카드가 올리는 스탯과 겹침 방지) 곱 = 1 + `amount` 가 **0 이거나 0.5 초과 1 미만**이어야 한다(0 초과 0.5 이하는 밀린 몬스터가 사거리 + 0.5 이내에서 공격도 이동도 못 하는 정지 구간이 생길 수 있어 예외, §15). 유물 `price` 와 `NestOutput` 가격(220) 사이의 대소 규칙은 두지 않는다(밸런스 값이며 RQ12).
-- 대표 아이콘이 정확히 하나로 정해져야 한다: `Species` 대상 2행 이상 = `RunCard_IconRace` 필수(값은 그 카드의 대상 중 하나), `Team` = `RunCard_IconSymbol` 필수, 그 외 카드는 두 표에 행이 없어야 한다.
+- 카드 아이콘 검증: 채움이 아닌 카드 = `RunCard_Icon` 정확히 1행, `Team` = `RunCard_IconSymbol` 필수, 두 관계를 함께 가진 카드 금지. 바탕색 형식과 종족 존재 대조를 포함한 전체 조건은 `run-card-icons.md` §3.2.
 
 ### 9.4 몬스터 추가 비용
 
@@ -1223,7 +1214,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 | RB20 | 결과창 | §6.7 4상태의 제목·부제·결과 줄·버튼(정확히 1개, 가운데). 카드 합치기·"x n"·0장·12항목·13항목 이상("외 N장" 합계). 등급: 룰렛을 돌린 획득만 "[등급]"(7등급 각각의 이름·`colorHex`), 돌려서 나온 4등급은 "[중급]", 안 돌린 강화·대상 지정만 한 강화·돌린 카드가 아닌 카드 획득·상점 강화·변신·조합·채움은 대괄호 없음, 같은 카드의 다른 등급(없음 포함)은 다른 칸, `Rolled` 추가 후에도 재적용 효과 불변. 숨은 능력 0개면 구역 비활성. 런 결과 다음에 연 챕터·탑·데일리 결과: `RunSection` 비활성, 다시 도전 표시, `VillageButton` 원래 위치. 상점 팝업 로드 실패 시 다음 전투로 진행 |
 | RB10 | 비오염·회귀 | 런 전후 `MetaProfile` 동일, 챕터·탑·데일리 카드 흐름 불변 |
 | RB11 | 기존 팝업 불변 | `CardSelectionPopup.cs`·`CardSelectionPopup.prefab` 변경 0, 챕터·탑·데일리는 `EUI.CardSelectionPopup` 을 띄우고 HUD 의 카운트다운·빌드·시너지 패널이 보인다. 기존 카드 선택 테스트 통과 |
-| RB12 | 런 팝업 흐름 | 선택 중 `timeScale` 0·시계 정지, 30초를 기다려도 자동 선택 없음, ESC 로 안 닫힘, 같은 프레임 연타에도 획득 1회·조각 차감 1회, 회전 중 선택·다시 뽑기 거절, 획득 후 `timeScale` 복구. 다시 뽑기로 줄을 다시 바인딩한 뒤 한 번 누르면 새 카드 1장만 획득(옛 리스너 호출 0). 룰렛 대상 버튼을 눌러도 카드가 획득되지 않음. `cardHpThresholds` 에 1.0 이 있으면 시작 카드를 획득하기 전에는 필드 몬스터 0(10초 대기 후 확인), 획득 후 첫 소환에 그 카드 효과 반영. 1.0 을 뺀 값(예: [0.9,0.5])이면 시작에 카드 없이 바로 첫 소환, 0.9 에서 제시. 값 검증(0 이하·1 초과·비내림차순·1.0 중복·1.0 이 맨 앞 아님)은 에러 |
+| RB12 | 런 팝업 흐름 | 선택 중 `timeScale` 0·시계 정지, 30초를 기다려도 자동 선택 없음, ESC 로 안 닫힘, 같은 프레임 연타에도 획득 1회·조각 차감 1회, 회전 중 선택·다시 뽑기 거절, 획득 후 `timeScale` 복구. 다시 뽑기로 줄을 다시 바인딩한 뒤 한 번 누르면 새 카드 1장만 획득(옛 리스너 호출 0). 줄 안 룰렛 칸은 5상태 모두 실제 입력 경로(raycast → 클릭 이벤트)로 눌러도 카드가 획득되지 않음(`run-card-icons.md` IC7). `cardHpThresholds` 에 1.0 이 있으면 시작 카드를 획득하기 전에는 필드 몬스터 0(10초 대기 후 확인), 획득 후 첫 소환에 그 카드 효과 반영. 1.0 을 뺀 값(예: [0.9,0.5])이면 시작에 카드 없이 바로 첫 소환, 0.9 에서 제시. 값 검증(0 이하·1 초과·비내림차순·1.0 중복·1.0 이 맨 앞 아님)은 에러 |
 | RB13 | 숨은 능력 판정 | 6개 각각 조건 경계 직전 0회·충족 시 1회, 두 번 깨어나지 않음, 출전하지 않은 몬스터는 0. 카드 1장→2장, 도깨비불 둥지 2→3, 3번째 전투 시작의 사신 카드 0장/1장·둥지 2/1(합류 보정은 0장 판정에 영향 없음), 상점 연속 지나감 1회/2회(중간 구매 시 초기화, 새로고침만 한 방문은 지나감). 보상은 즉시 적용·다음 전투 재적용 1회, 보유 카드 수·성장 등급·조합 자격 불변. 전투 중 가시 껍질 발견 시 반사 동작 |
 | RB14 | 미발견 흔적 0·연출 순서 | 숨은 능력이 하나도 깨어나지 않은 런에서 런 시작·카드 팝업·상점·HUD·결과창의 모든 글자에 `RunSecret.nameKey`·`descKey` 문구 0건, 잠금 칸·진행도·"발견" 구역 0, 카드 제시·상점 상품에 숨은 능력 0. 발견 시 배너 2번이 끝난 뒤에 다음 카드 창·첫 소환 |
 | RB16 | 티어 강화 상품 | ① 모든 출전 몬스터가 T3 면 `TierUp` 이 진열 추첨에서 빠지고, 둥지 0곳 몬스터는 대상이 아니며, 한 방문 `TierUp` 칸 ≤ 1. ② 가격 = 그 몬스터의 다음 티어 가격(T0→T1 150, T1→T2 260, T2→T3 200), 단계 건너뛰기 없음, 연타에도 엽전 차감 1회·티어 +1 1회, 잔액 부족 시 구매 거절·잔액 불변. ③ 같은 몬스터의 모든 둥지·모든 등급이 같은 티어(영입으로 둥지 증가·성장 등급 상승 후에도 유지). ④ 구매 후 다음 전투 시작에서 그 (몬스터, 티어) 시트가 로드되고 전투 종료 시 해제되며, 그 종만 강타가 켜지고 HP·공격 배율은 구매 전과 같다(티어가 배율을 주지 않음). 강타 규칙: 종 단위 공유 카운터가 전투 시작 0 에서 시작하고 영웅에게 실제 피해가 들어간 적중만 센다(영웅 무적 중 적중은 0 증가), N 번째에서 `Health.TakeDamage` 로 `RoundToInt(Power × PowerScale × 추가 배율)` 이 정확히 1회 들어가고 카운터는 0 이 된다(§5.6 종족 표의 18개 (종, 티어) 값 각각 N·배율 단언: 예 망령 T1 N 5·1.40, 사신 T2 N 6·3.06, 환령 T3 N 4·12.42). 강타 때 `PowerScale`·독 1중첩 피해(`PerStackDamage`)가 변하지 않고 `OnHit` 이 추가로 발행되지 않아 독 부착·저주 누적이 강타 때문에 늘지 않는다. 같은 프레임 두 마리 적중도 카운터는 순서대로 1씩 센다. 풀 재사용 몬스터가 구독을 중복 걸지 않아(100회 소환·반환 후에도 N 번째에 1회) 한 적중에 강타가 두 번 나가지 않는다. 몬스터가 죽어도 종 카운터는 유지, 전투가 끝나면 이월 0. 영웅이 강타로 쓰러져도 오류 0. 구매 안 한 종 불변·재적용 중복 0. `ERunOp` 값 목록에 `KnockbackTaken`·`FirstSpawnAdvance`·강타에 해당하는 이름이 없음. 티어는 `MonsterTraitService` 단계·숨은 능력 판정에 영향 0(숨은 능력이 깨어난 몬스터의 특성 단계는 티어와 무관하게 숨은 능력 보상 값 그대로). ⑤ 둥지가 0곳이 된 몬스터의 티어가 보존되고 재영입 시 복원, 처음 합류 몬스터는 T0 이며 합류 보정이 티어를 올리지 않음. ⑥ 티어 구매는 보유 카드 수·성장 등급·숨은 능력 조건에 영향 0, 구매 1건으로 `ShopSkipStreak` 초기화. ⑦ 런 전후 `MetaProfile.ShopLevels` 동일(비오염), 챕터 상점 티어·소울 비용 불변. ⑧ 로드 검증: 가격 이중·누락·`RunShopItem_TierPrice.tier` 집합과 `RunShopItem_TierEffect.tier` 집합 불일치 예외, 효과 값 범위·단조성 위반 예외(§9.3) |
