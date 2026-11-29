@@ -140,11 +140,7 @@ namespace Lair.RunMode
             bool targetable = _slot.IsTargetable(index);
             SoulGradeRow revealed = isTarget && _slot.RevealedGrade.HasValue ? _db.GradeRow(_slot.RevealedGrade.Value) : null;
             float effectMul = revealed != null ? revealed.effectMul : 1f;
-            string name = _text(card.NameKey);
-            if (card.Target == ERunTarget.EachSpecies && choice.Race.HasValue)
-            {
-                name = string.Format(name, _speciesName(choice.Race.Value));
-            }
+            string name = RunCardText.Name(card, choice.Race, _text, _speciesName);
             ERace? iconRace = card.IconRace ?? choice.Race;
             return new RunCardViewData
             {

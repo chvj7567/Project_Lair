@@ -128,10 +128,11 @@ namespace Lair.RunMode
             if (IsInRange(index) == false)
                 return false;
             grade = GradeOf(index);
+            bool rolled = Target == index && RevealedGrade.HasValue;
             State = ESoulSlotState.Committed;
             if (IsEnabled)
             {
-                _session.RecordPick(_choices[index].CardId, _choices[index].Race, grade);
+                _session.RecordPick(_choices[index].CardId, _choices[index].Race, grade, rolled);
             }
             Changed?.Invoke();
             return true;

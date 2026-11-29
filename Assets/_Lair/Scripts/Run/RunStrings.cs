@@ -21,7 +21,6 @@ namespace Lair.RunMode
         public const int ShardLabel = 1940;       //# 영혼 조각 {0}
         public const int TargetLabel = 1941;      //# 룰렛 대상: {0}
         public const int PickTarget = 1942;       //# 룰렛 대상을 고르세요
-        public const int ResultSub = 1943;        //# 런 · 첫 전투
         public const int BattleTitle = 1944;      //# 런 · {0}
         public const int ActiveNoSlot = 1945;     //# 액티브 선택에는 영혼 슬롯을 쓸 수 없어요
         public const int GradeEffect = 1946;      //# 효과 {0} (키 매핑 없는 수치 대비)
@@ -84,6 +83,18 @@ namespace Lair.RunMode
         public const int ShopMerchantTag = 2083;  //# 유물 상인 · 이번 런 끝까지
         public const int ShopPair = 2084;         //# {0}: {1}
         public const int ShopNestHeader = 2085;   //# 둥지 6곳
+
+        //# 런 결과창 (run-roguelike-build §6.7). 숨은 능력 머리글 2099 는 프리팹 CHText 가 직접 쓴다.
+        public const int ResultSubWin = 2090;     //# 런 · 영웅을 처치했다
+        public const int ResultSubLose = 2091;    //# 런 종료 · 영웅이 던전을 돌파했다
+        public const int ResultSubCleared = 2092; //# {0}까지 모두 돌파했다
+        public const int ResultSubNoShop = 2093;  //# 상점을 열 수 없어 런이 끝났다
+        public const int ResultCleared = 2094;    //# 런 클리어
+        public const int ResultStage = 2095;      //# 도달 스테이지
+        public const int ResultCardHeader = 2096; //# 획득한 카드 {0}장
+        public const int ResultCardCount = 2097;  //# {0} x{1}
+        public const int ResultCardMore = 2098;   //# 외 {0}장
+        public const int ResultGrade = 2100;      //# [{0}]
 
         //# 등급 수치가 별도 표기되는 카드의 수치 없는 설명으로 연결한다.
         public static int ScaledCardContext(Lair.Data.ECardId card)

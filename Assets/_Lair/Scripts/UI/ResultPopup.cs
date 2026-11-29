@@ -49,6 +49,8 @@ namespace Lair.UI
         public bool IsRun;
         //# 런 승리 + 다음 스테이지 + 상점 표시기 등록 때만 non-null — 결과창 [상점으로] 가 부른다(버튼 배선은 UI 단계). 그 외 null.
         public System.Action OnRunShop;
+        //# 런 결과 내용(run-roguelike-build §6.7) — 런이 아니면 null.
+        public RunResultData Run;
         public int DailyDayIndex;
         public int DailyAttemptsLeft;
         public bool DailyFirstWinBonus;
@@ -101,6 +103,14 @@ namespace Lair.UI
         public string RetryLabelText;      //# 왼쪽 버튼 라벨 — "다시 도전" / 탑 승리 "다음 층" / 데일리 "다시 도전 (남은 n)"
         public bool RetryInteractable;     //# 데일리 남은 도전 0 이면 false
         public bool HideRetry;             //# 런 — 다시 도전 버튼 자체를 숨긴다(기본 false = 기존 동작)
+        //# 아래는 런 전용(run-roguelike-build §6.7). 기본값 = 기존 동작.
+        public string TitleText;           //# 큰 결과 글씨 덮어쓰기("런 클리어"). null = 기존 "승리"/"패배"
+        public bool ShowRunSection;        //# 획득 카드·숨은 능력 구역
+        public string RunCardHeaderText;
+        public IReadOnlyList<string> RunCardCells;
+        public IReadOnlyList<string> RunSecretCells;
+        public bool HideVillage;           //# 상점 진입점이 있으면 [마을로] 를 숨긴다
+        public bool CenterVillage;         //# 버튼 하나뿐인 런 결과 — [마을로] 를 가운데로
     }
 
     //# 결과 표시 + 보상 요약 + 「다시 도전」(Battle 재시작) / 「마을로」(Village 복귀) 2버튼. ChvjPackage UI 래퍼 사용 (Rule 11).
@@ -166,7 +176,16 @@ namespace Lair.UI
         [SerializeField] private CHButton _villageButton;
         //# 런 승리 + 다음 스테이지 + 상점 표시기 등록 때만 보이는 [상점으로] — 프리팹에 없으면(null) 기존 동작.
         [SerializeField] private CHButton _shopButton;
+        //# 런 결과 구역(run-roguelike-build §6.7) — 프리팹에 없으면 건너뛴다. 칸 배열은 행 우선 순서.
+        [SerializeField] private GameObject _runSection;
+        [SerializeField] private CHText _runCardHeaderText;
+        [SerializeField] private GameObject _runCardBox;
+        [SerializeField] private CHText[] _runCardCells = new CHText[0];
+        [SerializeField] private GameObject _runSecretSection;
+        [SerializeField] private CHText[] _runSecretCells = new CHText[0];
 
+        private float _villageRestX;
+        private bool _villageRestCaptured;
         private bool _sceneLoadRequested;
         private bool _isDaily;
         private System.Func<bool> _onDailyRetry;
@@ -277,7 +296,7 @@ namespace Lair.UI
             }, arg);
             rows = WithCurrencyGains(rows, arg);
             if (arg.IsRun)
-                return WithRun(rows);
+                return WithRun(rows, arg);
             if (arg.IsDaily)
                 return WithDaily(rows, arg);
             return arg.IsTower ? WithTower(rows, arg) : rows;
@@ -313,12 +332,40 @@ namespace Lair.UI
         private static string Chip(string amount, string colorHex, string name)
             => $"<color={colorHex}>{amount}</color> <size=75%>{name}</size>";
 
-        //# 런 변형 (run-start-formation-soul-slot §5.5) — 부제 "런 · 첫 전투", 신기록·난이도·해금 배너·유물 줄 없음, 다시 도전 숨김.
-        public static ResultRowsData WithRun(ResultRowsData rows)
+        //# 런 변형 (run-roguelike-build §6.7) — 상태별 제목·부제, 난이도 줄은 "도달 스테이지", 버튼은 [상점으로]/[마을로] 중 하나.
+        //# 신기록·해금 배너·유물 줄·보상 줄 없음, 다시 도전 숨김.
+        public static ResultRowsData WithRun(ResultRowsData rows, ResultPopupArg arg)
         {
-            rows.SubText = LookupString(RunStrings.ResultSub, "런 · 첫 전투");
+            RunResultData run = arg.Run;
+            if (arg.Result == BattleResult.Lose)
+            {
+                rows.SubText = LookupString(RunStrings.ResultSubLose, "런 종료 · 영웅이 던전을 돌파했다");
+            }
+            else if (arg.Result == BattleResult.Win)
+            {
+                if (run != null && run.IsRunCleared)
+                {
+                    rows.TitleText = LookupString(RunStrings.ResultCleared, "런 클리어");
+                    rows.SubText = string.Format(LookupString(RunStrings.ResultSubCleared, "{0}까지 모두 돌파했다"), run.StageText);
+                }
+                else
+                {
+                    rows.SubText = arg.OnRunShop != null
+                        ? LookupString(RunStrings.ResultSubWin, "런 · 영웅을 처치했다")
+                        : LookupString(RunStrings.ResultSubNoShop, "상점을 열 수 없어 런이 끝났다");
+                }
+            }
+            rows.ShowRunSection = run != null;
+            rows.RunCardHeaderText = run?.CardHeaderText;
+            rows.RunCardCells = run?.CardCells;
+            rows.RunSecretCells = run?.SecretCells;
+            rows.HideVillage = arg.OnRunShop != null;
+            rows.CenterVillage = arg.OnRunShop == null;
             rows.ShowNewBadge = false;
-            rows.ShowDifficultyRow = false;
+            rows.ShowDifficultyRow = run != null;
+            rows.DifficultyLabelText = LookupString(RunStrings.ResultStage, "도달 스테이지");
+            rows.DifficultyText = run?.StageText;
+            rows.DifficultyIndex = 0;
             rows.ShowUnlockBanner = false;
             rows.ShowRelicBand = false;
             rows.ShowRelicMissRow = false;
@@ -439,6 +486,12 @@ namespace Lair.UI
 
         private void ApplyRows(ResultRowsData rows)
         {
+            if (rows.TitleText != null)
+            {
+                SetText(_resultText, rows.TitleText);
+            }
+            ApplyRunSection(rows);
+            ApplyVillageButton(rows);
             SetText(_subText, rows.SubText);
             SetText(_difficultyLabelText, rows.DifficultyLabelText);
             SetText(_retryLabelText, rows.RetryLabelText);
@@ -466,6 +519,63 @@ namespace Lair.UI
             }
             SetRow(_rowRelicMiss, _relicMissText, rows.ShowRelicMissRow, rows.RelicMissText);
             ApplyRelicBand(rows);
+        }
+
+        //# 런 구역 — 풀 재사용이라 매번 전부 덮어쓴다. 카드 0장이면 상자를, 숨은 능력 0개면 구역 전체를 끈다.
+        private void ApplyRunSection(ResultRowsData rows)
+        {
+            if (_runSection != null)
+            {
+                _runSection.SetActive(rows.ShowRunSection);
+            }
+            SetText(_runCardHeaderText, rows.RunCardHeaderText ?? string.Empty);
+            if (_runCardBox != null)
+            {
+                _runCardBox.SetActive(CountOf(rows.RunCardCells) > 0);
+            }
+            ApplyCells(_runCardCells, rows.RunCardCells);
+            if (_runSecretSection != null)
+            {
+                _runSecretSection.SetActive(CountOf(rows.RunSecretCells) > 0);
+            }
+            ApplyCells(_runSecretCells, rows.RunSecretCells);
+        }
+
+        private static int CountOf(IReadOnlyList<string> list) => list != null ? list.Count : 0;
+
+        private static void ApplyCells(CHText[] cells, IReadOnlyList<string> texts)
+        {
+            if (cells == null)
+                return;
+            for (int i = 0; i < cells.Length; ++i)
+            {
+                if (cells[i] == null)
+                    continue;
+                bool used = i < CountOf(texts);
+                cells[i].gameObject.SetActive(used);
+                if (used)
+                {
+                    cells[i].SetText(texts[i]);
+                }
+            }
+        }
+
+        //# [마을로] 표시·가로 위치 — 프리팹 원위치는 처음 1회 캐싱해 런이 아닌 결과에서 되돌린다.
+        private void ApplyVillageButton(ResultRowsData rows)
+        {
+            if (_villageButton == null)
+                return;
+            //# 상점 버튼이 배선돼 있지 않으면 숨기지 않는다 — 출구 없는 화면 방지.
+            _villageButton.gameObject.SetActive(rows.HideVillage == false || _shopButton == null);
+            if (_villageButton.transform is RectTransform rect)
+            {
+                if (_villageRestCaptured == false)
+                {
+                    _villageRestX = rect.anchoredPosition.x;
+                    _villageRestCaptured = true;
+                }
+                rect.anchoredPosition = new Vector2(rows.CenterVillage ? 0f : _villageRestX, rect.anchoredPosition.y);
+            }
         }
 
         //# 재화 칩 (§8.4) — 위젯이 배선돼 있고 특수 재화 획득이 있으면 칩, 아니면 기존 텍스트.

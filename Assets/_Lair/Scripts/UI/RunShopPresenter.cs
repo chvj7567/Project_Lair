@@ -29,8 +29,10 @@ namespace Lair.UI
             });
             if (popup == null)
             {
-                Debug.LogError("[RunShopPresenter] RunShopPopup 표시 실패");
+                //# 결과창에 갇히지 않게 상점을 건너뛰고 다음 전투로 간다(§6.7). 이 방문은 구매 0건으로 닫힌다.
+                Debug.LogError("[RunShopPresenter] RunShopPopup 표시 실패 - 상점을 건너뛰고 다음 전투로");
                 _open = false;
+                onNextBattle?.Invoke();
             }
         }
 

@@ -2180,10 +2180,12 @@ namespace Lair.Battle
 
             _vm.EndBattle(result);
             System.Action onRunShop = PrepareRunShopEntry(result);
+            RunResultData runResult = BuildRunResult(result);
 
             UIBase resultUI = await CHMUI.Instance.ShowUIAsync(EUI.ResultPopup, new ResultPopupArg
             {
                 OnRunShop = onRunShop,
+                Run = runResult,
                 Result = result,
                 HasMeta = _metaConfig != null && _isRun == false,
                 IsRun = _isRun,
@@ -2239,6 +2241,17 @@ namespace Lair.Battle
                 return null;
             RunShopFlow.GrantClearCoins(db, _run, Mathf.Max(0f, _model.TotalSeconds - _clock.Elapsed));
             return OpenRunShop;
+        }
+
+        //# 런 결과창 내용(§6.7). 클리어 판정은 상점 진입점이 아니라 다음 스테이지 유무다(§6.1) — 상점 불가 승리는 클리어가 아니다.
+        private RunResultData BuildRunResult(BattleResult result)
+        {
+            RunDatabase db = RunDatabase.Current;
+            if (_isRun == false || db == null)
+                return null;
+            bool cleared = result == BattleResult.Win && _chapters != null
+                && RunShopFlow.HasNextStage(_chapters, db, _run.StageLinear) == false;
+            return RunResultBuilder.Build(db, _run, cleared, LookupText, RunSpeciesName);
         }
 
         //# [상점으로] — 상점은 첫 진입에 한 번만 만든다(재진입은 같은 진열·구매 상태). 표시기가 [다음 전투] 때 ProceedRunNextBattle 을 부른다.

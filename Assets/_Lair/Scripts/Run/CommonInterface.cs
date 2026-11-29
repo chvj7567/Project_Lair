@@ -72,8 +72,8 @@ namespace Lair.RunMode
         //# 잔액이 충분하면 차감하고 true, 부족하면 변경 없이 false. 같은 프레임 동기 처리(연타 이중 차감 방지).
         bool TrySpendShards(int amount);
 
-        //# race null = Team·조합.
-        void RecordPick(string cardId, ERace? race, int grade);
+        //# race null = Team·조합. rolled = 룰렛 결과가 적용된 획득.
+        void RecordPick(string cardId, ERace? race, int grade, bool rolled = false);
 
         void AddCoins(int amount);
         void AddShards(int amount);

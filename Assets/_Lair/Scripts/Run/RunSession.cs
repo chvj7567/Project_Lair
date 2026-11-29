@@ -9,12 +9,15 @@ namespace Lair.RunMode
         public readonly string CardId;
         public readonly ERace? Race;
         public readonly int Grade;
+        //# 이 획득에 영혼 룰렛 결과가 적용됐는가 — 결과창 등급 표시용. Grade 는 효과 계산용이라 룰렛 없음도 중립 등급이다.
+        public readonly bool Rolled;
 
-        public RunPick(string cardId, ERace? race, int grade)
+        public RunPick(string cardId, ERace? race, int grade, bool rolled = false)
         {
             CardId = cardId;
             Race = race;
             Grade = grade;
+            Rolled = rolled;
         }
     }
 
@@ -157,9 +160,9 @@ namespace Lair.RunMode
             return true;
         }
 
-        public void RecordPick(string cardId, ERace? race, int grade)
+        public void RecordPick(string cardId, ERace? race, int grade, bool rolled = false)
         {
-            _picks.Add(new RunPick(cardId, race, grade));
+            _picks.Add(new RunPick(cardId, race, grade, rolled));
         }
 
         public void AddCoins(int amount)
