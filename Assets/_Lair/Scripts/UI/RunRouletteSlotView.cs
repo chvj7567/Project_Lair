@@ -43,7 +43,7 @@ namespace Lair.UI
             bool revealed = state == ERunRouletteState.Revealed;
             bool targeted = state == ERunRouletteState.Targeted;
             bool unpicked = state == ERunRouletteState.Idle || state == ERunRouletteState.Locked;
-            Color gradeColor = ColorUtility.TryParseHtmlString(data.TargetColorHex, out Color parsed) ? parsed : Color.white;
+            Color gradeColor = data.TargetColorHex != null && ColorUtility.TryParseHtmlString(data.TargetColorHex, out Color parsed) ? parsed : Color.white;
 
             SetActive(_selectFill, targeted);
             SetActive(_idleMark, unpicked);

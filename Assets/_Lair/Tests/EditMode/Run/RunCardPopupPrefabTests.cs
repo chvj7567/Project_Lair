@@ -251,6 +251,40 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(picksBefore, session.Picks.Count);
         }
 
+        [Test]
+        public void 룰렛_칸을_눌러도_줄의_hover가_유지되고_등급_공개_때는_설명이_갱신된다()
+        {
+            RunSession session = RunSliceKit.Session(_db, 3);
+            RunCardPopupViewModel vm = new RunCardPopupViewModel(session, _db, new FakeSoulRandom(99), 0, "부제",
+                WorldMapTestSupport.Text, race => race.ToString(), (choice, grade) => { });
+            RunCardSelectionPopup popup = NewPopup();
+            popup.InitUI(new RunCardSelectionArg { ViewModel = vm });
+            CardView slot = Field<CardView[]>(popup, "_slots")[0];
+            //# EditMode 는 OnEnable 이 돌지 않아 포인터 구독을 직접 연결한다. 트윈 0 = 상태 즉시 반영.
+            typeof(CardView).GetMethod("OnEnable", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(slot, null);
+            typeof(CardView).GetField("_tweenSeconds", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(slot, 0f);
+            RectTransform row = (RectTransform)slot.transform;
+            float restX = row.anchoredPosition.x;
+            Field<CardPointerRelay>(slot, "_pointerRelay").OnPointerEnter(null);
+            float hoverX = row.anchoredPosition.x;
+            Assert.Greater(hoverX, restX, "hover 밀림");
+
+            Click(Field<CHButton>(Field<RunRouletteSlotView[]>(popup, "_rouletteSlots")[0], "_button"));
+
+            Assert.IsTrue(vm.Card(0).IsTarget);
+            Assert.AreEqual(hoverX, row.anchoredPosition.x, 0.01f, "칸 클릭 뒤에도 밀림 유지");
+            Assert.IsTrue(Field<GameObject>(slot, "_hoverGuard").activeSelf);
+
+            //# 꺼 두면 릴 코루틴을 시작하지 않는다. 설명이 바뀌는 공개 순간에는 다시 바인딩해야 한다.
+            popup.enabled = false;
+            string before = TextOf(Field<CHText>(slot, "_descText"));
+            vm.Spin();
+            vm.CompleteSpin();
+
+            Assert.AreNotEqual(before, TextOf(Field<CHText>(slot, "_descText")));
+            Assert.AreEqual(vm.Card(0).DescriptionText, TextOf(Field<CHText>(slot, "_descText")));
+        }
+
         private static RunCardViewData Data(ERunCardCategory category, int stack, int maxStack, string name)
         {
             return new RunCardViewData

@@ -51,6 +51,8 @@ namespace Lair.UI
         [SerializeField] private CHButton _rerollButton;
 
         private RunCardPopupViewModel _vm;
+        //# 줄마다 마지막으로 BindRun 한 내용 — 인덱스 = _slots. 같으면 다시 바인딩하지 않아 hover 가 유지된다.
+        private string[] _boundKeys;
         private Coroutine _reelRoutine;
         private RectTransform _reelRect;
         private Vector2 _reelRestPosition;
@@ -79,6 +81,7 @@ namespace Lair.UI
 
             CHMSound.Instance?.Play(EAudio.CardSelect);
             _vm = popupArg.ViewModel;
+            _boundKeys = new string[_slots.Length];
             _reelRect = _reelText != null ? _reelText.transform as RectTransform : null;
             _reelRestPosition = _reelRect != null ? _reelRect.anchoredPosition : Vector2.zero;
 
@@ -150,9 +153,7 @@ namespace Lair.UI
                     _slots[i].gameObject.SetActive(used);
                     if (used)
                     {
-                        int index = i;
-                        //# 축 아이콘은 끄고(null) 합성 아이콘은 RunCardIconView 가 그린다.
-                        _slots[i].BindRun(data, null, () => HandleAcquire(index));
+                        BindRow(i, data);
                         ShowIcon(i, data);
                         _slots[i].SetInteractable(data.CanAcquire);
                     }
@@ -194,6 +195,19 @@ namespace Lair.UI
                 return;
             }
             ShowReel(_vm.RevealedEntry, _idleReelLabel);
+        }
+
+        //# BindRun 은 hover·눌림을 지우므로 줄 내용이 바뀔 때만 부른다(룰렛 칸 클릭 때 줄이 풀리지 않게).
+        //# 키에 없는 표시값(이름 색·분류·상한)은 CardId·Race 에서 정해지고, 클릭이 잡는 index 는 줄마다 고정이다.
+        private void BindRow(int index, RunCardViewData data)
+        {
+            string key = data.CardId + "|" + data.Race + "|" + data.Stack + "|" + data.DescriptionText;
+            if (_boundKeys[index] == key)
+                return;
+
+            _boundKeys[index] = key;
+            //# 축 아이콘은 끄고(null) 합성 아이콘은 RunCardIconView 가 그린다.
+            _slots[index].BindRun(data, null, () => HandleAcquire(index));
         }
 
         private void ShowRoulette(int index, RunCardViewData data)
