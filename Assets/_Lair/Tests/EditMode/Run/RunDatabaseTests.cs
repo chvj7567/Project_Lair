@@ -13,7 +13,7 @@ namespace Lair.Tests.EditMode
         private const string GroupDir = "Assets/AddressableAssetsData/AssetGroups";
         private static readonly string[] JsonNames = { "RunConfig", "Race_Run", "SoulGrade", "SoulSlot", "SoulSlot_Spin", "Card_GradeScale", "Card_SpeciesAll", "RunConfig_Nest", "HeroArchetype_RunHint", "HeroSkill_Desc",
             "RunCardCategory", "RunCard", "RunCard_Species", "RunCard_Limit", "RunCard_Op", "RunCard_Op_Race", "RunCard_ShotFx", "RunCard_IconRace",
-            "RunCard_IconSymbol", "RunSecret", "RunSecret_Condition", "RunSecret_Condition_Card", "RunSecret_Reward" };
+            "RunCard_IconSymbol", "RunSecret", "RunSecret_Condition", "RunSecret_Condition_Card", "RunSecret_Reward", "RunConfig_StageCap" };
 
         private static void AssertBuildFails(RunTestData data, params string[] expectedFragments)
         {

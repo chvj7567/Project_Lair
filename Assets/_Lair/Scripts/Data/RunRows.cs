@@ -30,6 +30,13 @@ namespace Lair.Data
         public int slot;        //# 둥지 번호 1~6
     }
 
+    //# RunConfig_StageCap.json (0~1행) — RunConfig 의 선택적 관계: 런이 끝나는 스테이지. 상한이 있을 때만 행 존재.
+    [Serializable]
+    public class RunConfig_StageCapRow
+    {
+        public int lastStageLinear;   //# 이 선형 번호를 이기면 런 클리어
+    }
+
     //# HeroArchetype_RunHint.json — HeroArchetype 의 선택적 관계: 런 시작 화면의 강한/약한 조합 힌트. 힌트를 쓴 영웅만 행 존재. PK heroId.
     [Serializable]
     public class HeroArchetype_RunHintRow
@@ -105,6 +112,8 @@ namespace Lair.Data
     {
         public RunConfigRow Config;
         public RunConfig_NestRow[] Nests;
+        //# null·빈 배열이면 상한 없음. 파일 누락은 로더가 거른다.
+        public RunConfig_StageCapRow[] StageCap;
         public HeroArchetype_RunHintRow[] Hints;
         public HeroSkill_DescRow[] SkillDescs;
         public Race_RunRow[] Races;

@@ -33,6 +33,8 @@ namespace Lair.Data
         }
 
         public RunConfigRow Config { get; }
+        //# 런이 끝나는 선형 스테이지 번호(RunConfig_StageCap). null 이면 상한 없음.
+        public int? LastStageLinear { get; private set; }
         //# 런 카드·숨은 능력 (run-roguelike-build §9).
         public RunCardDatabase Cards { get; private set; }
         //# 런 상점·티어 강타·유물 상인 (run-roguelike-build §5, §9). 입력(RunDataSet.Shop)이 없으면 null.
@@ -106,6 +108,7 @@ namespace Lair.Data
             List<string> errors = new List<string>();
             RunDatabase db = new RunDatabase(data.Config, data.Slot);
             db.LoadConfig(errors);
+            db.LoadStageCap(data.StageCap, chapters, errors);
             db.ValidateHpThresholds(chapters, heroSkills, errors);
             db.Cards = RunCardDatabase.Load(data.Cards, formation, data.Config.offerCount, stringExists, growth, errors, text);
             db.LoadNests(data.Nests, errors);
@@ -170,6 +173,28 @@ namespace Lair.Data
             {
                 errors.Add("RunConfig cardHpThresholds 는 0 초과 1 이하의 내림차순이어야 함(1.0 은 맨 앞 1회, 전투 시작 제시)");
             }
+        }
+
+        //# 상한은 0~1행. 챕터 DB 가 없으면 스테이지 존재 대조만 생략.
+        private void LoadStageCap(RunConfig_StageCapRow[] rows, ChapterDatabase chapters, List<string> errors)
+        {
+            if (rows == null || rows.Length == 0)
+                return;
+            if (rows.Length > 1)
+            {
+                errors.Add($"RunConfig_StageCap.json 은 0~1행이어야 함(현재 {rows.Length}행)");
+                return;
+            }
+            int last = rows[0].lastStageLinear;
+            if (last < Config.startStageLinear)
+            {
+                errors.Add($"RunConfig_StageCap.json lastStageLinear {last} 는 startStageLinear {Config.startStageLinear} 이상이어야 함");
+            }
+            else if (chapters != null && (chapters.GetStageByLinear(last) == null || chapters.GetHeroOfLinear(last) == null))
+            {
+                errors.Add($"RunConfig_StageCap.json lastStageLinear {last} 의 스테이지·영웅 데이터가 없음");
+            }
+            LastStageLinear = last;
         }
 
         //# 첫 값이 1.0 이면 전투 시작 제시. 없으면 시작 제시 없이 전투가 시작된다.

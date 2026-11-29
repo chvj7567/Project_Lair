@@ -355,6 +355,8 @@ namespace Lair.Tests.EditMode
         {
             RunTestData data = RunTestData.Shipped();
             data.Config.startStageLinear = StageProgress.ToLinear(2, 1);
+            //# 출하 상한(1-3)보다 뒤에서 시작하므로 상한 없이 조립한다.
+            data.StageCap.Clear();
             RunDatabase db = data.Build();
             RunStartViewModel vm = new RunStartViewModel(db, _formation, WorldMapTestSupport.Text, _chapters, _heroSkills);
 

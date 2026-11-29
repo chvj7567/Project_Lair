@@ -12,6 +12,7 @@ namespace Lair.Tests.EditMode
     {
         public RunConfigRow Config;
         public List<RunConfig_NestRow> Nests;
+        public List<RunConfig_StageCapRow> StageCap;
         public List<HeroArchetype_RunHintRow> Hints;
         public List<HeroSkill_DescRow> SkillDescs;
         public List<Race_RunRow> Races;
@@ -35,6 +36,7 @@ namespace Lair.Tests.EditMode
             {
                 Config = JsonUtility.FromJson<RunConfigRow>(File.ReadAllText(Dir + "RunConfig.json")),
                 Nests = Load<RunConfig_NestRow>("RunConfig_Nest"),
+                StageCap = Load<RunConfig_StageCapRow>("RunConfig_StageCap"),
                 Hints = Load<HeroArchetype_RunHintRow>("HeroArchetype_RunHint"),
                 SkillDescs = Load<HeroSkill_DescRow>("HeroSkill_Desc"),
                 Races = Load<Race_RunRow>("Race_Run"),
@@ -83,6 +85,7 @@ namespace Lair.Tests.EditMode
             {
                 Config = Config,
                 Nests = Nests.ToArray(),
+                StageCap = StageCap.ToArray(),
                 Hints = Hints.ToArray(),
                 SkillDescs = SkillDescs.ToArray(),
                 Races = Races.ToArray(),

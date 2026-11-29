@@ -2227,7 +2227,7 @@ namespace Lair.Battle
             RunDatabase db = RunDatabase.Current;
             if (_isRun == false || result != BattleResult.Win || RunShopFlow.Presenter == null || db == null || db.Shop == null)
                 return null;
-            if (RunShopFlow.HasNextStage(_chapters, _run.StageLinear) == false)
+            if (RunShopFlow.HasNextStage(_chapters, db, _run.StageLinear) == false)
                 return null;
             RunShopFlow.GrantClearCoins(db, _run, Mathf.Max(0f, _model.TotalSeconds - _clock.Elapsed));
             return OpenRunShop;
