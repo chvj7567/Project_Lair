@@ -1,18 +1,12 @@
 [
   {
     "_race": "ERace 값명(Race_Run 의 모든 종이 1행씩)",
-    "race": "Ignis",
+    "race": "Lemur",
     "_hitsScale": "강타 횟수 보정 — 횟수 = max(1, 반올림(baseHits x hitsScale))",
     "hitsScale": 1.0,
     "_powerFactor": "추가 배율 보정 — 추가 배율 = 횟수 x extraRatio x powerFactor",
-    "powerFactor": 1.4,
-    "_nameKey": "Strings_Ko — 강타 이름",
-    "nameKey": 2060
-  },
-  {
-    "race": "Lemur",
-    "hitsScale": 1.0,
     "powerFactor": 0.7,
+    "_nameKey": "Strings_Ko — 강타 이름",
     "nameKey": 2061
   },
   {
@@ -26,17 +20,5 @@
     "hitsScale": 1.0,
     "powerFactor": 0.8,
     "nameKey": 2063
-  },
-  {
-    "race": "Miar",
-    "hitsScale": 1.0,
-    "powerFactor": 3.4,
-    "nameKey": 2064
-  },
-  {
-    "race": "Phantas",
-    "hitsScale": 1.2,
-    "powerFactor": 2.7,
-    "nameKey": 2065
   }
 ]

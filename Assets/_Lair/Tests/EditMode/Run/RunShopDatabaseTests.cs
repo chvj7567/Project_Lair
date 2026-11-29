@@ -28,6 +28,18 @@ namespace Lair.Tests.EditMode
         //# ---------- 출하 값 ----------
 
         [Test]
+        public void 출하_JSON_그대로_3종_기준으로_부팅_검증을_통과한다()
+        {
+            RunDatabase db = null;
+            Assert.DoesNotThrow(() => db = RunShopKit.BuildRawShipped());
+
+            Assert.AreEqual(3, db.Races.Count);
+            Assert.AreEqual(3, RunShopKit.RawShippedShopSet().Strikes.Length);
+            Assert.IsNotNull(db.Shop);
+            Assert.AreEqual(6, db.Shop.Items.Count);
+        }
+
+        [Test]
         public void 출하_상점_JSON은_검증을_통과하고_행_수가_기획서와_같다()
         {
             RunDatabase db = RunShopKit.WithChance(50);

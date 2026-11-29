@@ -21,7 +21,16 @@ namespace Lair.Tests.EditMode
             return JsonArrayUtility.FromJsonArray<T>(File.ReadAllText(Dir + name + ".json"));
         }
 
-        public static RunShopDataSet ShippedShopSet()
+        //# 출하 Strike 는 Race_Run 3종(Lemur/Nox/Hexia)뿐 — 6종 픽스처용 3행(Ignis/Miar/Phantas)은 테스트에서만 덧붙인다(슬라이스 2B 에서 출하 JSON 으로 이동).
+        private static readonly (string race, float hitsScale, float powerFactor, int nameKey)[] SixRaceExtraStrikes =
+        {
+            ("Ignis", 1.0f, 1.4f, 2060),
+            ("Miar", 1.0f, 3.4f, 2064),
+            ("Phantas", 1.2f, 2.7f, 2065),
+        };
+
+        //# 출하 JSON 그대로(Strike 3행) — 출하 Race_Run 3종과 짝. 6종 픽스처는 ShippedShopSet 을 쓴다.
+        public static RunShopDataSet RawShippedShopSet()
         {
             return new RunShopDataSet
             {
@@ -36,6 +45,30 @@ namespace Lair.Tests.EditMode
                 Relics = Rows<RunRelicRow>("RunRelic"),
                 RelicParams = Rows<RunRelic_ParamRow>("RunRelic_Param"),
             };
+        }
+
+        public static RunShopDataSet ShippedShopSet()
+        {
+            RunShopDataSet set = RawShippedShopSet();
+            foreach ((string race, float hitsScale, float powerFactor, int nameKey) extra in SixRaceExtraStrikes)
+            {
+                if (Array.Exists(set.Strikes, s => s.race == extra.race) == false)
+                {
+                    //# 호출마다 새 행 — 테스트가 값을 바꿔도 다른 테스트로 새지 않게.
+                    set.Strikes = Append(set.Strikes, new Race_Run_StrikeRow { race = extra.race, hitsScale = extra.hitsScale, powerFactor = extra.powerFactor, nameKey = extra.nameKey });
+                }
+            }
+            return set;
+        }
+
+        //# 실제 부팅 검증과 같은 경로 — 출하 Race_Run(3종)+출하 상점 JSON 그대로, 6종 픽스처 없음.
+        public static RunDatabase BuildRawShipped()
+        {
+            RunTestData run = RunTestData.Shipped();
+            RunDataSet set = run.ToSet();
+            set.Shop = RawShippedShopSet();
+            return RunDatabase.Build(set, FormationTestKit.ShippedDb(), WorldMapTestSupport.ShippedCards(), id => WorldMapTestSupport.Text(id).Length > 0,
+                WorldMapTestSupport.FullDb(), WorldMapTestSupport.ShippedHeroSkills(), text: WorldMapTestSupport.Text);
         }
 
         //# Strings_Ko 존재 검사 포함. 위반이면 ChapterDataException.
