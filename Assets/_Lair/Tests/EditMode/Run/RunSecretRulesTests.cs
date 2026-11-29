@@ -17,16 +17,38 @@ namespace Lair.Tests.EditMode
             _db = RunTestKit.ShippedDb();
         }
 
+        //# 조건 종류별 한 걸음. SpeciesCardsAtMost·NestCountAtLeast 는 슬라이스 세션의 시작 상태가 이미 충족이라 할 일이 없다.
+        private static void Step(RunSession session, RunSecret secret, RunSecretCondition condition)
+        {
+            switch (condition.Kind)
+            {
+                case ERunSecretCondition.CardPickAtLeast:
+                    session.RecordPick(condition.CardId, secret.Race, 4);
+                    break;
+                case ERunSecretCondition.StageAtLeast:
+                    session.AdvanceStage();
+                    break;
+                case ERunSecretCondition.ShopSkipStreakAtLeast:
+                    session.BeginShopVisit();
+                    session.CloseShopVisit(false);
+                    break;
+            }
+        }
+
         private static void Meet(RunSession session, RunSecret secret, int shortBy = 0)
         {
             foreach (RunSecretCondition condition in secret.Conditions)
             {
-                for (int i = 0; i < condition.Value - shortBy; ++i)
+                //# 스테이지 번호는 1 부터라 남은 걸음만 센다.
+                int done = condition.Kind == ERunSecretCondition.StageAtLeast ? session.StageLinear : 0;
+                for (int i = 0; i < condition.Value - done - shortBy; ++i)
                 {
-                    session.RecordPick(condition.CardId, secret.Race, 4);
+                    Step(session, secret, condition);
                 }
             }
         }
+
+        private IEnumerable<RunSecret> CardSecrets => _db.Cards.Secrets.Where(s => s.Conditions.All(c => c.Kind == ERunSecretCondition.CardPickAtLeast));
 
         private List<string> Find(RunSession session) => RunSecretRules.FindNew(_db.Cards, session);
 
@@ -48,7 +70,7 @@ namespace Lair.Tests.EditMode
 
                 foreach (RunSecretCondition condition in secret.Conditions)
                 {
-                    session.RecordPick(condition.CardId, secret.Race, 4);
+                    Step(session, secret, condition);
                 }
                 CollectionAssert.AreEqual(new[] { secret.Id }, Find(session));
                 CollectionAssert.AreEqual(new[] { secret.Id }, Find(session), "판정은 상태를 바꾸지 않는다");
@@ -67,7 +89,8 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 같은_카드라도_다른_몬스터가_얻은_것은_세지_않는다()
         {
-            foreach (RunSecret secret in _db.Cards.Secrets)
+            Assert.IsNotEmpty(CardSecrets);
+            foreach (RunSecret secret in CardSecrets)
             {
                 RunSession session = RunSliceKit.Session(_db);
                 Meet(session, secret, 1);
@@ -87,7 +110,8 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 같은_몬스터의_다른_카드는_세지_않는다()
         {
-            foreach (RunSecret secret in _db.Cards.Secrets)
+            Assert.IsNotEmpty(CardSecrets);
+            foreach (RunSecret secret in CardSecrets)
             {
                 RunSession session = RunSliceKit.Session(_db);
                 Meet(session, secret, 1);

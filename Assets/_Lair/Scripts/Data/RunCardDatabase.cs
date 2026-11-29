@@ -412,7 +412,7 @@ namespace Lair.Data
                     errors.Add($"RunSecret_Condition.json ({row.secretId}, {row.conditionIndex}) value 는 {minValue} 이상이어야 함");
                 }
                 string key = row.secretId + "|" + row.conditionIndex;
-                cards.TryGetValue(key, out string cardId);
+                bool hasCardRow = cards.TryGetValue(key, out string cardId);
                 cards.Remove(key);
                 if (kind == ERunSecretCondition.CardPickAtLeast)
                 {
@@ -421,6 +421,10 @@ namespace Lair.Data
                     {
                         errors.Add($"RunSecret_Condition_Card.json ({row.secretId}, {row.conditionIndex}) 카드 '{cardId}' 가 없거나 {secret.Race} 를 대상으로 할 수 없음");
                     }
+                }
+                else if (hasCardRow)
+                {
+                    errors.Add($"RunSecret_Condition_Card.json ({row.secretId}, {row.conditionIndex}) 는 {kind} 조건이라 카드 행을 둘 수 없음");
                 }
                 secret.Conditions.Add(new RunSecretCondition { Kind = kind, Value = row.value, CardId = cardId });
             }

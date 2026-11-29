@@ -128,6 +128,8 @@ namespace Lair.Battle
         //# 스킬 해금 컷인 — 정지·쉐이크·배너 오케스트레이터 + 배너 View 핸들 + 러너 핸들.
         //# 구독은 _cutscene 생성 후 — SpawnHero(await) 안의 Bind 시점엔 _cutscene 미생성이므로 러너만 캐싱.
         private SkillUnlockCutsceneController _cutscene;
+        //# 컷인 구성 완료 시점 — 런의 숨은 능력 판정만 기다린다.
+        private Task _cutsceneSetup;
         private SkillUnlockBannerView _bannerView;
         private HeroSkillRunner _skillRunner;
 
@@ -357,8 +359,8 @@ namespace Lair.Battle
             ApplyBattleSpeed(_vm.BattleSpeedOn);
 
             //# 스킬 해금 컷인 — 배너 팝업 1회 표시해 View 핸들 확보 후 구독.
-            //# 콜백형으로 부트와 분리 — 배너는 부트 진행을 막을 필요 없는 부수 표시라 fire-and-forget.
-            SetupSkillUnlockCutscene();
+            //# 부트는 기다리지 않는다 — 배너는 부트 진행을 막을 필요 없는 부수 표시. 런의 숨은 능력 판정만 이 Task 를 기다린다.
+            _cutsceneSetup = SetupSkillUnlockCutscene();
             if (_heroHealth != null)
             {
                 _passiveTriggers = new PassiveTriggerService(_heroHealth, passiveThresholds);
@@ -654,12 +656,14 @@ namespace Lair.Battle
         private void HandleMonsterDied(Vector3 pos)
             => _bloodThirst?.NotifyMonsterDied(pos);
 
-        //# 스킬 해금 컷인 셋업 — 배너 팝업을 콜백형으로 표시(부트 미블로킹). 프리팹 부재 시 콜백 미호출 → 컷인 비활성.
+        //# 스킬 해금 컷인 셋업 — 배너 팝업 표시 후 구성. 로드 실패면 null 이 돌아와 Task 는 끝나고 컷인만 비활성.
         //# 기존 _pause(카드픽과 depth 공유) + 카메라 쉐이크 + 배너. host=this(코루틴 구동).
-        private void SetupSkillUnlockCutscene()
+        private async Task SetupSkillUnlockCutscene()
         {
-            CHMUI.Instance.ShowUI(EUI.SkillUnlockBanner, new SkillUnlockBannerArg(), ui =>
+            //# 이 Task 는 실패하면 안 된다 — 챕터는 await 하지 않아 예외가 묻히고, 런은 첫 소환이 막힌다.
+            try
             {
+                UIBase ui = await CHMUI.Instance.ShowUIAsync(EUI.SkillUnlockBanner, new SkillUnlockBannerArg());
                 _bannerView = ui as SkillUnlockBannerView;
                 ICameraShake cameraShake = Camera.main != null ? Camera.main.GetComponent<ICameraShake>() : null;
                 if (_bannerView == null || cameraShake == null)
@@ -677,7 +681,11 @@ namespace Lair.Battle
                     _skillRunner.OnSkillUnlocked -= HandleSkillUnlocked;
                     _skillRunner.OnSkillUnlocked += HandleSkillUnlocked;
                 }
-            });
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         //# 스킬 해금 — 러너 이벤트를 컷인 큐로 라우팅. data null/컷인 미구성 시 무해.
@@ -2894,6 +2902,13 @@ namespace Lair.Battle
         //# 숨은 능력 판정 → 기록·보상 적용 → 배너 2번(배너 미구성이면 생략). 배너가 끝날 때까지 기다린다.
         private async Task AwakenRunSecrets()
         {
+            //# 전투 시작 판정이 배너 View 보다 먼저 지나가지 않게 기다린다(§4.8).
+            if (_cutsceneSetup != null)
+            {
+                await _cutsceneSetup;
+            }
+            if (this == null)
+                return;
             RunCardDatabase cards = RunDatabase.Current.Cards;
             foreach (string secretId in RunSecretRules.FindNew(cards, _run))
             {
