@@ -556,7 +556,7 @@ namespace Lair.Battle
             string descJson = await LoadTextAsync(EData.HeroSkill_Desc);
             if (configJson == null || raceJson == null || gradeJson == null || slotJson == null || spinJson == null || scaleJson == null || allJson == null || nestJson == null
                 //# 빈 파일은 FromJsonArray 가 빈 배열로 읽어 상한이 풀리므로 배열 형태가 아니면 실패로 본다.
-                || stageCapJson == null || stageCapJson.TrimStart().StartsWith("[") == false)
+                || stageCapJson == null || stageCapJson.TrimStart().StartsWith("[", System.StringComparison.Ordinal) == false)
             {
                 Debug.LogError("[ChapterDatabaseLoader] 런 JSON 로드 실패 — Addressables 등록(라벨 Resource)과 파일 내용을 확인하세요. 런 시작 비활성");
                 return;
