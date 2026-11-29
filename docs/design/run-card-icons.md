@@ -153,7 +153,7 @@ Race (엔티티)
 | 순서 | 오브젝트 | 크기·위치(아이콘 기준) | 스프라이트 | 색·설정 |
 |---:|---|---|---|---|
 | 1 | `TileFill` | 72x72, x 4~76, y 4~76 | `UiDot/Px_Solid` | 첫 종족 색 |
-| 2 | `TileSplit` | `TileFill` 과 같음 | `UiDot/Px_Solid` | 둘째 종족 색, Filled · Radial90 · Origin BottomLeft · fillAmount 0.5 · fillClockwise 켬. 오른쪽 아래 삼각형이 덮여야 하며(경계 = 왼쪽 아래에서 오른쪽 위 대각선) 캡처에서 반대면 fillClockwise 를 뒤집는다. 조합이 아니면 끔 |
+| 2 | `TileSplit` | `TileFill` 과 같음 | `UiDot/Px_Solid` | 둘째 종족 색, Filled · Radial90 · Origin BottomLeft · fillAmount 0.5 · fillClockwise 끔(Unity Image 정점 순서상 이 값에서 오른쪽 아래 삼각형이 덮인다. 경계 = 왼쪽 아래에서 오른쪽 위 대각선). 조합이 아니면 오브젝트를 끔 |
 | 3 | `TileFrame` | 80x80 | `CardSelectUI/CardSelectArtFrame` | Sliced, fillCenter 끔, pixelsPerUnitMultiplier 2, 분류색 |
 | 4 | `Art` | 74x74, x 3~77, y 2~76 | `_cardIcons[icon]` | 흰색(원화 색) |
 | 5 | `Symbol` | 67x67, 아이콘 중앙 | `_symbolIcons[symbol]` | 채움만 켬. preserveAspect |
@@ -166,7 +166,7 @@ Race (엔티티)
 
 - 줄 기준 얼굴 범위: x 16~53 / 67~104, y 61~98. 줄(112) 안이고 글자 시작 x 124 까지 간격 20.
 - 새 색 레이어는 `CardView` 의 `_axisTintImages`·`_kindTintImages` 에 넣지 않는다(분류색으로 덮인다).
-- `RunCardIcon` 은 각 `CardView_N` 의 자식이며 `DecoDimOverlay` 바로 앞 순서에 둔다(줄과 함께 어두워진다).
+- `RunCardIcon` 은 각 `CardView_N` 의 자식이며 순서는 `PickButton` 뒤, `DecoDimOverlay` 앞이다(줄과 함께 어두워진다. 사이에 비활성 축 장식이 낄 수 있다).
 - 기존 `AxisIcon` 은 `BindRun` 에 `icon = null` 을 넘겨 끈다. **`CardView.cs` 변경 0.**
 
 ## 5. 배치 좌표(1280x720)
@@ -189,6 +189,14 @@ Variant 값(왼쪽 위 앵커, 중앙 pivot): 이름·띠 `sizeDelta.x 370`, `an
 - 가로: 글자 끝 494 → 칸 506 (간격 12) → 칸 끝 614 → 선택 버튼 광택 634 (간격 20) → 버튼 650 (간격 36).
 - 칸은 줄 높이 112 안(8~100). 줄의 자식이라 hover(+6px)·눌림(1.02배)에도 줄 안 상대 위치가 같아 겹침이 늘지 않는다. 줄 밖으로 나가는 것이 없으므로 다음 줄·하단 바와의 간격은 기존 값(눌린 3번째 줄 아래 끝 535.1 < 548) 그대로다.
 - 설명 366 폭(14pt, 폭 가정: 한글 14, 숫자·기호 9, 공백 5): 두 줄 설명 중 가장 넓게 계산되는 문구 2025 둘째 줄 "사거리 -74% · 체력 +200% · 공격력 +40%" = 한글 8x14 + 숫자·기호 15x9 + 공백 7x5 = 282 ≤ 366. 높이 35 와 자동 크기 11~14 는 불변. 글꼴 실측은 IC9.
+
+줄 장식 보정(Variant, 세 줄 모두, 좌표 불변):
+
+| 오브젝트 | 값 | 이유 |
+|---|---|---|
+| `DecoFrameGold`·`TargetMarker` | `m_PixelsPerUnitMultiplier` 2 | 룰렛 칸·아이콘·얼굴 칩이 줄 틀과 겹쳐서 틀을 얇게 한다 |
+| `CountBadgeBg` | 색 `#0B0F18` | 기존 "N/3" 배지 가독 결함 수정 |
+| `DecoCountGlow` | 끔 | 위와 같음 |
 
 안내 글: 위치 불변(바 안 x 212~412), 자동 크기를 11~12 로 바꾼다. 검산(12pt, 한글 12, 공백 4): "저주술사 날 갈기에 룰렛을 걸었어요" = 15x12 + 4x4 = 196 ≤ 200.
 
@@ -254,7 +262,7 @@ Variant 값(왼쪽 위 앵커, 중앙 pivot): 이름·띠 `sizeDelta.x 370`, `an
 - **`RunCardViewData`**: `IconRace`·`ShowTargetButton` 삭제. 추가 `ERunCardIcon? Icon`, `FaceRaces`(0~2개), `BgColorHex`, `BgColor2Hex`(조합만 값, 아니면 null), `ERunRouletteState Roulette`. `IconSymbol` 유지. `TargetButtonText` 는 Blocked 면 2101, Revealed 면 등급 이름, Targeted 면 1998, 그 밖 1928.
 - **`RunCardIconView`**(신규, `Scripts/UI/`): `ShowCard(Sprite art, Color category, Color bg, Color? bg2, Sprite face, Sprite face2)`, `ShowSymbol(Sprite symbol)`. 풀 재바인딩 때 안 쓰는 층을 모두 끈다.
 - **`RunRouletteSlotView`**(신규): `Show(RunCardViewData data)`, `OnClick(Action, CompositeDisposable)`. 글자는 `CHText`.
-- **`RunCardSelectionPopup`**: `_targetButtons`·`_targetLabels`·라벨 색 캐싱·`IconOf`·`ShowTarget` 의 라벨 처리를 지우고 `_iconViews[3]`·`_rouletteSlots[3]`·`_cardIcons[27]` 을 쓴다. `_targetMarkers` 는 `Image[]` 로 바꿔 색을 준다. `BindRun(data, null, …)`.
+- **`RunCardSelectionPopup`**: `_targetButtons`·`_targetLabels`·라벨 색 캐싱·`IconOf`·`ShowTarget` 의 라벨 처리를 지우고 `_iconViews[3]`·`_rouletteSlots[3]`·`_cardIcons[27]` 을 쓴다. `_targetMarkers` 는 `Image[]` 로 바꿔 색을 준다. `BindRun(data, null, …)` 은 줄마다 바인딩 키(`CardId`·`Race`·`Stack`·`DescriptionText`)가 직전과 같으면 건너뛴다(`BindRun` 이 hover·눌림을 지우므로, 칸을 눌러도 줄의 hover 가 유지되게 한다). 아이콘·룰렛 칸·줄 틀 갱신은 건너뛰지 않는다.
 - **불변**: `CardSelectionPopup.cs`·`CardSelectionPopup.prefab`·`CardView.cs`·`SoulSlotService`·PlayDriver(스위프는 이름 `PickButton` 만 눌러 칸을 건드리지 않는다. 새 파괴적 버튼이 없어 제외 목록 변경 없음).
 - 스프라이트는 팝업 배열, 에셋 파일명 = `ERunCardIcon` 값명. SO 신규 0.
 
@@ -264,7 +272,7 @@ Variant 값(왼쪽 위 앵커, 중앙 pivot): 이름·띠 `sizeDelta.x 370`, `an
 |---:|---|---|
 | 0 | 사용자·메인 | 완료: §11 승인, CLAUDE.md §8 반영(1f0d0751) |
 | 1 | gameplay-programmer | §7 전부, 기존 테스트가 컴파일되게 맞춤(§9.1) |
-| 2 | ui-layout-engineer | §2.1 설치(PNG·`.meta`), Variant 편집(`RunCardIcon` 3개 §4.2, `TargetButton` 이동·자식 §6.1, 글자 폭 §5, 안내 자동 크기, 기본 문구), 배선(`_cardIcons`·`_iconViews`·`_rouletteSlots`·`_targetMarkers`). **프리팹 변경은 Variant 안에서만** |
+| 2 | ui-layout-engineer | §2.1 설치(PNG·`.meta`), Variant 편집(`RunCardIcon` 3개 §4.2, `TargetButton` 이동·자식 §6.1, 글자 폭·줄 장식 보정 §5, 안내 자동 크기, 기본 문구), 배선(`_cardIcons`·`_iconViews`·`_rouletteSlots`·`_targetMarkers`). **프리팹 변경은 Variant 안에서만** |
 | 3 | 메인 → code-reviewer, ui-visual-reviewer | 컴파일·캡처 후 검토 |
 | 4 | test-engineer | §9 |
 | 5 | 메인 → qa-simulator | PlayDriver 스위프 리포트 분석 |
@@ -303,7 +311,7 @@ EditMode·PlayMode 게이트의 통과 기준은 새 항목 통과와 직전 기
 
 `onClick.Invoke()`·PlayDriver 클릭은 부모로 올라가는 클릭을 재현하지 못하므로 IC7 을 대신할 수 없다.
 
-IC9 목록: ① 80px 그림이 흐리거나 깨지지 않음(밉맵 없이 1280x720 에서 1/3 축소) ② 조합 대각선 방향(왼쪽 위 = 첫 종족) ③ 타일 색이 틀 밖으로 새지 않고 타일 틀이 보이는 두께가 화면 2~8px(시안 2px, 픽셀 틀 계산값 6.5px) ④ 얼굴 칩이 원으로 보이고 얼굴이 링 밖으로 튀지 않음 ⑤ 채움 기호 크기 ⑥ 칸 5상태 구별, 선택 버튼과 헷갈리지 않음 ⑦ 줄 hover·눌림에서 칸이 함께 움직이고 깜박임 없음 ⑧ 긴 이름·두 줄 설명·안내 두 줄이 넘치지 않음 ⑨ 챕터 카드 선택창이 이전과 같음 ⑩ 왼쪽 얼굴 칩(줄 기준 x 16, y 98 까지)이 줄의 금색 틀 안쪽 선과 겹치지 않음. Lemur·Nox·Hexia 외 12장은 카드가 없어 게임 화면에서 볼 수 없으므로 후보 모음 대조로 갈음한다.
+IC9 목록: ① 80px 그림이 흐리거나 깨지지 않음(밉맵 없이 1280x720 에서 1/3 축소) ② 조합 대각선 방향(`TileSplit` fillClockwise 끔: 왼쪽 위 = 첫 종족, 오른쪽 아래 = 둘째 종족) ③ 타일 색이 틀 밖으로 새지 않고 타일 틀이 보이는 두께가 화면 2~8px(시안 2px, 픽셀 틀 계산값 6.5px) ④ 얼굴 칩이 원으로 보이고 얼굴이 링 밖으로 튀지 않음 ⑤ 채움 기호 크기 ⑥ 칸 5상태 구별, 선택 버튼과 헷갈리지 않음 ⑦ 줄 hover·눌림에서 칸이 함께 움직이고 깜박임 없음, 칸을 눌러도 hover 유지(등급 공개 순간의 1회 해제는 §12 의 남은 한계) ⑧ 긴 이름·두 줄 설명·안내 두 줄이 넘치지 않음 ⑨ 챕터 카드 선택창이 이전과 같음 ⑩ 왼쪽 얼굴 칩(줄 기준 x 16, y 98 까지)이 줄의 금색 틀 안쪽 선과 겹치지 않음. Lemur·Nox·Hexia 외 12장은 카드가 없어 게임 화면에서 볼 수 없으므로 후보 모음 대조로 갈음한다.
 
 ## 10. 다른 문서 개정(반영 완료)
 
@@ -343,7 +351,8 @@ IC9 목록: ① 80px 그림이 흐리거나 깨지지 않음(밉맵 없이 1280x
 | 항목 | 처리 |
 |---|---|
 | `CardSelectArtFrame`·`CardSelectFrame`·`CommonUIPanelSunk` 를 작은 크기로 늘렸을 때의 틀 두께 | pixelsPerUnitMultiplier 시작값 2·3·1, IC9 ③⑥ 으로 확정 |
-| Radial90 대각선 방향 | IC9 ② |
+| Radial90 대각선 방향(fillClockwise 끔) | IC9 ② |
+| 남은 한계: 등급 공개 순간 대상 줄의 hover 가 한 번 풀린다 | 설명 수치가 바뀌어 다시 바인딩하며 `BindRun` 이 hover 를 지운다. `CardView.cs` 변경 0 을 지키기 위해 그대로 둔다 |
 | 내장 Knob 의 `#E9DFD0` 틴트 밝기와 가장자리 | IC9 ④ |
 | 설명 366 폭(글자 실측 전) | IC9 ⑧, 넘치면 자동 크기 하한 11 안에서 확인 |
 | `rc_post.py` 실행 환경 | UI 아트 제작 절차의 `python`(PIL·numpy·scipy)을 쓴다. `project.md` 는 이 환경의 `python` 이 스토어 스텁이라고 적고 있어 실행 전 확인 |
