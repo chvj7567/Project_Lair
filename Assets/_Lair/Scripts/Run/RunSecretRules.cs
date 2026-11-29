@@ -39,11 +39,41 @@ namespace Lair.RunMode
                         if (CountTargeted(db, session, condition.CardId, secret.Race) < condition.Value)
                             return false;
                         break;
+                    case ERunSecretCondition.SpeciesCardsAtMost:
+                        if (ActualCardCount(db, session, secret.Race) > condition.Value)
+                            return false;
+                        break;
+                    case ERunSecretCondition.StageAtLeast:
+                        if (session.StageLinear < condition.Value)
+                            return false;
+                        break;
+                    case ERunSecretCondition.ShopSkipStreakAtLeast:
+                        if (session.ShopSkipStreak < condition.Value)
+                            return false;
+                        break;
+                    case ERunSecretCondition.NestCountAtLeast:
+                        if (session.NestCountOf(secret.Race) < condition.Value)
+                            return false;
+                        break;
                     default:
                         return false;
                 }
             }
             return true;
+        }
+
+        //# 그 몬스터의 실제 획득 카드 수 — 대상이 그 몬스터인 획득(조합은 두 몬스터 모두). 합류 보정은 세지 않는다.
+        private static int ActualCardCount(RunCardDatabase db, IRunSession session, ERace race)
+        {
+            int count = 0;
+            foreach (RunPick pick in session.Picks)
+            {
+                if (pick.Race == race || (pick.Race.HasValue == false && db.GetCard(pick.CardId)?.Races.Contains(race) == true))
+                {
+                    ++count;
+                }
+            }
+            return count;
         }
 
         //# 그 카드 중 대상이 그 몬스터인 획득 수(조합은 두 몬스터 모두).

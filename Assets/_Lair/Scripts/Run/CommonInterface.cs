@@ -135,6 +135,14 @@ namespace Lair.RunMode
         void Close();
     }
 
+    //# 런 상점 화면 — UI 단계가 구현해 RunShopFlow.Presenter 에 등록한다. 등록이 없으면 전투 종료 흐름은 상점 없이 기존 그대로.
+    public interface IRunShopPresenter
+    {
+        //# shop 을 화면에 연다. 구매·새로고침은 shop 으로 처리하고, [다음 전투] 를 누르면 onNextBattle 을 한 번 호출한다
+        //# (방문 닫기·스테이지 진행·전투 씬 재로드는 onNextBattle 이 맡으므로 화면은 shop.Close() 를 부르지 않는다).
+        void Open(IRunShop shop, IRunSession session, Action onNextBattle);
+    }
+
     //# 영혼 슬롯 상태 머신 — View/VM 은 이것만 바라본다. 카드는 제시 칸 인덱스로 가리킨다(같은 템플릿이 몬스터별로 함께 제시될 수 있다).
     public interface ISoulSlotService
     {

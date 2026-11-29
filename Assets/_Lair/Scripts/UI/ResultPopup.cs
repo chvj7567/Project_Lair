@@ -47,6 +47,8 @@ namespace Lair.UI
         public bool IsDaily;
         //# 런(run-start-formation-soul-slot §5.5) — 승패·시간만 표시하고 다시 도전은 숨긴다(새 런은 마을 팝업에서). 보상·기록 줄은 HasMeta=false 로 이미 숨는다.
         public bool IsRun;
+        //# 런 승리 + 다음 스테이지 + 상점 표시기 등록 때만 non-null — 결과창 [상점으로] 가 부른다(버튼 배선은 UI 단계). 그 외 null.
+        public System.Action OnRunShop;
         public int DailyDayIndex;
         public int DailyAttemptsLeft;
         public bool DailyFirstWinBonus;

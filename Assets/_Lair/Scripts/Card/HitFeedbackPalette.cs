@@ -17,5 +17,8 @@ namespace Lair.Card
 
         //# 유물 뇌운 조각 낙뢰 — 하늘 #9FD8FF (relics §6.2).
         public static readonly Color Lightning = new Color(0.624f, 0.847f, 1f, 1f);
+
+        //# 런 티어 강타 추가 피해 — 금색 (run-roguelike-build §5.6).
+        public static readonly Color Strike = new Color(1f, 0.84f, 0.30f, 1f);
     }
 }

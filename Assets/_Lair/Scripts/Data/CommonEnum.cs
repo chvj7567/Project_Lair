@@ -379,6 +379,10 @@
     public enum ERunSecretCondition
     {
         CardPickAtLeast,
+        SpeciesCardsAtMost,
+        StageAtLeast,
+        ShopSkipStreakAtLeast,
+        NestCountAtLeast,
     }
 
     //# 카드 등급 배율 적용 방식 — Card_GradeScale.mode 값명 (run-start-formation-soul-slot §7.2). Delta: 1 + (v-1) x mul / Linear: v x mul.

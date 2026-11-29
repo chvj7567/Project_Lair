@@ -406,9 +406,10 @@ namespace Lair.Data
                     errors.Add($"RunSecret_Condition.json ({row.secretId}, {row.conditionIndex}) 가 알 수 없는 값이거나 0부터 연속이 아님");
                     continue;
                 }
-                if (row.value < 1)
+                int minValue = kind == ERunSecretCondition.SpeciesCardsAtMost ? 0 : 1;
+                if (row.value < minValue)
                 {
-                    errors.Add($"RunSecret_Condition.json ({row.secretId}, {row.conditionIndex}) value 는 1 이상이어야 함");
+                    errors.Add($"RunSecret_Condition.json ({row.secretId}, {row.conditionIndex}) value 는 {minValue} 이상이어야 함");
                 }
                 string key = row.secretId + "|" + row.conditionIndex;
                 cards.TryGetValue(key, out string cardId);

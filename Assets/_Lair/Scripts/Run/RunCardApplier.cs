@@ -23,7 +23,8 @@ namespace Lair.RunMode
         }
 
         //# 획득 기록(SoulSlotService)이 끝난 뒤에 호출한다 — 성장 등급이 이번 카드까지 센다.
-        public void ApplyCard(RunCard card, ERace? race, int grade)
+        //# replay = 전투 시작 인계 재적용 — 엽전(Coin)은 이미 받았으므로 다시 주지 않는다(§6.4 2번).
+        public void ApplyCard(RunCard card, ERace? race, int grade, bool replay = false)
         {
             bool scalable = card.Category == ERunCardCategory.Boost;
             float effectMul = scalable ? _db.EffectMulOf(grade) : 1f;
@@ -35,7 +36,10 @@ namespace Lair.RunMode
                 float value = scalable ? RunCardScale.Apply(op.Value, effectMul) : op.Value;
                 if (op.Op == ERunOp.Coin)
                 {
-                    _session.AddCoins((int)Math.Round(value));
+                    if (replay == false)
+                    {
+                        _session.AddCoins((int)Math.Round(value));
+                    }
                     continue;
                 }
                 foreach (ERace target in targets)

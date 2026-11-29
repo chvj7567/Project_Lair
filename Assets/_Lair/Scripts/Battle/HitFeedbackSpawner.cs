@@ -54,6 +54,8 @@ namespace Lair.Battle
             if (p == null)
                 return;
             p.transform.position = pos;
+            //# 런 강타(HeroSkillFx.SpawnAt)가 같은 풀 인스턴스의 크기를 키워 두므로 프리팹 크기로 되돌린다.
+            p.transform.localScale = prefab.transform.localScale;
             //# 자동 Push 는 프리팹의 ReturnToPoolAfter 가 담당.
             //# 몬스터 전용 CFXR 은 고유색을 유지하려고 틴트를 건너뛴다. 폴백(프리미티브 HitImpact)은 틴트 유지.
             if (useMonsterCfxr)

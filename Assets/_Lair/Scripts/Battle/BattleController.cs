@@ -91,6 +91,11 @@ namespace Lair.Battle
         private bool _isRun;
         private IRunSession _run;
         private RunCardApplier _runApplier;
+        //# 런 티어 강타(§5.6) — 전투 시작에 티어 1 이상인 종이 있을 때만 생성.
+        private RunStrikeService _strikes;
+        //# 런 상점 — 승리 후 [상점으로] 첫 진입 때 한 번 만들고 캐시(다시 만들면 진열·구매 상태가 사라진다). [다음 전투]는 한 번만 처리.
+        private IRunShop _runShop;
+        private bool _runNextBattleStarted;
         private int _runOfferIndex;   //# 이번 스테이지에서 연 카드 제시 순번(시드 입력)
         //# 런 카드가 바꾼 기준 몬스터별 표시 크기 배율·발사 연출.
         private readonly Dictionary<EMonster, float> _runSizeMul = new Dictionary<EMonster, float>();
@@ -700,6 +705,8 @@ namespace Lair.Battle
             DespawnOnDeath.MonsterDied -= HandleMonsterDied;
             _traits?.Dispose();
             _traits = null;
+            _strikes?.Dispose();
+            _strikes = null;
             if (_zone != null)
             {
                 _zone.OnHeroReachedCenter -= HandleHeroReachedCenter;
@@ -995,6 +1002,7 @@ namespace Lair.Battle
 
             //# 특성 훅 — 스폰(resetCurrent) 이면 잔상 회피도 충전한다. 특성은 기준 몬스터 단위.
             _traits?.OnMonsterConfigured(character, species, resetCurrent);
+            _strikes?.OnMonsterConfigured(character, species);
             return health;
         }
 
@@ -1321,6 +1329,21 @@ namespace Lair.Battle
             }
         }
 
+        //# 런 티어(0~3) → 종족 기준 몬스터별 강화 레벨 표. 티어 0 은 넣지 않는다(= Lv0 풋내기 시트).
+        private void CacheRunTierLevels()
+        {
+            _speciesLevels.Clear();
+            foreach (ERace race in RunDatabase.Current.Races)
+            {
+                IReadOnlyList<EMonster> members = FormationDatabase.Current.MonstersOf(race);
+                int tier = _run.TierOf(race);
+                if (tier > 0 && members.Count > 0)
+                {
+                    _speciesLevels[members[0]] = EnhanceTierTable.LevelEquivalent(tier);
+                }
+            }
+        }
+
         //# 편성 6둥지의 기준 몬스터 x 상점 강화 Lv → 티어(>0)인 종족만 병렬 로드. 모든 전투 모드 공통(챕터·탑·데일리), 실패는 풋내기 폴백.
         private async Task LoadMonsterTierSheets()
         {
@@ -1328,11 +1351,19 @@ namespace Lair.Battle
                 key => CHMResource.Instance.LoadAsync<Lair.Character.MonsterTierSheetSet>(key),
                 key => CHMResource.Instance.Unload(key),
                 Debug.LogWarning);
-            //# 런은 전부 풋내기·티어 0 — 상점 강화 티어 시트를 읽지 않는다(RS4).
-            if (_metaConfig == null || _isRun)
+            if (_isRun)
+            {
+                //# 런 — 상점 강화(메타)는 읽지 않고 세션의 몬스터 단위 티어만 쓴다(§5.6, RS4). 외형 파이프라인 입력이 강화 레벨이라 티어의 대표 레벨로 바꿔 넣는다.
+                CacheRunTierLevels();
+            }
+            else if (_metaConfig == null)
+            {
                 return;
-
-            CacheSpeciesLevels(MetaSession.GetOrLoad());
+            }
+            else
+            {
+                CacheSpeciesLevels(MetaSession.GetOrLoad());
+            }
             Lair.Character.MonsterLook[] looks = Lair.Character.MonsterLooks.ComputeSlots(_formation, _speciesLevels);
             List<(EMonster, int)> needs = Lair.Character.MonsterLooks.TierNeeds(looks);
             await _tierSheets.LoadAsync(needs);
@@ -1544,10 +1575,10 @@ namespace Lair.Battle
         //# _metaConfig 유무와 독립이다(ApplyMetaBonuses 의 조기 반환과 무관하게 적용).
         private void ApplyRelicBonuses()
         {
-            //# 런은 유물을 적용하지 않는다 — 2배속 토글도 숨긴다.
+            //# 런은 메타 유물을 적용하지 않는다(2배속 토글도 숨김). 대신 상점에서 산 런 유물을 적용한다(§5.7).
             if (_isRun)
             {
-                _relicBonus = RelicBattleBonus.None;
+                ApplyRunRelics();
                 _vm?.ConfigureBattleSpeed(false, false);
                 return;
             }
@@ -1582,6 +1613,36 @@ namespace Lair.Battle
 
             //# 2배속 토글 — 유물 장착 시에만 노출, 마지막 상태는 프로필(BattleSpeedOn)에서 복원.
             _vm?.ConfigureBattleSpeed(_relicBonus.HasBattleSpeed, _relicBonus.HasBattleSpeed && MetaSession.GetOrLoad().BattleSpeedOn);
+        }
+
+        //# 런 유물(§5.7) — 보유 런 유물을 효과 종류별로 적용. 영웅 화상·공격력 감소·출정 북은 RelicBattleBonus 에 담아 기존 경로(BeginRelicCombat·ActivateRunSpawners)가 쓰고,
+        //# 몬스터 스탯형(쇠말뚝 부적의 밀려남 0배)은 RelicBattleBonus.GetStatMul 하한(0.5)을 피해 6종에 직접 곱한다. 메타 프로필·유물 DB 는 읽지 않는다.
+        private void ApplyRunRelics()
+        {
+            RunDatabase db = RunDatabase.Current;
+            List<RunRelicDef> owned = new List<RunRelicDef>();
+            if (db != null && db.Shop != null)
+            {
+                foreach (string relicId in _run.OwnedRelicIds)
+                {
+                    RunRelicDef relic = db.Shop.GetRelic(relicId);
+                    if (relic != null)
+                    {
+                        owned.Add(relic);
+                    }
+                }
+            }
+            _relicBonus = RelicBattleBonus.FromRun(owned);
+            foreach (RunRelicDef relic in owned)
+            {
+                if (relic.EffectKind != ERelicEffectKind.MonsterStat)
+                    continue;
+                EMonsterStatKind stat = (EMonsterStatKind)(int)relic.Param("statKind");
+                foreach (EMonster type in MonsterGrades.BaseMonsters)
+                {
+                    RegisterMonsterTypeBuff(type, stat, 1f + relic.Param("amount"));
+                }
+            }
         }
 
         //# 이번 판 유물 집계 — 데일리는 장착 유물 중 보상·배속만 + 오늘의 유물 2개(daily-challenge §3), 그 외는 장착 유물 전부. 적용·워밍이 같은 집계를 쓴다.
@@ -2110,9 +2171,11 @@ namespace Lair.Battle
                 ai.enabled = false;
 
             _vm.EndBattle(result);
+            System.Action onRunShop = PrepareRunShopEntry(result);
 
             UIBase resultUI = await CHMUI.Instance.ShowUIAsync(EUI.ResultPopup, new ResultPopupArg
             {
+                OnRunShop = onRunShop,
                 Result = result,
                 HasMeta = _metaConfig != null && _isRun == false,
                 IsRun = _isRun,
@@ -2155,6 +2218,43 @@ namespace Lair.Battle
             {
                 SubmitDailyRank(resultUI as ResultPopup, dailyEnd.Record.BestScore);
             }
+        }
+
+        //# 런 승리 → 상점 진입점(§6.3). 승리 + 다음 스테이지 + 상점 데이터 + 표시기 등록이 모두 갖춰질 때만 클리어 엽전을 한 번 지급하고 결과창이 부를 진입점을 돌려준다.
+        //# 하나라도 없으면 null — 엽전·상점 없이 기존 결과창 동작 그대로. EndBattle 은 한 번만 실행되므로 지급도 한 번.
+        private System.Action PrepareRunShopEntry(BattleResult result)
+        {
+            RunDatabase db = RunDatabase.Current;
+            if (_isRun == false || result != BattleResult.Win || RunShopFlow.Presenter == null || db == null || db.Shop == null)
+                return null;
+            if (RunShopFlow.HasNextStage(_chapters, _run.StageLinear) == false)
+                return null;
+            RunShopFlow.GrantClearCoins(db, _run, Mathf.Max(0f, _model.TotalSeconds - _clock.Elapsed));
+            return OpenRunShop;
+        }
+
+        //# [상점으로] — 상점은 첫 진입에 한 번만 만든다(재진입은 같은 진열·구매 상태). 표시기가 [다음 전투] 때 ProceedRunNextBattle 을 부른다.
+        private void OpenRunShop()
+        {
+            if (_runNextBattleStarted || RunShopFlow.Presenter == null)
+                return;
+            if (_runShop == null)
+            {
+                _runShop = RunShopFlow.CreateShop(RunDatabase.Current, _run);
+            }
+            if (_runShop == null)
+                return;
+            RunShopFlow.Presenter.Open(_runShop, _run, ProceedRunNextBattle);
+        }
+
+        //# [다음 전투] — 방문 닫기 → 스테이지 +1 → 전투 씬 재로드. 연타에도 한 번만(AdvanceStage 이중 호출 방지).
+        private void ProceedRunNextBattle()
+        {
+            if (_runNextBattleStarted || _runShop == null)
+                return;
+            _runNextBattleStarted = true;
+            RunShopFlow.Finish(_runShop, _run);
+            SceneManager.LoadScene(EScene.Battle.ToString());
         }
 
         //# 이번 판 특수 재화 지급 (monster-growth-currencies §2) — 육성 데이터 미로드면 지급 없음(§6.3-8). 반환 = 결과창 칩 입력.
@@ -2619,6 +2719,81 @@ namespace Lair.Battle
             else
             {
                 Debug.LogError("[BattleController] 특성 데이터가 없어 런의 특성 보상을 적용할 수 없음");
+            }
+            SetupRunStrikes();
+            ReplayRunCarryOver();
+            ApplyRunNestShopBonuses();
+        }
+
+        //# §6.4 1번 — 티어 1 이상인 종이 있을 때만 강타 서비스를 만든다(카운터 0, 구독은 몬스터 구성 때).
+        private void SetupRunStrikes()
+        {
+            if (_heroHealth == null)
+                return;
+            LairCharacter heroCharacter = _hero != null ? _hero.GetComponent<LairCharacter>() : null;
+            IDamageColorSink colorSink = heroCharacter != null ? heroCharacter.Get<IDamageColorSink>() : null;
+            RunStrikeService strikes = new RunStrikeService(_run, RunDatabase.Current, FormationDatabase.Current, _heroHealth, colorSink);
+            if (strikes.HasAny)
+            {
+                _strikes = strikes;
+            }
+            else
+            {
+                strikes.Dispose();
+            }
+        }
+
+        //# §6.4 2번 — 이전 전투에서 얻은 카드(상점 강화 카드 포함)를 획득 순서대로, 이어서 깨어난 숨은 능력 보상을 다시 적용한다. 엽전은 다시 주지 않는다.
+        private void ReplayRunCarryOver()
+        {
+            RunCardDatabase cards = RunDatabase.Current.Cards;
+            foreach (RunPick pick in _run.Picks)
+            {
+                RunCard card = cards.GetCard(pick.CardId);
+                if (card == null)
+                {
+                    Debug.LogError($"[BattleController] 런 카드 '{pick.CardId}' 를 찾지 못해 재적용을 건너뜀");
+                    continue;
+                }
+                _runApplier.ApplyCard(card, pick.Race, pick.Grade, replay: true);
+            }
+            foreach (string secretId in _run.AwakenedSecrets)
+            {
+                RunSecret secret = cards.GetSecret(secretId);
+                if (secret != null)
+                {
+                    _runApplier.ApplySecret(secret);
+                }
+            }
+        }
+
+        //# §6.4 3번 — 둥지별 상점 강화(증원 → 가속). SetBasePeriod(BindSpawners) 뒤라 가속 배율이 지워지지 않는다. 둥지 인덱스 i = 스포너 i.
+        private void ApplyRunNestShopBonuses()
+        {
+            RunShopDatabase shop = RunDatabase.Current.Shop;
+            if (_spawners == null || shop == null)
+                return;
+            float hasteMul = 1f;
+            foreach (RunShopItemDef item in shop.Items)
+            {
+                if (item.Kind == ERunShopKind.NestHaste)
+                {
+                    hasteMul = item.Value;
+                }
+            }
+            for (int i = 0; i < _spawners.Length && i < _run.NestOutputBonus.Count; ++i)
+            {
+                Spawner sp = _spawners[i];
+                if (sp == null)
+                    continue;
+                if (_run.NestOutputBonus[i] > 0)
+                {
+                    sp.IncrementOutput(_run.NestOutputBonus[i]);
+                }
+                for (int n = 0; n < _run.NestHasteCount[i]; ++n)
+                {
+                    sp.ScalePeriod(hasteMul);
+                }
             }
         }
 

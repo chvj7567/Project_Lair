@@ -76,6 +76,29 @@ namespace Lair.Meta
             return bonus;
         }
 
+        //# 런 전용 유물(run-roguelike-build §5.7) — 메타 유물 데이터·프로필과 무관하게 영웅 쪽 2종과 출정 북 값만 채운다.
+        //# 몬스터 스탯형(쇠말뚝 부적)은 하한 0.5 에 걸려 0 이 못 되므로 여기 넣지 않고 전투가 직접 곱한다.
+        public static RelicBattleBonus FromRun(IEnumerable<RunRelicDef> relics)
+        {
+            RelicBattleBonus bonus = new RelicBattleBonus();
+            foreach (RunRelicDef relic in relics)
+            {
+                switch (relic.EffectKind)
+                {
+                    case ERelicEffectKind.HeroBurn:
+                        bonus.HeroBurnRatioPerSec += relic.Param("hpRatioPerSec");
+                        break;
+                    case ERelicEffectKind.HeroAttackDown:
+                        bonus._attackDownAmount += relic.Param("amount");
+                        break;
+                    case ERelicEffectKind.SpawnPrelude:
+                        bonus.SpawnPreludeAdvanceSec += relic.Param("advanceSec");
+                        break;
+                }
+            }
+            return bonus;
+        }
+
         //# 데일리 공정성 (daily-challenge §3, D-4) — 장착 유물은 보상·배속 효과만 남기고, 오늘의 유물 2개를 이 판에만 전부 더한다.
         public static RelicBattleBonus FromDaily(MetaProfile profile, RelicDatabase db, string relicA, string relicB)
         {
