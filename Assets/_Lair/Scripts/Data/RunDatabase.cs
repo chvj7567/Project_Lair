@@ -18,6 +18,7 @@ namespace Lair.Data
 
         private readonly List<ERace> _races = new List<ERace>();
         private readonly Dictionary<ERace, int> _orderOf = new Dictionary<ERace, int>();
+        private readonly Dictionary<ERace, string> _iconBgOf = new Dictionary<ERace, string>();
         private readonly SortedDictionary<int, SoulGradeRow> _grades = new SortedDictionary<int, SoulGradeRow>();
         private readonly SortedDictionary<int, int> _spinCost = new SortedDictionary<int, int>();
         private readonly Dictionary<ECardId, Dictionary<string, ECardGradeScaleMode>> _scales = new Dictionary<ECardId, Dictionary<string, ECardGradeScaleMode>>();
@@ -61,6 +62,8 @@ namespace Lair.Data
         public IReadOnlyList<ERace> Races => _races;
         public int OrderOf(ERace race) => _orderOf.TryGetValue(race, out int order) ? order : int.MaxValue;
         public bool IsRunRace(ERace race) => _orderOf.ContainsKey(race);
+        //# 런 카드 아이콘 바탕색 "#RRGGBB" — 런 종족이 아니면 null.
+        public string IconBgHexOf(ERace race) => _iconBgOf.TryGetValue(race, out string hex) ? hex : null;
 
         //# 등급 1~n 오름차순.
         public IEnumerable<SoulGradeRow> Grades => _grades.Values;
@@ -113,6 +116,7 @@ namespace Lair.Data
             db.Cards = RunCardDatabase.Load(data.Cards, formation, data.Config.offerCount, stringExists, growth, errors, text);
             db.LoadNests(data.Nests, errors);
             db.LoadRaces(data.Races, formation, errors);
+            db.ValidateCardRaces(errors);
             if (data.Shop != null)
             {
                 db.Shop = RunShopDatabase.Load(data.Shop, db._races, stringExists, errors);
@@ -356,7 +360,12 @@ namespace Lair.Data
                     errors.Add($"Race_Run.json order {row.order} 중복");
                     continue;
                 }
+                if (row.iconBgHex == null || HexColor.IsMatch(row.iconBgHex) == false)
+                {
+                    errors.Add($"Race_Run.json {race} iconBgHex '{row.iconBgHex}' 는 #RRGGBB 여야 함");
+                }
                 _orderOf[race] = row.order;
+                _iconBgOf[race] = row.iconBgHex;
                 sorted.Add(new KeyValuePair<int, ERace>(row.order, race));
             }
             sorted.Sort((a, b) => a.Key.CompareTo(b.Key));
@@ -367,6 +376,21 @@ namespace Lair.Data
             if (_races.Count < Config.pickCount)
             {
                 errors.Add($"Race_Run.json 행 수 {_races.Count} 가 pickCount {Config.pickCount} 보다 적음");
+            }
+        }
+
+        //# 카드 대상 몬스터는 아이콘 바탕색이 있어야 하므로 Race_Run 에 있어야 한다 — LoadRaces 다음에 부른다.
+        private void ValidateCardRaces(List<string> errors)
+        {
+            foreach (RunCard card in Cards.Cards)
+            {
+                foreach (ERace race in card.Races)
+                {
+                    if (IsRunRace(race) == false)
+                    {
+                        errors.Add($"RunCard_Species.json ({card.Id}, {race}) 의 몬스터가 Race_Run 에 없음(아이콘 바탕색이 없음)");
+                    }
+                }
             }
         }
 

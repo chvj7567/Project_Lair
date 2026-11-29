@@ -16,12 +16,15 @@ namespace Lair.RunMode
         public ERace? Race;                 //# 대상 몬스터(조합·Team 은 null)
         public int Stack;                   //# 같은 카드의 보유 중첩
         public int MaxStack;                //# 0 = 상한 없음
-        public ERace? IconRace;             //# 대표 아이콘 — IconRace 아니면 IconSymbol
+        public ERunCardIcon? Icon;          //# 아이콘 그림 — Icon 아니면 IconSymbol
         public ERunCardSymbol? IconSymbol;
-        public bool ShowTargetButton;       //# 영혼 슬롯 대상이 될 수 있는 줄(강화)
+        public IReadOnlyList<ERace> FaceRaces;   //# 얼굴 칩 0~2개(첫째 = 왼쪽 아래)
+        public string BgColorHex;           //# 첫 몬스터 바탕색, 대상 몬스터가 없으면 null
+        public string BgColor2Hex;          //# 조합의 둘째 바탕색, 그 밖은 null
+        public ERunRouletteState Roulette;
         public bool CanTarget;
         public bool IsTarget;
-        public string TargetButtonText;     //# "룰렛 대상" / "대상" / 결과 공개 후 등급 이름
+        public string TargetButtonText;     //# "강화 / 카드만" / "룰렛 걸기" / "룰렛 걸림" / 결과 공개 후 등급 이름
         public string TargetColorHex;       //# 결과 공개 후 등급 색, 그 전에는 null
         public bool CanAcquire;
     }
@@ -141,7 +144,9 @@ namespace Lair.RunMode
             SoulGradeRow revealed = isTarget && _slot.RevealedGrade.HasValue ? _db.GradeRow(_slot.RevealedGrade.Value) : null;
             float effectMul = revealed != null ? revealed.effectMul : 1f;
             string name = RunCardText.Name(card, choice.Race, _text, _speciesName);
-            ERace? iconRace = card.IconRace ?? choice.Race;
+            IReadOnlyList<ERace> faces = choice.Race.HasValue ? new[] { choice.Race.Value } : (IReadOnlyList<ERace>)card.Races;
+            bool canTarget = targetable && (_slot.State == ESoulSlotState.Idle || _slot.State == ESoulSlotState.Targeted);
+            ERunRouletteState roulette = RouletteOf(targetable, isTarget, revealed != null, canTarget);
             return new RunCardViewData
             {
                 CardId = card.Id,
@@ -153,15 +158,41 @@ namespace Lair.RunMode
                 Race = choice.Race,
                 Stack = _session.PickCountOf(card.Id, choice.Race),
                 MaxStack = card.MaxStack,
-                IconRace = iconRace,
-                IconSymbol = iconRace.HasValue ? null : card.IconSymbol,
-                ShowTargetButton = targetable,
-                CanTarget = targetable && (_slot.State == ESoulSlotState.Idle || _slot.State == ESoulSlotState.Targeted),
+                Icon = card.Icon,
+                IconSymbol = card.IconSymbol,
+                FaceRaces = faces,
+                BgColorHex = faces.Count > 0 ? _db.IconBgHexOf(faces[0]) : null,
+                BgColor2Hex = faces.Count > 1 ? _db.IconBgHexOf(faces[1]) : null,
+                Roulette = roulette,
+                CanTarget = canTarget,
                 IsTarget = isTarget,
-                TargetButtonText = revealed != null ? _text(revealed.nameKey) : _text(isTarget ? RunStrings.TargetOn : RunStrings.TargetButton),
+                TargetButtonText = revealed != null ? _text(revealed.nameKey) : _text(RouletteTextKey(roulette)),
                 TargetColorHex = revealed?.colorHex,
                 CanAcquire = IsSpinning == false && IsCommitted == false,
             };
+        }
+
+        //# 위에서부터 첫 번째로 맞는 상태 (run-card-icons §6.2).
+        private static ERunRouletteState RouletteOf(bool targetable, bool isTarget, bool revealed, bool canTarget)
+        {
+            if (targetable == false)
+                return ERunRouletteState.Blocked;
+            if (isTarget && revealed)
+                return ERunRouletteState.Revealed;
+            if (isTarget)
+                return ERunRouletteState.Targeted;
+            return canTarget ? ERunRouletteState.Idle : ERunRouletteState.Locked;
+        }
+
+        //# Revealed 는 등급 이름을 쓰므로 여기 오지 않는다.
+        private static int RouletteTextKey(ERunRouletteState state)
+        {
+            switch (state)
+            {
+                case ERunRouletteState.Blocked: return RunStrings.RouletteBlocked;
+                case ERunRouletteState.Targeted: return RunStrings.TargetOn;
+                default: return RunStrings.TargetButton;
+            }
         }
 
         //# 대상 지정 — 획득과는 별개다. 대상 변경은 비용 없음.

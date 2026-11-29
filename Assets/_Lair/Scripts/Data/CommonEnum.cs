@@ -267,7 +267,7 @@
         RunCard_Op,
         RunCard_Op_Race,
         RunCard_ShotFx,
-        RunCard_IconRace,
+        RunCard_Icon,
         RunCard_IconSymbol,
         RunSecret,
         RunSecret_Condition,
@@ -368,6 +368,48 @@
         SoulShard,
         Reroll,
         TierUp,
+    }
+
+    //# 런 카드 아이콘 그림 (run-card-icons §2) — 값명 = RunCard_Icon.icon = 스프라이트 파일명. 정수 = 팝업 _cardIcons 인덱스, append-only.
+    public enum ERunCardIcon
+    {
+        RunCardIconBoostHp,
+        RunCardIconBoostPower,
+        RunCardIconBoostPeriod,
+        RunCardIconBoostWispCluster,
+        RunCardIconBoostWraithShell,
+        RunCardIconBoostReaperSwing,
+        RunCardIconBoostHexReach,
+        RunCardIconBoostPlagueVenom,
+        RunCardIconBoostPhantomStep,
+        RunCardIconEvolveWispShot,
+        RunCardIconEvolveWispBlaze,
+        RunCardIconEvolveWraithSplit,
+        RunCardIconEvolveWraithGiant,
+        RunCardIconEvolveReaperThrow,
+        RunCardIconEvolveReaperFrenzy,
+        RunCardIconEvolveHexSnipe,
+        RunCardIconEvolveHexBrawler,
+        RunCardIconEvolvePlagueSpit,
+        RunCardIconEvolvePlagueBloat,
+        RunCardIconEvolvePhantomLegion,
+        RunCardIconEvolvePhantomStalker,
+        RunCardIconComboWallCurse,
+        RunCardIconComboDeathMarch,
+        RunCardIconComboCursedBlade,
+        RunCardIconComboRottenLight,
+        RunCardIconComboFoxFire,
+        RunCardIconComboEpidemic,
+    }
+
+    //# 런 카드 줄 안 룰렛 칸의 상태 (run-card-icons §6.2).
+    public enum ERunRouletteState
+    {
+        Idle,       //# 지정 전
+        Targeted,   //# 룰렛 걸림
+        Revealed,   //# 등급 공개 후
+        Locked,     //# 돌린 뒤의 다른 강화 줄
+        Blocked,    //# 강화 카드가 아님
     }
 
     //# 대상 몬스터가 없는 런 카드의 기호 아이콘 — RunCard_IconSymbol.symbol 값명.

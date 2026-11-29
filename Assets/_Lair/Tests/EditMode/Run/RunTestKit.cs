@@ -60,7 +60,7 @@ namespace Lair.Tests.EditMode
                 Ops = Load<RunCard_OpRow>("RunCard_Op").ToArray(),
                 OpRaces = Load<RunCard_Op_RaceRow>("RunCard_Op_Race").ToArray(),
                 ShotFx = Load<RunCard_ShotFxRow>("RunCard_ShotFx").ToArray(),
-                IconRaces = Load<RunCard_IconRaceRow>("RunCard_IconRace").ToArray(),
+                Icons = Load<RunCard_IconRow>("RunCard_Icon").ToArray(),
                 IconSymbols = Load<RunCard_IconSymbolRow>("RunCard_IconSymbol").ToArray(),
                 Secrets = Load<RunSecretRow>("RunSecret").ToArray(),
                 Conditions = Load<RunSecret_ConditionRow>("RunSecret_Condition").ToArray(),
@@ -74,7 +74,7 @@ namespace Lair.Tests.EditMode
             Races.Clear();
             for (int i = 0; i < RunTestKit.Order.Length; ++i)
             {
-                Races.Add(new Race_RunRow { race = RunTestKit.Order[i].ToString(), order = i + 1 });
+                Races.Add(new Race_RunRow { race = RunTestKit.Order[i].ToString(), order = i + 1, iconBgHex = RunTestKit.OrderIconBgHex[i] });
             }
             return this;
         }
@@ -130,6 +130,9 @@ namespace Lair.Tests.EditMode
     {
         //# 6종 후보 순서 (= ERace 정의 순). 출하 Race_Run 은 시험판 슬라이스 1·2 동안 3행이다.
         public static readonly ERace[] Order = { ERace.Ignis, ERace.Lemur, ERace.Nox, ERace.Hexia, ERace.Miar, ERace.Phantas };
+
+        //# Order 와 같은 순서의 아이콘 바탕색 (run-card-icons §3.1).
+        public static readonly string[] OrderIconBgHex = { "#C2551F", "#2F7D8C", "#6D4A9E", "#9C3F74", "#4D7D2C", "#9A8A35" };
 
         public static RunDatabase ShippedDb()
         {

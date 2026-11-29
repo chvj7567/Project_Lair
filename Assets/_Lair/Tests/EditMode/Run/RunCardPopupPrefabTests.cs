@@ -102,7 +102,7 @@ namespace Lair.Tests.EditMode
             }
             foreach (KeyValuePair<string, int> array in new Dictionary<string, int>
             {
-                { "_slots", 3 }, { "_targetButtons", 3 }, { "_targetLabels", 3 }, { "_targetMarkers", 3 }, { "_raceIcons", 6 }, { "_symbolIcons", 3 },
+                { "_slots", 3 }, { "_iconViews", 3 }, { "_rouletteSlots", 3 }, { "_targetMarkers", 3 }, { "_raceIcons", 6 }, { "_symbolIcons", 3 }, { "_cardIcons", 27 },
             })
             {
                 Object[] items = Field<Object[]>(popup, array.Key);
@@ -118,6 +118,20 @@ namespace Lair.Tests.EditMode
                 }
                 Assert.IsTrue(slot.gameObject.activeSelf, slot.name);
             }
+            foreach (RunCardIconView icon in Field<RunCardIconView[]>(popup, "_iconViews"))
+            {
+                foreach (string name in new[] { "_tileFill", "_tileSplit", "_tileFrame", "_art", "_symbol", "_face0Root", "_face0Image", "_face1Root", "_face1Image" })
+                {
+                    PopupWiringAsserts.AssertWired(icon, name, icon.name);
+                }
+            }
+            foreach (RunRouletteSlotView roulette in Field<RunRouletteSlotView[]>(popup, "_rouletteSlots"))
+            {
+                foreach (string name in new[] { "_button", "_group", "_selectFill", "_frame", "_idleMark", "_targetMark", "_actionLabel", "_gradeLabel", "_resultCaption", "_blockedLabel" })
+                {
+                    PopupWiringAsserts.AssertWired(roulette, name, roulette.name);
+                }
+            }
         }
 
         private static Rect WorldRect(Component component)
@@ -128,7 +142,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 입력_위젯은_1280x720_안에_있고_서로_겹치지_않으며_대상_버튼은_자기_줄_높이에_있다()
+        public void 입력_위젯은_1280x720_안에_있고_룰렛_칸은_자기_줄_안에서_다른_요소와_겹치지_않는다()
         {
             GameObject host = new GameObject("host", typeof(RectTransform));
             _spawned.Add(host);
@@ -142,8 +156,9 @@ namespace Lair.Tests.EditMode
             }
 
             CardView[] slots = Field<CardView[]>(popup, "_slots");
-            CHButton[] targets = Field<CHButton[]>(popup, "_targetButtons");
-            List<Component> buttons = new List<Component>(targets)
+            RunRouletteSlotView[] roulettes = Field<RunRouletteSlotView[]>(popup, "_rouletteSlots");
+            RunCardIconView[] icons = Field<RunCardIconView[]>(popup, "_iconViews");
+            List<Component> buttons = new List<Component>
             {
                 Field<CHButton>(popup, "_spinButton"),
                 Field<CHButton>(popup, "_rerollButton"),
@@ -172,14 +187,30 @@ namespace Lair.Tests.EditMode
             for (int i = 0; i < 3; ++i)
             {
                 Rect row = WorldRect(slots[i]);
-                Rect target = WorldRect(targets[i]);
-                Assert.That(target.center.y, Is.InRange(row.yMin, row.yMax), "대상 버튼 " + i);
-                Assert.IsFalse(target.Overlaps(row), "대상 버튼은 줄 밖 " + i);
+                Rect roulette = WorldRect(roulettes[i]);
+                Component pick = Field<CHButton>(slots[i], "_pickButton");
+                Assert.AreSame(pick.transform, roulettes[i].transform.parent, "룰렛 칸의 부모는 PickButton " + i);
+                Assert.Greater(roulette.width * roulette.height, 0f, "룰렛 칸 " + i);
+                Assert.IsTrue(roulette.xMin >= row.xMin - 0.5f && roulette.xMax <= row.xMax + 0.5f && roulette.yMin >= row.yMin - 0.5f && roulette.yMax <= row.yMax + 0.5f,
+                    "룰렛 칸 " + i + " " + roulette + " 줄 " + row);
+                Transform pickVisual = pick.transform.Find("PickVisual");
+                Assert.IsNotNull(pickVisual, "PickVisual " + i);
+                List<Component> others = new List<Component>
+                {
+                    pickVisual, Field<CHText>(slots[i], "_nameText"), Field<CHText>(slots[i], "_descText"),
+                    Field<CHText>(slots[i], "_kindLabel"), Field<CHText>(slots[i], "_countBadge"),
+                };
+                //# 얼굴 칩은 아이콘 사각형 밖으로 나가므로 자식까지 모두 본다.
+                others.AddRange(icons[i].GetComponentsInChildren<RectTransform>(true));
+                foreach (Component other in others)
+                {
+                    Assert.IsFalse(roulette.Overlaps(WorldRect(other)), "룰렛 칸 " + i + " x " + other.name);
+                }
             }
         }
 
         [Test]
-        public void 팝업은_VM을_표시하고_대상_버튼은_획득_없이_대상만_지정한다()
+        public void 팝업은_VM을_표시하고_룰렛_칸은_획득_없이_대상만_지정한다()
         {
             RunSession session = RunSliceKit.SessionWhere(_db,
                 offer => offer.Any(c => c.Card.Category == ERunCardCategory.Boost) && offer.Any(c => c.Card.Category != ERunCardCategory.Boost),
@@ -194,8 +225,8 @@ namespace Lair.Tests.EditMode
             popup.InitUI(new RunCardSelectionArg { ViewModel = vm });
 
             CardView[] slots = Field<CardView[]>(popup, "_slots");
-            CHButton[] targets = Field<CHButton[]>(popup, "_targetButtons");
-            GameObject[] markers = Field<GameObject[]>(popup, "_targetMarkers");
+            CHButton[] targets = Field<RunRouletteSlotView[]>(popup, "_rouletteSlots").Select(r => Field<CHButton>(r, "_button")).ToArray();
+            Image[] markers = Field<Image[]>(popup, "_targetMarkers");
             int boost = -1;
             for (int i = 0; i < 3; ++i)
             {
@@ -204,8 +235,9 @@ namespace Lair.Tests.EditMode
                 boost = isBoost ? i : boost;
                 Assert.AreEqual(data.NameText, TextOf(Field<CHText>(slots[i], "_nameText")));
                 Assert.AreEqual(data.DescriptionText, TextOf(Field<CHText>(slots[i], "_descText")));
-                Assert.AreEqual(isBoost, targets[i].gameObject.activeSelf, "룰렛 대상은 강화 줄만");
-                Assert.IsFalse(markers[i].activeSelf);
+                Assert.IsTrue(targets[i].gameObject.activeSelf, "룰렛 칸은 모든 줄에");
+                Assert.AreEqual(isBoost, targets[i].Interactable, "누를 수 있는 것은 강화 줄만");
+                Assert.IsFalse(markers[i].gameObject.activeSelf);
             }
             Assert.IsFalse(Field<CHButton>(popup, "_spinButton").Interactable);
             Assert.IsFalse(Field<CHButton>(popup, "_rerollButton").Interactable, "다시 뽑기권 0");
@@ -213,7 +245,7 @@ namespace Lair.Tests.EditMode
             Click(targets[boost]);
 
             Assert.IsTrue(vm.Card(boost).IsTarget);
-            Assert.IsTrue(markers[boost].activeSelf);
+            Assert.IsTrue(markers[boost].gameObject.activeSelf);
             Assert.IsTrue(Field<CHButton>(popup, "_spinButton").Interactable);
             Assert.AreEqual(0, acquired);
             Assert.AreEqual(picksBefore, session.Picks.Count);

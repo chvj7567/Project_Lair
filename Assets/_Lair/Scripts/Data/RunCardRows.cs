@@ -67,12 +67,12 @@ namespace Lair.Data
         public string fx;   //# EVisual 값명
     }
 
-    //# RunCard_IconRace.json — 선택적 관계: 대상이 둘 이상인 카드의 대표 몬스터.
+    //# RunCard_Icon.json — 선택적 관계: 아이콘 그림이 있는 카드. PK cardId.
     [Serializable]
-    public class RunCard_IconRaceRow
+    public class RunCard_IconRow
     {
         public string cardId;
-        public string race;
+        public string icon;   //# ERunCardIcon 값명
     }
 
     //# RunCard_IconSymbol.json — 선택적 관계: 대상 몬스터가 없는 카드의 기호 아이콘.
@@ -132,7 +132,7 @@ namespace Lair.Data
         public RunCard_OpRow[] Ops;
         public RunCard_Op_RaceRow[] OpRaces;
         public RunCard_ShotFxRow[] ShotFx;
-        public RunCard_IconRaceRow[] IconRaces;
+        public RunCard_IconRow[] Icons;
         public RunCard_IconSymbolRow[] IconSymbols;
         public RunSecretRow[] Secrets;
         public RunSecret_ConditionRow[] Conditions;

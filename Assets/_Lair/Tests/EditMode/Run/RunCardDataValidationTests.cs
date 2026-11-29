@@ -54,12 +54,23 @@ namespace Lair.Tests.EditMode
             yield return Case("채움_수_부족", "Filler 카드 수", d => d.Config.offerCount = 4);
             yield return Case("효과_지정몬스터가_대상밖", "RunCard_Op_Race", d => d.Cards.OpRaces[0].race = "Nox");
             yield return Case("모르는_연출", "RunCard_ShotFx", d => d.Cards.ShotFx[0].fx = "Nope");
-            yield return Case("조합_대표아이콘_없음", "대표 아이콘",
-                d => d.Cards.IconRaces = Without(d.Cards.IconRaces, r => r.cardId == "Combo_WallCurse"));
-            yield return Case("대표아이콘이_대상밖", "RunCard_IconRace", d => d.Cards.IconRaces.First(r => r.cardId == "Combo_WallCurse").race = "Nox");
-            yield return Case("채움_기호아이콘_없음", "대표 아이콘", d => d.Cards.IconSymbols = Without(d.Cards.IconSymbols, r => r.cardId == "Filler_Hp"));
-            yield return Case("단일대상에_기호아이콘", "대표 아이콘",
+            yield return Case("강화_아이콘행_없음", "아이콘 관계", d => d.Cards.Icons = Without(d.Cards.Icons, r => r.cardId == "Boost_Hp"));
+            yield return Case("채움_기호아이콘_없음", "아이콘 관계", d => d.Cards.IconSymbols = Without(d.Cards.IconSymbols, r => r.cardId == "Filler_Hp"));
+            yield return Case("채움에_아이콘행", "아이콘 관계",
+                d => d.Cards.Icons = Add(d.Cards.Icons, new RunCard_IconRow { cardId = "Filler_Hp", icon = "RunCardIconBoostHp" }));
+            yield return Case("두_아이콘_관계", "아이콘 관계",
                 d => d.Cards.IconSymbols = Add(d.Cards.IconSymbols, new RunCard_IconSymbolRow { cardId = "Boost_WraithShell", symbol = "Coin" }));
+            yield return Case("채움_아닌_카드가_기호만", "아이콘 관계", d =>
+            {
+                d.Cards.Icons = Without(d.Cards.Icons, r => r.cardId == "Boost_WraithShell");
+                d.Cards.IconSymbols = Add(d.Cards.IconSymbols, new RunCard_IconSymbolRow { cardId = "Boost_WraithShell", symbol = "Coin" });
+            });
+            yield return Case("아이콘_모르는_카드", "RunCard_Icon.json", d => d.Cards.Icons[0].cardId = "Nope");
+            yield return Case("아이콘_모르는_값", "RunCard_Icon.json", d => d.Cards.Icons[0].icon = "Nope");
+            yield return Case("아이콘_cardId_중복", "RunCard_Icon.json", d => d.Cards.Icons = Add(d.Cards.Icons, d.Cards.Icons[0]));
+            yield return Case("바탕색_형식", "iconBgHex", d => d.Races[0].iconBgHex = "2F7D8C");
+            yield return Case("바탕색_없음", "iconBgHex", d => d.Races[0].iconBgHex = null);
+            yield return Case("대상_몬스터가_런_종족_밖", "아이콘 바탕색이 없음", d => d.UseSixRaces().Races.RemoveAll(r => r.race == "Hexia"));
 
             yield return Case("능력ID_중복", "RunSecret.json secretId", d => d.Cards.Secrets = Add(d.Cards.Secrets, d.Cards.Secrets[0]));
             yield return Case("능력_문구_없음", "Strings_Ko", d => d.Cards.Secrets[0].descKey = 987654);

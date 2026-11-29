@@ -90,15 +90,19 @@ namespace Lair.Tests.EditMode
             int other = IndexWhere(vm, false);
 
             vm.SelectTarget(other);
-            Assert.IsFalse(vm.Card(other).ShowTargetButton);
+            Assert.AreEqual(ERunRouletteState.Blocked, vm.Card(other).Roulette);
+            Assert.AreEqual(Text(RunStrings.RouletteBlocked), vm.Card(other).TargetButtonText);
+            Assert.IsFalse(vm.Card(other).CanTarget);
             Assert.IsFalse(vm.Card(other).IsTarget);
             Assert.IsFalse(vm.SpinInteractable);
 
+            Assert.AreEqual(ERunRouletteState.Idle, vm.Card(boost).Roulette);
             Assert.AreEqual(Text(RunStrings.TargetButton), vm.Card(boost).TargetButtonText);
             vm.SelectTarget(boost);
 
             Assert.IsTrue(vm.Card(boost).IsTarget);
-            Assert.IsTrue(vm.Card(boost).ShowTargetButton);
+            Assert.AreEqual(ERunRouletteState.Targeted, vm.Card(boost).Roulette);
+            Assert.IsTrue(vm.Card(boost).CanTarget);
             Assert.AreEqual(Text(RunStrings.TargetOn), vm.Card(boost).TargetButtonText);
             Assert.IsNull(vm.Card(boost).TargetColorHex, "공개 전에는 등급 색 없음");
             Assert.IsTrue(vm.SpinInteractable);
@@ -146,6 +150,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(0, _acquired.Count);
             Assert.AreEqual(0, session.Picks.Count);
             Assert.IsTrue(vm.Card(0).IsTarget);
+            Assert.AreEqual(ERunRouletteState.Targeted, vm.Card(0).Roulette);
             Assert.IsNull(vm.RevealedEntry, "연출이 끝나기 전에는 결과를 공개하지 않는다");
             Assert.IsFalse(vm.SpinInteractable);
             Assert.IsFalse(vm.RerollInteractable);
@@ -178,6 +183,9 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(before[2], vm.Card(2).DescriptionText);
             Assert.AreEqual(Text(top.nameKey), vm.Card(1).TargetButtonText);
             Assert.AreEqual(top.colorHex, vm.Card(1).TargetColorHex);
+            Assert.AreEqual(ERunRouletteState.Revealed, vm.Card(1).Roulette);
+            Assert.AreEqual(ERunRouletteState.Locked, vm.Card(0).Roulette, "돌린 뒤의 다른 강화 줄");
+            Assert.AreEqual(Text(RunStrings.TargetButton), vm.Card(0).TargetButtonText);
             Assert.AreEqual(7, vm.RevealedEntry.Grade);
             Assert.IsTrue(vm.IsRespin);
             Assert.IsFalse(vm.Card(1).CanTarget, "공개 뒤에는 대상 변경 불가");
@@ -414,10 +422,11 @@ namespace Lair.Tests.EditMode
                     Assert.IsNotEmpty(data.DescriptionText, context);
                     Assert.IsNotEmpty(data.CategoryText, context);
                     StringAssert.DoesNotContain("{", data.NameText + data.DescriptionText, context);
-                    Assert.IsTrue(data.IconRace.HasValue != data.IconSymbol.HasValue, context + " 아이콘은 정확히 하나");
+                    Assert.IsTrue(data.Icon.HasValue != data.IconSymbol.HasValue, context + " 아이콘은 정확히 하나");
+                    Assert.AreEqual(data.Race.HasValue ? 1 : card.Races.Count, data.FaceRaces.Count, context);
                     Assert.AreEqual(session.PickCountOf(data.CardId, data.Race), data.Stack, context);
                     Assert.AreEqual(card.MaxStack, data.MaxStack, context);
-                    Assert.AreEqual(card.Category == ERunCardCategory.Boost, data.ShowTargetButton, context);
+                    Assert.AreEqual(card.Category == ERunCardCategory.Boost, data.Roulette != ERunRouletteState.Blocked, context);
                     if (card.Target == ERunTarget.EachSpecies)
                     {
                         StringAssert.Contains(data.Race.Value.ToString(), data.NameText, context);

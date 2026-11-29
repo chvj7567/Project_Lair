@@ -17,7 +17,7 @@ namespace Lair.UI
         public Action OnClosed;
     }
 
-    //# 런 카드 선택 모달 (run-roguelike-build §6.6) — CardSelectionPopup 의 Prefab Variant 에 붙는다. 가로 3줄 + 줄 밖 룰렛 대상 버튼 + 영혼 슬롯 바 + 다시 뽑기.
+    //# 런 카드 선택 모달 (run-roguelike-build §6.6) — CardSelectionPopup 의 Prefab Variant 에 붙는다. 가로 3줄(합성 아이콘 + 줄 안 룰렛 칸) + 영혼 슬롯 바 + 다시 뽑기.
     //# 표시·입력만 한다. 상태·규칙은 RunCardPopupViewModel (Rule 02 §6). 릴 연출은 unscaled time — 카드 선택 중 완전 정지에서도 돈다.
     public class RunCardSelectionPopup : UIBase
     {
@@ -26,19 +26,21 @@ namespace Lair.UI
         //# 부제 글로우·칩 틴트에서 제외하는 앞쪽 컬러 아트 수 — CardSelectionPopup 과 같은 프리팹 순서.
         private const int UntintedLeadingCount = 3;
         private static readonly Color ReelIdleColor = new Color32(0xE4, 0xD5, 0xF3, 0xFF);
-        //# 버튼 배경 전환이 없어 비활성은 라벨로 구별한다 — 룰렛 대상·다시 뽑기는 알파, 돌리기는 꺼진 배경(프리팹)에 맞춘 색.
+        //# 버튼 배경 전환이 없어 비활성은 라벨로 구별한다 — 다시 뽑기는 알파, 돌리기는 꺼진 배경(프리팹)에 맞춘 색.
         private const float DisabledLabelAlpha = 0.45f;
         private static readonly Color SpinDisabledLabelColor = new Color32(0xE4, 0xD5, 0xC0, 0xFF);
+        private static readonly Color MarkerPendingColor = new Color(1f, 0.97f, 0.75f);   //# 등급 공개 전 줄 금색 틀
 
         [SerializeField] private CardView[] _slots = new CardView[3];
         [SerializeField] private CHText _subtitleText;
         [SerializeField] private Image[] _kindTintImages;
         [SerializeField] private Sprite[] _raceIcons = new Sprite[6];     //# 인덱스 = (int)ERace
         [SerializeField] private Sprite[] _symbolIcons = new Sprite[3];   //# 인덱스 = (int)ERunCardSymbol
-        //# 줄 밖 오른쪽 룰렛 대상 버튼 3개 — 라벨·강조 표시는 같은 인덱스.
-        [SerializeField] private CHButton[] _targetButtons = new CHButton[3];
-        [SerializeField] private CHText[] _targetLabels = new CHText[3];
-        [SerializeField] private GameObject[] _targetMarkers = new GameObject[3];
+        [SerializeField] private Sprite[] _cardIcons = new Sprite[27];    //# 인덱스 = (int)ERunCardIcon
+        //# 줄마다 하나 — 인덱스 = _slots 와 같다.
+        [SerializeField] private RunCardIconView[] _iconViews = new RunCardIconView[3];
+        [SerializeField] private RunRouletteSlotView[] _rouletteSlots = new RunRouletteSlotView[3];
+        [SerializeField] private Image[] _targetMarkers = new Image[3];
         //# 영혼 슬롯 바
         [SerializeField] private CHText _shardText;
         [SerializeField] private CHText _guideText;
@@ -53,8 +55,6 @@ namespace Lair.UI
         private RectTransform _reelRect;
         private Vector2 _reelRestPosition;
         //# 버튼 라벨과 프리팹 원래 색 — Awake 에서 1회 캐싱.
-        private TMP_Text[] _targetLabelTexts;
-        private Color[] _targetLabelColors;
         private TMP_Text _spinLabel;
         private Color _spinLabelColor;
         private TMP_Text _rerollLabel;
@@ -62,13 +62,6 @@ namespace Lair.UI
 
         private void Awake()
         {
-            _targetLabelTexts = new TMP_Text[_targetLabels.Length];
-            _targetLabelColors = new Color[_targetLabels.Length];
-            for (int i = 0; i < _targetLabels.Length; ++i)
-            {
-                _targetLabelTexts[i] = _targetLabels[i] != null ? _targetLabels[i].GetComponent<TMP_Text>() : null;
-                _targetLabelColors[i] = _targetLabelTexts[i] != null ? _targetLabelTexts[i].color : Color.white;
-            }
             _spinLabel = _spinButton != null ? _spinButton.GetComponentInChildren<TMP_Text>(true) : null;
             _spinLabelColor = _spinLabel != null ? _spinLabel.color : Color.white;
             _rerollLabel = _rerollButton != null ? _rerollButton.GetComponentInChildren<TMP_Text>(true) : null;
@@ -100,12 +93,12 @@ namespace Lair.UI
                 onClosed?.Invoke();
             });
 
-            for (int i = 0; i < _targetButtons.Length; ++i)
+            for (int i = 0; i < _rouletteSlots.Length; ++i)
             {
-                if (_targetButtons[i] == null)
+                if (_rouletteSlots[i] == null)
                     continue;
                 int index = i;
-                _targetButtons[i].OnClick(() => _vm?.SelectTarget(index), closeDisposable);
+                _rouletteSlots[i].OnClick(() => _vm?.SelectTarget(index), closeDisposable);
             }
             if (_spinButton != null)
             {
@@ -158,11 +151,13 @@ namespace Lair.UI
                     if (used)
                     {
                         int index = i;
-                        _slots[i].BindRun(data, IconOf(data), () => HandleAcquire(index));
+                        //# 축 아이콘은 끄고(null) 합성 아이콘은 RunCardIconView 가 그린다.
+                        _slots[i].BindRun(data, null, () => HandleAcquire(index));
+                        ShowIcon(i, data);
                         _slots[i].SetInteractable(data.CanAcquire);
                     }
                 }
-                ShowTarget(i, data);
+                ShowRoulette(i, data);
             }
             if (_shardText != null)
             {
@@ -201,35 +196,47 @@ namespace Lair.UI
             ShowReel(_vm.RevealedEntry, _idleReelLabel);
         }
 
-        private void ShowTarget(int index, RunCardViewData data)
+        private void ShowRoulette(int index, RunCardViewData data)
         {
-            bool show = data != null && data.ShowTargetButton;
-            if (index < _targetButtons.Length && _targetButtons[index] != null)
+            if (data != null && index < _rouletteSlots.Length && _rouletteSlots[index] != null)
             {
-                _targetButtons[index].gameObject.SetActive(show);
-                if (show)
-                {
-                    _targetButtons[index].Interactable = data.CanTarget;
-                }
+                _rouletteSlots[index].Show(data);
             }
             if (index < _targetMarkers.Length && _targetMarkers[index] != null)
             {
-                _targetMarkers[index].SetActive(show && data.IsTarget);
-            }
-            if (show && index < _targetLabels.Length && _targetLabels[index] != null)
-            {
-                _targetLabels[index].SetText(data.TargetButtonText);
-                //# 결과 공개 전에는 프리팹 글자색, 등급 색은 공개 뒤에만. 대상으로 고른 줄은 잠겨도 흐리게 하지 않는다.
-                if (_targetLabelTexts != null && index < _targetLabelTexts.Length && _targetLabelTexts[index] != null)
+                bool marked = data != null && data.IsTarget;
+                _targetMarkers[index].gameObject.SetActive(marked);
+                if (marked)
                 {
-                    Color color = data.TargetColorHex != null ? ParseColor(data.TargetColorHex) : _targetLabelColors[index];
-                    if (data.IsTarget)
-                    {
-                        color.a = 1f;
-                    }
-                    _targetLabelTexts[index].color = WithEnabledAlpha(color, data.CanTarget || data.IsTarget);
+                    _targetMarkers[index].color = data.TargetColorHex != null ? ParseColor(data.TargetColorHex) : MarkerPendingColor;
                 }
             }
+        }
+
+        private void ShowIcon(int index, RunCardViewData data)
+        {
+            if (index >= _iconViews.Length || _iconViews[index] == null)
+                return;
+
+            RunCardIconView view = _iconViews[index];
+            if (data.IconSymbol.HasValue)
+            {
+                view.ShowSymbol(SpriteAt(_symbolIcons, (int)data.IconSymbol.Value));
+                return;
+            }
+            Sprite art = data.Icon.HasValue ? SpriteAt(_cardIcons, (int)data.Icon.Value) : null;
+            Color? bg2 = data.BgColor2Hex != null ? ParseColor(data.BgColor2Hex) : (Color?)null;
+            view.ShowCard(art, ParseColor(data.CategoryColorHex), ParseColor(data.BgColorHex), bg2, FaceOf(data, 0), FaceOf(data, 1));
+        }
+
+        private Sprite FaceOf(RunCardViewData data, int order)
+        {
+            return order < data.FaceRaces.Count ? SpriteAt(_raceIcons, (int)data.FaceRaces[order]) : null;
+        }
+
+        private static Sprite SpriteAt(Sprite[] sprites, int index)
+        {
+            return index >= 0 && index < sprites.Length ? sprites[index] : null;
         }
 
         private static Color WithEnabledAlpha(Color color, bool enabled)
@@ -239,13 +246,6 @@ namespace Lair.UI
                 color.a = DisabledLabelAlpha;
             }
             return color;
-        }
-
-        private Sprite IconOf(RunCardViewData data)
-        {
-            Sprite[] icons = data.IconRace.HasValue ? _raceIcons : _symbolIcons;
-            int index = data.IconRace.HasValue ? (int)data.IconRace.Value : data.IconSymbol.HasValue ? (int)data.IconSymbol.Value : -1;
-            return index >= 0 && index < icons.Length ? icons[index] : null;
         }
 
         //# 눌린 줄이 있으면 눌리지 않은 줄을 어둡게.

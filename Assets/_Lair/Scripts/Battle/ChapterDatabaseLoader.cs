@@ -602,7 +602,7 @@ namespace Lair.Battle
             EData[] keys =
             {
                 EData.RunCardCategory, EData.RunCard, EData.RunCard_Species, EData.RunCard_Limit, EData.RunCard_Op, EData.RunCard_Op_Race,
-                EData.RunCard_ShotFx, EData.RunCard_IconRace, EData.RunCard_IconSymbol, EData.RunSecret, EData.RunSecret_Condition,
+                EData.RunCard_ShotFx, EData.RunCard_Icon, EData.RunCard_IconSymbol, EData.RunSecret, EData.RunSecret_Condition,
                 EData.RunSecret_Condition_Card, EData.RunSecret_Reward,
             };
             string[] json = new string[keys.Length];
@@ -623,7 +623,7 @@ namespace Lair.Battle
                     Ops = JsonArrayUtility.FromJsonArray<RunCard_OpRow>(json[4]),
                     OpRaces = JsonArrayUtility.FromJsonArray<RunCard_Op_RaceRow>(json[5]),
                     ShotFx = JsonArrayUtility.FromJsonArray<RunCard_ShotFxRow>(json[6]),
-                    IconRaces = JsonArrayUtility.FromJsonArray<RunCard_IconRaceRow>(json[7]),
+                    Icons = JsonArrayUtility.FromJsonArray<RunCard_IconRow>(json[7]),
                     IconSymbols = JsonArrayUtility.FromJsonArray<RunCard_IconSymbolRow>(json[8]),
                     Secrets = JsonArrayUtility.FromJsonArray<RunSecretRow>(json[9]),
                     Conditions = JsonArrayUtility.FromJsonArray<RunSecret_ConditionRow>(json[10]),

@@ -13,14 +13,14 @@ namespace Lair.RunMode
         public const int StartButton = 1925;      //# 런 시작
         public const int SpinButton = 1926;       //# 돌리기 · 조각 {0}개
         public const int RespinButton = 1927;     //# 한 번 더 · 조각 {0}개
-        public const int TargetButton = 1928;     //# 룰렛 대상
+        public const int TargetButton = 1928;     //# 룰렛 걸기
         public const int AcquireButton = 1929;    //# 획득
         public const int ShardsNeeded = 1930;     //# 조각 {0}개 필요 · 보유 {1}
         public const int NotTargetable = 1931;    //# 등급 영향 없음
         public const int RespinWarning = 1932;    //# 결과가 새 등급으로 바뀌어요
         public const int ShardLabel = 1940;       //# 영혼 조각 {0}
-        public const int TargetLabel = 1941;      //# 룰렛 대상: {0}
-        public const int PickTarget = 1942;       //# 룰렛 대상을 고르세요
+        public const int TargetLabel = 1941;      //# {0}에 룰렛을 걸었어요
+        public const int PickTarget = 1942;       //# 룰렛을 걸 강화 카드를 고르세요
         public const int BattleTitle = 1944;      //# 런 · {0}
         public const int ActiveNoSlot = 1945;     //# 액티브 선택에는 영혼 슬롯을 쓸 수 없어요
         public const int GradeEffect = 1946;      //# 효과 {0} (키 매핑 없는 수치 대비)
@@ -48,7 +48,7 @@ namespace Lair.RunMode
         public const int SubStart = 1992;         //# {0} · 전투 시작
         public const int SubHp = 1993;            //# {0} · 영웅 HP {1}% 도달
         public const int CategoryBoost = 1994;    //# 강화 (CategoryBoost + (int)ERunCardCategory — 강화·변신·조합·채움 연속 id)
-        public const int TargetOn = 1998;         //# 대상
+        public const int TargetOn = 1998;         //# 룰렛 걸림
         public const int BoostOnly = 1999;        //# 강화 카드에만 룰렛을 걸 수 있어요
         public const int RerollButton = 2000;     //# 다시 뽑기 ({0})
         public const int SecretBanner = 2001;     //# 숨은 능력 발견! {0} - {1}
@@ -95,6 +95,8 @@ namespace Lair.RunMode
         public const int ResultCardCount = 2097;  //# {0} x{1}
         public const int ResultCardMore = 2098;   //# 외 {0}장
         public const int ResultGrade = 2100;      //# [{0}]
+        public const int RouletteBlocked = 2101;  //# 강화 / 카드만 (강화가 아닌 줄의 룰렛 칸)
+        public const int RouletteResult = 2102;   //# 룰렛 결과 — 프리팹 CHText 가 직접 쓴다
 
         //# 등급 수치가 별도 표기되는 카드의 수치 없는 설명으로 연결한다.
         public static int ScaledCardContext(Lair.Data.ECardId card)

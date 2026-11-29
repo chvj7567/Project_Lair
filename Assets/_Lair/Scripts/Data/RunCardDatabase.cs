@@ -24,7 +24,7 @@ namespace Lair.Data
         public int MaxStack;   //# 0 = 상한 없음(RunCard_Limit 행 없음)
         public readonly List<RunOp> Ops = new List<RunOp>();
         public EVisual? ShotFx;
-        public ERace? IconRace;
+        public ERunCardIcon? Icon;
         public ERunCardSymbol? IconSymbol;
     }
 
@@ -83,7 +83,7 @@ namespace Lair.Data
             db.LoadOps(data.Ops, errors);
             db.LoadOpRaces(data.OpRaces, errors);
             db.LoadShotFx(data.ShotFx, errors);
-            db.LoadIcons(data.IconRaces, data.IconSymbols, errors);
+            db.LoadIcons(data.Icons, data.IconSymbols, errors);
             db.ValidateCards(offerCount, errors);
             db.ValidatePlaceholders(text, errors);
             db.LoadSecrets(data.Secrets, formation, stringExists, errors);
@@ -249,17 +249,17 @@ namespace Lair.Data
             }
         }
 
-        private void LoadIcons(RunCard_IconRaceRow[] races, RunCard_IconSymbolRow[] symbols, List<string> errors)
+        private void LoadIcons(RunCard_IconRow[] icons, RunCard_IconSymbolRow[] symbols, List<string> errors)
         {
-            foreach (RunCard_IconRaceRow row in Rows(races))
+            foreach (RunCard_IconRow row in Rows(icons))
             {
                 RunCard card = GetCard(row.cardId);
-                if (card == null || card.IconRace.HasValue || FormationDatabase.TryParseEnum(row.race, out ERace race) == false || card.Races.Contains(race) == false)
+                if (card == null || card.Icon.HasValue || FormationDatabase.TryParseEnum(row.icon, out ERunCardIcon icon) == false)
                 {
-                    errors.Add($"RunCard_IconRace.json ({row.cardId}, {row.race}) 의 몬스터가 그 카드 대상이 아니거나 중복");
+                    errors.Add($"RunCard_Icon.json ({row.cardId}, {row.icon}) 가 알 수 없는 값이거나 중복");
                     continue;
                 }
-                card.IconRace = race;
+                card.Icon = icon;
             }
             foreach (RunCard_IconSymbolRow row in Rows(symbols))
             {
@@ -307,11 +307,9 @@ namespace Lair.Data
                 {
                     errors.Add($"RunCard {card.Id} 채움 카드만 RunCard_Limit 행이 없어야 함");
                 }
-                bool needsRaceIcon = card.Races.Count >= 2;
-                bool needsSymbol = card.Target == ERunTarget.Team;
-                if (card.IconRace.HasValue != needsRaceIcon || card.IconSymbol.HasValue != needsSymbol)
+                if (card.Icon.HasValue == filler || card.IconSymbol.HasValue != filler)
                 {
-                    errors.Add($"RunCard {card.Id} 대표 아이콘이 하나로 정해지지 않음(RunCard_IconRace·RunCard_IconSymbol)");
+                    errors.Add($"RunCard {card.Id} 아이콘 관계가 분류에 맞지 않음(채움은 RunCard_IconSymbol 만, 그 밖은 RunCard_Icon 만)");
                 }
             }
             if (fillers < offerCount)

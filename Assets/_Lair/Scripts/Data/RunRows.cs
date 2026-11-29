@@ -60,6 +60,7 @@ namespace Lair.Data
     {
         public string race;   //# ERace 값명
         public int order;     //# 정렬 기준(유일, 오름차순)
+        public string iconBgHex;   //# 런 카드 아이콘 바탕색 "#RRGGBB"
     }
 
     //# SoulGrade.json — 핵심 엔티티: 영혼 등급 하나(1~7).
