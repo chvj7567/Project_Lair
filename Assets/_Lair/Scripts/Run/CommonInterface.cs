@@ -128,6 +128,9 @@ namespace Lair.RunMode
 
         bool TryBuyRelic();
 
+        //# 일반 칸을 그 둥지에 적용할 수 있는가(둥지 한도·강화 카드 자격) — 엽전은 보지 않는다. 둥지 선택 UI 의 활성 판정용.
+        bool CanBuy(int index, int nestIndex);
+
         //# 일반 칸을 다시 뽑는다(유물 칸 불변).
         bool TryRefresh();
 

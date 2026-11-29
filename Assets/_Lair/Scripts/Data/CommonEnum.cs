@@ -139,6 +139,7 @@
         RunStartPopup,         //# 런 시작 종족 편성 — 마을 HUD "런 시작" 버튼이 여는 팝업 (run-start-formation-soul-slot §3). 값명 = 프리팹 파일명.
         RunCardPanel,          //# Run 전투 오른쪽 카드 선택 패널 + 영혼 슬롯 (§6). 값명 = 프리팹 파일명.
         RunCardSelectionPopup, //# 런 카드 선택 모달 — CardSelectionPopup 의 Prefab Variant (run-roguelike-build §6.6).
+        RunShopPopup,          //# 런 상점 — 전투 승리 후 결과창 [상점으로] 가 여는 팝업 (run-roguelike-build §5, §6.6). 값명 = 프리팹 파일명.
     }
 
     //# 몬스터 강화 전신 시트 세트(monster-tier-sheets §7.2) — 값명 = MonsterTierSheetSet SO 파일명 = Addressables 주소. <기준몬스터>T<티어>.

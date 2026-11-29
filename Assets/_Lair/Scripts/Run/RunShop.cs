@@ -125,6 +125,12 @@ namespace Lair.RunMode
             return true;
         }
 
+        public bool CanBuy(int index, int nestIndex)
+        {
+            RunShopSlot slot = SlotAt(index);
+            return slot != null && slot.Item.Kind != ERunShopKind.TierUp && CanApply(slot, nestIndex);
+        }
+
         //# 새로고침은 구매가 아니다(빈손 연속에 영향 없음). 유물 칸은 그대로 둔다.
         public bool TryRefresh()
         {

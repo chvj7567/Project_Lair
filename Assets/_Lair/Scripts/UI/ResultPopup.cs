@@ -164,6 +164,8 @@ namespace Lair.UI
         [SerializeField] private Sprite _abyssCrystalIcon;
         [SerializeField] private CHButton _retryButton;
         [SerializeField] private CHButton _villageButton;
+        //# 런 승리 + 다음 스테이지 + 상점 표시기 등록 때만 보이는 [상점으로] — 프리팹에 없으면(null) 기존 동작.
+        [SerializeField] private CHButton _shopButton;
 
         private bool _sceneLoadRequested;
         private bool _isDaily;
@@ -221,6 +223,8 @@ namespace Lair.UI
                 }
             }
 
+            ApplyShopButton((arg as ResultPopupArg)?.OnRunShop);
+
             //# CHButton.OnClick(Action, CompositeDisposable) — closeDisposable.Clear() 시 자동 해제
             if (_retryButton != null)
             {
@@ -231,6 +235,18 @@ namespace Lair.UI
             {
                 _villageButton.OnClick(OnClickToVillage, closeDisposable);
             }
+        }
+
+        //# [상점으로] — OnRunShop 이 있을 때만 표시하고 누르면 호출한다. 풀 재사용 팝업이라 매 InitUI 마다 확정한다.
+        private void ApplyShopButton(System.Action onRunShop)
+        {
+            if (_shopButton == null)
+                return;
+            _shopButton.gameObject.SetActive(onRunShop != null);
+            if (onRunShop == null)
+                return;
+            _shopButton.SetText(LookupString(RunStrings.ShopEnter, "상점으로"));
+            _shopButton.OnClick(onRunShop, closeDisposable);
         }
 
         //# 항목 줄 데이터 조립 — 승리=클리어 시간(+NEW), 패배=영웅 남은 HP. 소울/XP 는 메타가 있을 때만.

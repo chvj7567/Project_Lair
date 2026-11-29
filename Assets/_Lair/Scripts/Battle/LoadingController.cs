@@ -48,6 +48,8 @@ namespace Lair.Battle
             //# 2. 패키지 초기화
             CHMUI.Instance.Init();
             CHMPool.Instance.Init();
+            //# 런 상점 표시기 등록 — 미등록이면 런 승리 뒤 상점 없이 기존 결과창 동작(RunShopFlow).
+            Lair.RunMode.RunShopFlow.Presenter = new RunShopPresenter();
             //# BGM 키 2종을 bgmKeys 로 넘겨 loop=true 채널 구성.
             CHMSound.Instance.Init<EAudio>(EAudio.Bgm, EAudio.VillageBgm);
             //# Init 으로 AudioSource 생성 직후 인스펙터 볼륨을 즉시 적용 — 타이밍 보장.

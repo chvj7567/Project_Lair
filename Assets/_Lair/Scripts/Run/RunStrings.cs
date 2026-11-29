@@ -61,6 +61,30 @@ namespace Lair.RunMode
         public const int OrderNth = 1964;         //# {0}번째 선택
         public const int BandLabel = 1965;        //# {0}번째 · {1} 둥지
 
+        //# 런 상점 (run-roguelike-build §5, §6.6) — 상품 이름·설명·유물 문구는 각 데이터의 nameKey/descKey 가 소유한다.
+        public const int ShopTierName = 2050;     //# {0} 티어 강화 T{1}→T{2}
+        public const int ShopTierDesc = 2051;     //# 몬스터의 모습이 바뀌고 강타가 강해져요 · 다음 전투부터
+        public const int ShopStrike = 2066;       //# {0}: {1}번째 적중마다 추가 피해 +{2}%
+        public const int ShopMerchant = 2067;     //# 유물 상인이 왔어요
+        public const int ShopTitle = 2068;        //# 상점 · {0} 클리어
+        public const int ShopNextOpponent = 2069; //# 다음 상대 {0} {1} ({2})
+        public const int ShopCoins = 2070;        //# 엽전 {0} (잔액·가격 버튼 공통)
+        public const int ShopBought = 2071;       //# 구매함
+        public const int ShopShort = 2072;        //# 엽전 {0} 부족
+        public const int ShopRefresh = 2073;      //# 새로고침 {0}
+        public const int ShopNextBattle = 2074;   //# 다음 전투
+        public const int ShopEnter = 2075;        //# 상점으로 (결과창 버튼)
+        public const int ShopNest = 2076;         //# 둥지 {0}
+        public const int ShopNestOutput = 2077;   //# 증원 +{0}
+        public const int ShopNestHaste = 2078;    //# 가속 {0}
+        public const int ShopHint = 2079;         //# 둥지 상품은 구매를 누른 뒤 둥지를 고르세요
+        public const int ShopPickNest = 2080;     //# {0} - 적용할 둥지를 고르세요
+        public const int ShopDone = 2081;         //# {0} 구매했어요
+        public const int ShopFailed = 2082;       //# 구매할 수 없어요
+        public const int ShopMerchantTag = 2083;  //# 유물 상인 · 이번 런 끝까지
+        public const int ShopPair = 2084;         //# {0}: {1}
+        public const int ShopNestHeader = 2085;   //# 둥지 6곳
+
         //# 등급 수치가 별도 표기되는 카드의 수치 없는 설명으로 연결한다.
         public static int ScaledCardContext(Lair.Data.ECardId card)
         {

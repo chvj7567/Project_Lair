@@ -249,6 +249,17 @@
 | 43 | `TowerFloorCell` | `TowerPopup` | Village |
 | 43a | `FormationFilterButton` | `FormationPopup` | Village |
 
+### 2.4a 런 시험판 추가 프리팹 (2026-11-29, T6 분류 보강)
+
+위 표에 없던 런 모드 프리팹의 분류 기록이다(T6 목록 기준 인벤토리 56개). 크기·앵커는 값을 새로 읽지 않고 `RunStartPopup`·기존 셀 행과 같은 분류로 둔다(추정, 실측은 게이트 V3 캡처로 확인).
+
+| 프리팹 | 씬 | 구분 | 앵커·크기 | 비고 |
+|---|---|---|---|---|
+| `RunShopPopup` | Battle(결과창 [상점으로] 에서 열림) | 팝업(EUI) | 큰 규격 1136x640 중앙 (`RunStartPopup` 과 같은 계열) | 팝업 순회(T7 등)는 열리는 씬인 배틀 목록 |
+| `RunShopSlot` | Battle | 셀 | 부모 `RunShopPopup` 의 고정 크기 셀 | 비율 의존 없음, 내부 크기 미확인 |
+| `RunShopRelicSlot` | Battle | 셀 | 부모 `RunShopPopup` 의 고정 크기 셀 | 위와 같음 |
+| `RunShopNest` | Battle | 셀 | 부모 `RunShopPopup` 의 고정 크기 셀 | 위와 같음 |
+
 ### 2.5 로딩 씬 직접 배치 UI (1행, 요소 6개)
 
 | # | 묶음 | 씬 | 구분 | 현재 | 판정 | 보정 |
