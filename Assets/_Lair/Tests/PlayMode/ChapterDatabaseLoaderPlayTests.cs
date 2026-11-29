@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using ChvjUnityInfra;
 using Lair.Battle;
 using Lair.Data;
+using Lair.RunMode;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -29,6 +30,7 @@ namespace Lair.Tests.PlayMode
         private TowerDatabase _tower;
         private DailyDatabase _daily;
         private GrowthDatabase _growth;
+        private RunDatabase _run;
         private int _chapterCount;
         private object _growthValidated;
         private object _loading;
@@ -59,6 +61,7 @@ namespace Lair.Tests.PlayMode
             _tower = TowerDatabase.Current;
             _daily = DailyDatabase.Current;
             _growth = GrowthDatabase.Current;
+            _run = RunDatabase.Current;
             _chapterCount = StageProgress.ChapterCount;
             _growthValidated = LoaderField("_growthShopValidatedFor").GetValue(null);
             _loading = LoaderField("_loading").GetValue(null);
@@ -92,6 +95,7 @@ namespace Lair.Tests.PlayMode
             TowerDatabase.Current = _tower;
             DailyDatabase.Current = _daily;
             GrowthDatabase.Current = _growth;
+            RunDatabase.Current = _run;
             StageProgress.ConfigureChapterCount(_chapterCount);
             LoaderField("_growthShopValidatedFor").SetValue(null, _growthValidated);
             LoaderField("_loading").SetValue(null, _loading);
@@ -129,6 +133,23 @@ namespace Lair.Tests.PlayMode
             Assert.AreSame(task.Result, ChapterDatabase.Current);
             Assert.AreEqual(task.Result.ChapterCount, StageProgress.ChapterCount);
             Assert.IsNull(LoaderField("_loading").GetValue(null), "끝난 로드는 _loading 에서 비워진다");
+        }
+
+        //# 로더가 RunConfig_StageCap 을 런 DB 에 넘기지 않으면 상한이 조용히 풀린다(run-roguelike-build §6.1).
+        [UnityTest]
+        public IEnumerator 로드하면_런_데이터에_출하_스테이지_상한_1_3이_적용된다()
+        {
+            yield return EnsureCHMReady();
+            RunDatabase.Current = null;
+
+            Task<ChapterDatabase> task = ChapterDatabaseLoader.EnsureLoadedAsync();
+            yield return WaitFor(task);
+
+            Assert.IsNotNull(task.Result, "로드 실패 — Console 의 [ChapterDatabaseLoader] 오류 확인");
+            Assert.IsNotNull(RunDatabase.Current, "런 데이터 로드 실패 — Console 의 [ChapterDatabaseLoader] 오류 확인");
+            Assert.AreEqual(3, RunDatabase.Current.LastStageLinear);
+            Assert.IsTrue(RunShopFlow.HasNextStage(task.Result, RunDatabase.Current, 2));
+            Assert.IsFalse(RunShopFlow.HasNextStage(task.Result, RunDatabase.Current, 3));
         }
 
         [UnityTest]
