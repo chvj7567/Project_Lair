@@ -220,6 +220,8 @@ namespace Lair.RunMode
             RunCardChoice choice = _choices[index];
             if (_slot.TryCommit(index, out int grade) == false)
                 return;
+            //# 첫 제시를 마쳤으니 합류 보장은 소멸한다(§4.5-3).
+            _session.ConsumeJoinGuarantees();
             _onAcquired?.Invoke(choice, grade);
         }
 
@@ -251,7 +253,7 @@ namespace Lair.RunMode
             for (int i = 0; i < card.Ops.Count; ++i)
             {
                 RunOp op = card.Ops[i];
-                if (op.Op == ERunOp.OutputAdd || op.Op == ERunOp.Coin)
+                if (op.Op == ERunOp.OutputAdd || op.Op == ERunOp.Coin || op.Op == ERunOp.PoisonStackAdd)
                 {
                     values[i] = ((int)Math.Round(op.Value)).ToString();
                     continue;

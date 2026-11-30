@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Lair.Data;
 
 namespace Lair.RunMode
@@ -17,6 +19,63 @@ namespace Lair.RunMode
                 }
             }
             return grade;
+        }
+
+        //# 합류 보정 (§5.4) — 영입으로 처음 합류하는 몬스터가 받는 보유 카드 수 = max(min, floor(출전 몬스터들의 보유 카드 수 합 / 출전 종류 수)). 출전 몬스터가 없으면 min.
+        public static int JoinCards(IReadOnlyList<int> activeCardCounts, int min)
+        {
+            if (activeCardCounts == null || activeCardCounts.Count == 0)
+                return min;
+            int sum = 0;
+            foreach (int count in activeCardCounts)
+            {
+                sum += count;
+            }
+            return Math.Max(min, sum / activeCardCounts.Count);
+        }
+    }
+
+    //# 종류 보너스 배율 — 보너스가 없으면 둘 다 1.
+    public readonly struct RunTeamBonus
+    {
+        public readonly float HpMul;
+        public readonly float PowerMul;
+
+        public RunTeamBonus(float hpMul, float powerMul)
+        {
+            HpMul = hpMul;
+            PowerMul = powerMul;
+        }
+    }
+
+    //# 종류 보너스 (run-roguelike-build §5.5) — 출전 몬스터 종류 수별 팀 HP·공격 배율. Unity 비의존 순수 함수.
+    public static class RunSpeciesBonusRules
+    {
+        //# 그 종류 수의 행이 있으면 그 배율, 없으면(3종 이하 등) 1.
+        public static RunTeamBonus Resolve(RunDatabase db, int activeRaceCount)
+        {
+            if (db != null)
+            {
+                foreach (RunSpeciesBonusRow row in db.SpeciesBonuses)
+                {
+                    if (row.speciesCount == activeRaceCount)
+                        return new RunTeamBonus(row.hpMul, row.powerMul);
+                }
+            }
+            return new RunTeamBonus(1f, 1f);
+        }
+
+        //# 상점 띠용 — 현재 종류 수보다 큰 가장 작은 보너스 행. 없으면 null.
+        public static RunSpeciesBonusRow Next(RunDatabase db, int activeRaceCount)
+        {
+            if (db == null)
+                return null;
+            foreach (RunSpeciesBonusRow row in db.SpeciesBonuses)
+            {
+                if (row.speciesCount > activeRaceCount)
+                    return row;
+            }
+            return null;
         }
     }
 

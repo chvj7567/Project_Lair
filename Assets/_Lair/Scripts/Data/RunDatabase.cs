@@ -26,6 +26,7 @@ namespace Lair.Data
         private readonly List<RunConfig_NestRow> _nestMap = new List<RunConfig_NestRow>();
         private readonly Dictionary<string, HeroArchetype_RunHintRow> _hints = new Dictionary<string, HeroArchetype_RunHintRow>();
         private readonly Dictionary<string, int> _skillDescKeys = new Dictionary<string, int>();
+        private readonly List<RunSpeciesBonusRow> _speciesBonuses = new List<RunSpeciesBonusRow>();
 
         private RunDatabase(RunConfigRow config, SoulSlotRow slot)
         {
@@ -41,6 +42,8 @@ namespace Lair.Data
         //# 런 상점·티어 강타·유물 상인 (run-roguelike-build §5, §9). 입력(RunDataSet.Shop)이 없으면 null.
         public RunShopDatabase Shop { get; private set; }
         public SoulSlotRow Slot { get; }
+        //# 출전 종류 수별 팀 강화 (run-roguelike-build §5.5) — speciesCount 오름차순. 행이 없으면 빈 목록(보너스 없음).
+        public IReadOnlyList<RunSpeciesBonusRow> SpeciesBonuses => _speciesBonuses;
 
         //# 고른 순서 -> 둥지 번호 표(RunConfig_Nest). 둥지 수 = 행 수.
         public IReadOnlyList<RunConfig_NestRow> NestMap => _nestMap;
@@ -128,6 +131,7 @@ namespace Lair.Data
             db.LoadSpeciesAll(data.SpeciesAll, formation, cards, errors);
             db.LoadHints(data.Hints, stringExists, chapters, errors);
             db.LoadSkillDescs(data.SkillDescs, stringExists, heroSkills, errors);
+            db.LoadSpeciesBonuses(data.SpeciesBonus, errors);
             if (errors.Count > 0)
                 throw new ChapterDataException("런 데이터 검증 실패:\n - " + string.Join("\n - ", errors));
             return db;
@@ -151,6 +155,10 @@ namespace Lair.Data
                 || Config.heroHpStep < 0f || Config.heroPowerStep < 0f)
             {
                 errors.Add("RunConfig 영웅 배율(base·bossHpMul)은 0 보다 크고 step 은 0 이상이어야 함");
+            }
+            if (Config.joinCardsMin < 0 || Config.joinGuaranteeCount < 0)
+            {
+                errors.Add("RunConfig joinCardsMin·joinGuaranteeCount 는 0 이상이어야 함");
             }
             if (Config.relicMerchantChance < 0 || Config.relicMerchantChance > 100)
             {
@@ -589,6 +597,29 @@ namespace Lair.Data
                 }
                 list.Add(monster);
             }
+        }
+
+        //# speciesCount 유일·시작 선택 수 초과, 배율 1 이상(§9.3). 오름차순으로 보관한다.
+        private void LoadSpeciesBonuses(RunSpeciesBonusRow[] rows, List<string> errors)
+        {
+            HashSet<int> seen = new HashSet<int>();
+            foreach (RunSpeciesBonusRow row in rows ?? Array.Empty<RunSpeciesBonusRow>())
+            {
+                if (row == null)
+                    continue;
+                if (row.speciesCount <= Config.pickCount || seen.Add(row.speciesCount) == false)
+                {
+                    errors.Add($"RunSpeciesBonus.json speciesCount {row.speciesCount} 가 시작 선택 수 {Config.pickCount} 이하이거나 중복");
+                    continue;
+                }
+                if (row.hpMul >= 1f == false || row.powerMul >= 1f == false)
+                {
+                    errors.Add($"RunSpeciesBonus.json speciesCount {row.speciesCount} 의 hpMul·powerMul 은 1 이상이어야 함");
+                    continue;
+                }
+                _speciesBonuses.Add(row);
+            }
+            _speciesBonuses.Sort((a, b) => a.speciesCount.CompareTo(b.speciesCount));
         }
 
         private static int FirstKey(IEnumerable<int> keys)

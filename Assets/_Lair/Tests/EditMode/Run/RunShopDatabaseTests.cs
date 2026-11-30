@@ -28,13 +28,13 @@ namespace Lair.Tests.EditMode
         //# ---------- 출하 값 ----------
 
         [Test]
-        public void 출하_JSON_그대로_3종_기준으로_부팅_검증을_통과한다()
+        public void 출하_JSON_그대로_6종_기준으로_부팅_검증을_통과한다()
         {
             RunDatabase db = null;
             Assert.DoesNotThrow(() => db = RunShopKit.BuildRawShipped());
 
-            Assert.AreEqual(3, db.Races.Count);
-            Assert.AreEqual(3, RunShopKit.RawShippedShopSet().Strikes.Length);
+            Assert.AreEqual(6, db.Races.Count);
+            Assert.AreEqual(6, RunShopKit.RawShippedShopSet().Strikes.Length);
             Assert.IsNotNull(db.Shop);
             Assert.AreEqual(6, db.Shop.Items.Count);
         }
@@ -42,10 +42,12 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 출하_상점_JSON은_검증을_통과하고_행_수가_기획서와_같다()
         {
-            RunDatabase db = RunShopKit.WithChance(50);
+            RunDatabase db = RunShopKit.BuildRawShipped();
 
             Assert.IsNotNull(db.Shop);
-            Assert.AreEqual(4, db.Shop.Shop.generalSlotCount);
+            Assert.AreEqual(2, db.Shop.Shop.generalSlotCount);
+            Assert.AreEqual(2, db.Shop.Shop.recruitSlotCount);
+            Assert.AreEqual(80, db.Shop.Shop.recruitPrice);
             Assert.AreEqual(6, db.Shop.Items.Count);
             Assert.AreEqual(4, db.Shop.Relics.Count);
             Assert.AreEqual(50, db.Config.relicMerchantChance);

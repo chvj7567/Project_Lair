@@ -186,6 +186,7 @@ namespace Lair.Tests.EditMode
             public void ScaleRunMonsterSize(EMonster species, float mul) => Calls.Add(species + " size");
             public void SetRunShotFx(EMonster species, EVisual fx) => Calls.Add(species + " " + fx);
             public void SetRunTraitTier(EMonster species, int tier) => Calls.Add(species + " trait " + tier);
+            public void AddPlagueToxinMaxStack(int bonus) => Calls.Add("poison stack " + bonus);
         }
     }
 }

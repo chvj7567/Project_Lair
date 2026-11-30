@@ -27,6 +27,25 @@ namespace Lair.RunMode
         }
     }
 
+    //# 진열된 영입 칸 1개 — 어느 몬스터인지는 진열이 정하고 플레이어는 바꿀 둥지만 고른다(§5.4).
+    public sealed class RunRecruitSlot
+    {
+        public RunRecruitSlot(ERace race, int price)
+        {
+            Race = race;
+            Price = price;
+        }
+
+        public ERace Race { get; }
+        public int Price { get; }
+        public bool Bought { get; private set; }
+
+        public void MarkBought()
+        {
+            Bought = true;
+        }
+    }
+
     //# 유물 상인이 판 유물 칸. 이미 보유한 유물이면 Bought.
     public sealed class RunShopRelicSlot
     {
@@ -46,7 +65,7 @@ namespace Lair.RunMode
     }
 
     //# 상점 한 번의 방문 (run-roguelike-build §5). 생성자가 방문을 열고 유물 상인을 한 번만 판정한다. Unity 비의존.
-    //# 진열 시드 = runSeed ^ (방문 x 15485863) ^ (새로고침 x 32749) ^ 0x5350 — 카드 시드·유물 상인 시드와 상수가 다르다.
+    //# 진열 시드 = runSeed ^ (방문 x 15485863) ^ (새로고침 x 32749) ^ 0x5350 — 카드 시드·유물 상인 시드와 상수가 다르다. 영입 칸은 상수 0x5243 의 별도 난수라 일반 칸 진열을 바꾸지 않는다.
     public sealed class RunShop : IRunShop
     {
         private readonly RunDatabase _db;
@@ -54,6 +73,7 @@ namespace Lair.RunMode
         private readonly IRunSession _session;
         private readonly int _visit;
         private readonly List<RunShopSlot> _items = new List<RunShopSlot>();
+        private readonly List<RunRecruitSlot> _recruits = new List<RunRecruitSlot>();
         private int _refreshCount;
         private bool _boughtAnything;
         private bool _closed;
@@ -80,10 +100,12 @@ namespace Lair.RunMode
             {
                 MerchantRelic = new RunShopRelicSlot(relic, OwnsRelic(relic.Id));
             }
+            DrawRecruits();
             DrawGeneral();
         }
 
         public IReadOnlyList<RunShopSlot> Items => _items;
+        public IReadOnlyList<RunRecruitSlot> Recruits => _recruits;
         public RunShopRelicSlot MerchantRelic { get; }
         public int RefreshCost => RunShopRules.RefreshCost(_shop.Shop, _refreshCount);
 
@@ -98,6 +120,27 @@ namespace Lair.RunMode
             slot.MarkBought();
             _boughtAnything = true;
             return true;
+        }
+
+        public bool TryRecruit(int index, int nestIndex)
+        {
+            if (CanRecruit(index, nestIndex) == false)
+                return false;
+            RunRecruitSlot slot = _recruits[index];
+            if (_session.TrySpendCoins(slot.Price) == false)
+                return false;
+            if (_session.RecruitNest(nestIndex, slot.Race) == false)
+                return false;
+            slot.MarkBought();
+            _boughtAnything = true;
+            return true;
+        }
+
+        public bool CanRecruit(int index, int nestIndex)
+        {
+            if (_closed || index < 0 || index >= _recruits.Count || _recruits[index].Bought)
+                return false;
+            return IsNestIndex(nestIndex) && _session.NestRace[nestIndex] != _recruits[index].Race;
         }
 
         public bool TryBuyTier(int index)
@@ -137,6 +180,7 @@ namespace Lair.RunMode
             if (_session.TrySpendCoins(RefreshCost) == false)
                 return false;
             ++_refreshCount;
+            DrawRecruits();
             DrawGeneral();
             return true;
         }
@@ -205,6 +249,45 @@ namespace Lair.RunMode
         }
 
         private bool IsNestIndex(int nestIndex) => nestIndex >= 0 && nestIndex < _session.NestRace.Count;
+
+        //# 영입 칸을 서로 다른 몬스터로 가중 추첨한다(출전 중 recruitOwnedWeight, 아닌 몬스터 recruitNewWeight). 둥지 전부를 차지한 몬스터는 후보가 아니다.
+        private void DrawRecruits()
+        {
+            _recruits.Clear();
+            RunShopRow rule = _shop.Shop;
+            if (rule.recruitSlotCount <= 0)
+                return;
+            Random rng = new Random(_session.RunSeed ^ (_visit * 15485863) ^ (_refreshCount * 32749) ^ 0x5243);
+            List<ERace> pool = new List<ERace>();
+            foreach (ERace race in _db.Races)
+            {
+                if (_session.NestCountOf(race) < _session.NestRace.Count)
+                {
+                    pool.Add(race);
+                }
+            }
+            while (_recruits.Count < rule.recruitSlotCount && pool.Count > 0)
+            {
+                int total = 0;
+                foreach (ERace race in pool)
+                {
+                    total += _session.NestCountOf(race) > 0 ? rule.recruitOwnedWeight : rule.recruitNewWeight;
+                }
+                int roll = rng.Next(total);
+                int picked = pool.Count - 1;
+                for (int i = 0; i < pool.Count; ++i)
+                {
+                    roll -= _session.NestCountOf(pool[i]) > 0 ? rule.recruitOwnedWeight : rule.recruitNewWeight;
+                    if (roll < 0)
+                    {
+                        picked = i;
+                        break;
+                    }
+                }
+                _recruits.Add(new RunRecruitSlot(pool[picked], rule.recruitPrice));
+                pool.RemoveAt(picked);
+            }
+        }
 
         //# 일반 칸을 가중 추첨(중복 없음)으로 채운다. 대상이 없는 상품은 후보에서 뺀다.
         private void DrawGeneral()

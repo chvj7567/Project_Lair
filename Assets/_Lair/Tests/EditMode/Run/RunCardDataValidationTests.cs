@@ -155,17 +155,17 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 출하_데이터는_슬라이스1_3종과_분류별_장수를_갖는다()
+        public void 출하_데이터는_2B_6종과_분류별_장수를_갖는다()
         {
             RunDatabase db = RunTestKit.ShippedDb();
 
             int Count(ERunCardCategory category) => db.Cards.Cards.Count(c => c.Category == category);
 
-            Assert.AreEqual(6, Count(ERunCardCategory.Boost), "공통 3 + 고유 3");
-            Assert.AreEqual(6, Count(ERunCardCategory.Evolve));
-            Assert.AreEqual(3, Count(ERunCardCategory.Combo));
+            Assert.AreEqual(9, Count(ERunCardCategory.Boost), "공통 3 + 고유 6");
+            Assert.AreEqual(12, Count(ERunCardCategory.Evolve));
+            Assert.AreEqual(6, Count(ERunCardCategory.Combo));
             Assert.AreEqual(3, Count(ERunCardCategory.Filler));
-            CollectionAssert.AreEquivalent(RunSliceKit.Races, db.Races.ToArray());
+            CollectionAssert.AreEquivalent(RunSliceKit.Races.Concat(RunSliceKit.NewRaces).ToArray(), db.Races.ToArray());
             foreach (ERace race in db.Races)
             {
                 Assert.AreEqual(2, db.Cards.Cards.Count(c => c.Category == ERunCardCategory.Evolve && c.Races.Contains(race)), race + " 변신 두 갈래");

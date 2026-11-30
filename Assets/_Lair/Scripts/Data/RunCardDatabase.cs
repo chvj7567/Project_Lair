@@ -50,6 +50,8 @@ namespace Lair.Data
     public sealed class RunCardDatabase
     {
         private const int TraitMaxTier = 3;
+        //# 독을 거는 몬스터(역병귀) — PoisonDamageMul·PoisonStackAdd 는 이 종 대상 효과 줄에만 쓸 수 있다(§9.3).
+        public const ERace PoisonRace = ERace.Miar;
         private static readonly Regex Placeholder = new Regex(@"\{(\d+)[^{}]*\}");
 
         private readonly List<RunCard> _cards = new List<RunCard>();
@@ -82,6 +84,7 @@ namespace Lair.Data
             db.LoadLimits(data.Limits, errors);
             db.LoadOps(data.Ops, errors);
             db.LoadOpRaces(data.OpRaces, errors);
+            db.ValidatePoisonOps(errors);
             db.LoadShotFx(data.ShotFx, errors);
             db.LoadIcons(data.Icons, data.IconSymbols, errors);
             db.ValidateCards(offerCount, errors);
@@ -181,7 +184,7 @@ namespace Lair.Data
         //# 배율은 0 보다 크게, 개수형은 양의 정수.
         private static bool IsValidValue(ERunOp op, float value)
         {
-            if (op == ERunOp.OutputAdd || op == ERunOp.TraitTier || op == ERunOp.Coin)
+            if (op == ERunOp.OutputAdd || op == ERunOp.TraitTier || op == ERunOp.Coin || op == ERunOp.PoisonStackAdd)
                 return value >= 1f && Math.Abs(value - (float)Math.Round(value)) < 1e-6f;
             return value > 0f;
         }
@@ -212,7 +215,7 @@ namespace Lair.Data
                     errors.Add($"RunCard_Op.json ({row.cardId}, {row.opIndex}) 값 {row.value} 가 {op} 에 맞지 않음");
                 }
                 //# 영혼 슬롯 적용식(1 + (v-1) x mul) 전제 — 강화 카드는 배율 줄만.
-                if (card.Category == ERunCardCategory.Boost && (op == ERunOp.OutputAdd || op == ERunOp.Coin))
+                if (card.Category == ERunCardCategory.Boost && (op == ERunOp.OutputAdd || op == ERunOp.Coin || op == ERunOp.PoisonStackAdd))
                 {
                     errors.Add($"RunCard_Op.json {row.cardId} 강화 카드는 배율 효과만 쓸 수 있음({op})");
                 }
@@ -232,6 +235,25 @@ namespace Lair.Data
                     continue;
                 }
                 card.Ops[row.opIndex].OnlyRace = race;
+            }
+        }
+
+        //# 독 효과 줄의 대상(OnlyRace 가 있으면 그 종, 없으면 카드 대상 전원)이 모두 역병귀여야 한다 — 대상이 정해지지 않는 카드(EachSpecies·Team)는 불가.
+        private void ValidatePoisonOps(List<string> errors)
+        {
+            foreach (RunCard card in _cards)
+            {
+                for (int i = 0; i < card.Ops.Count; ++i)
+                {
+                    RunOp op = card.Ops[i];
+                    if (op.Op != ERunOp.PoisonDamageMul && op.Op != ERunOp.PoisonStackAdd)
+                        continue;
+                    bool ok = op.OnlyRace.HasValue ? op.OnlyRace.Value == PoisonRace : card.Races.Count > 0 && card.Races.TrueForAll(race => race == PoisonRace);
+                    if (ok == false)
+                    {
+                        errors.Add($"RunCard_Op.json ({card.Id}, {i}) {op.Op} 는 {PoisonRace} 대상 효과 줄에만 쓸 수 있음");
+                    }
+                }
             }
         }
 
@@ -447,6 +469,10 @@ namespace Lair.Data
                 if (op == ERunOp.Coin || IsValidValue(op, row.value) == false || (op == ERunOp.TraitTier && row.value > TraitMaxTier))
                 {
                     errors.Add($"RunSecret_Reward.json ({row.secretId}, {row.rewardIndex}) {op} {row.value} 는 쓸 수 없음");
+                }
+                if ((op == ERunOp.PoisonDamageMul || op == ERunOp.PoisonStackAdd) && secret.Race != PoisonRace)
+                {
+                    errors.Add($"RunSecret_Reward.json ({row.secretId}, {row.rewardIndex}) {op} 는 {PoisonRace} 숨은 능력에만 쓸 수 있음");
                 }
                 IReadOnlyList<EMonster> members = formation.MonstersOf(secret.Race);
                 if (op == ERunOp.TraitTier && growth != null && (members.Count == 0 || growth.TraitOf(members[0]) == null))

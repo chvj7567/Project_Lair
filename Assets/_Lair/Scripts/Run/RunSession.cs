@@ -42,6 +42,11 @@ namespace Lair.RunMode
         public static RunSession Current { get; set; }
 
         private readonly List<ERace> _selected;
+        //# 시작 3종 + 영입으로 처음 합류한 몬스터(합류 순). _joinCards 는 합류 보정(보유 카드 수 가산, 실제 획득 수와 별개).
+        private readonly List<ERace> _joined;
+        private readonly Dictionary<ERace, int> _joinCards = new Dictionary<ERace, int>();
+        private readonly List<ERace> _pendingJoin = new List<ERace>();
+        private readonly int _joinCardsMin;
         private readonly ERace[] _nestRace;
         private readonly int[] _nestTiers;
         private readonly List<RunPick> _picks = new List<RunPick>();
@@ -56,9 +61,11 @@ namespace Lair.RunMode
         private readonly RunCardDatabase _cards;
 
         public RunSession(IReadOnlyList<ERace> selectedInOrder, IReadOnlyList<ERace> nestRace, int startShards, int startStageLinear,
-            RunCardDatabase cards = null, int runSeed = 0)
+            RunCardDatabase cards = null, int runSeed = 0, int joinCardsMin = 1)
         {
             _selected = new List<ERace>(selectedInOrder);
+            _joined = new List<ERace>(selectedInOrder);
+            _joinCardsMin = joinCardsMin;
             _nestRace = new ERace[nestRace.Count];
             for (int i = 0; i < nestRace.Count; ++i)
             {
@@ -74,6 +81,8 @@ namespace Lair.RunMode
         }
 
         public IReadOnlyList<ERace> SelectedRaces => _selected;
+        public IReadOnlyList<ERace> JoinedRaces => _joined;
+        public IReadOnlyList<ERace> PendingJoinRaces => _pendingJoin;
         public IReadOnlyList<ERace> NestRace => _nestRace;
         public IReadOnlyList<int> NestTiers => _nestTiers;
         public int SoulShards { get; private set; }
@@ -102,12 +111,26 @@ namespace Lair.RunMode
             {
                 nestRace.Add(nest.Value);
             }
-            return new RunSession(selected, nestRace, db.Slot.startShards, db.Config.startStageLinear, db.Cards, new System.Random().Next(1, int.MaxValue));
+            return new RunSession(selected, nestRace, db.Slot.startShards, db.Config.startStageLinear, db.Cards, new System.Random().Next(1, int.MaxValue), db.Config.joinCardsMin);
         }
 
+        public int ActiveRaceCount
+        {
+            get
+            {
+                HashSet<ERace> active = new HashSet<ERace>();
+                foreach (ERace nest in _nestRace)
+                {
+                    active.Add(nest);
+                }
+                return active.Count;
+            }
+        }
+
+        //# 보유 카드 수 = 대상 획득 + 합류 보정. 숨은 능력 판정(RunSecretRules)은 Picks 를 직접 세므로 보정이 섞이지 않는다.
         public int CardCountOf(ERace race)
         {
-            int count = 0;
+            int count = _joinCards.TryGetValue(race, out int bonus) ? bonus : 0;
             foreach (RunPick pick in _picks)
             {
                 if (pick.Race == race)
@@ -150,6 +173,36 @@ namespace Lair.RunMode
                 }
             }
             return count;
+        }
+
+        public bool RecruitNest(int nestIndex, ERace race)
+        {
+            if (nestIndex < 0 || nestIndex >= _nestRace.Length || _nestRace[nestIndex] == race)
+                return false;
+            bool firstJoin = _joined.Contains(race) == false;
+            if (firstJoin)
+            {
+                //# 교체 직전의 출전 몬스터 보유 카드 수로 계산한다 — 둥지를 바꾸기 전에.
+                List<int> activeCounts = new List<int>();
+                HashSet<ERace> seen = new HashSet<ERace>();
+                foreach (ERace active in _nestRace)
+                {
+                    if (seen.Add(active))
+                    {
+                        activeCounts.Add(CardCountOf(active));
+                    }
+                }
+                _joinCards[race] = RunGrowth.JoinCards(activeCounts, _joinCardsMin);
+                _joined.Add(race);
+                _pendingJoin.Add(race);
+            }
+            _nestRace[nestIndex] = race;
+            return true;
+        }
+
+        public void ConsumeJoinGuarantees()
+        {
+            _pendingJoin.Clear();
         }
 
         public bool TrySpendShards(int amount)

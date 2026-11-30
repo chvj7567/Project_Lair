@@ -28,6 +28,7 @@ GameObject:
   - component: {fileID: 2797737285733329720}
   - component: {fileID: 5288645470665764120}
   - component: {fileID: 3542520878308977699}
+  - component: {fileID: 2832921931021927188}
   m_Layer: 0
   m_Name: Plague
   m_TagString: Untagged
@@ -302,14 +303,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1bc64ae5cdcd15439eaefda7acb9743, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderers:
-  - {fileID: 1653285420519662967}
-  _emissionByLevel:
-  - 0.3
-  - 0.4
-  - 0.5
-  - 0.6
-  - 0.7
   _tierOverlay: {fileID: 0}
   _hpBar: {fileID: 1084959707356837267}
   _visual2D: {fileID: 6819128865961192621}
@@ -383,6 +376,19 @@ MonoBehaviour:
   - {fileID: 5386590073667213123}
   _enhancement: {fileID: 6241712245956280871}
   _group: {fileID: 5288645470665764120}
+--- !u!114 &2832921931021927188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 822707464687008870}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32ab45ef1782444193156127a2cb5e54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _fxKey: 15
 --- !u!1 &2064074585128764601
 GameObject:
   m_ObjectHideFlags: 0
@@ -847,6 +853,14 @@ PrefabInstance:
     - target: {fileID: 6155631968024686466, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
       propertyPath: m_Name
       value: HpBar
+      objectReference: {fileID: 0}
+    - target: {fileID: 7466310791047773266, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4291813864
+      objectReference: {fileID: 0}
+    - target: {fileID: 7466310791047773266, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -15,8 +15,17 @@ namespace Lair.RunMode
     //# 한 판의 런 상태(메모리 전용). 전투·결과 소비자는 이 인터페이스만 본다. MetaProfile 과 무관 — 저장·클라우드 없음.
     public interface IRunSession
     {
-        //# 출전 종족 — 고른 순서 그대로(정렬 안 함).
+        //# 출전 종족 — 고른 순서 그대로(정렬 안 함). 시작에 고른 3종만이며 영입으로 늘지 않는다.
         IReadOnlyList<ERace> SelectedRaces { get; }
+
+        //# 이 런에 한 번이라도 합류한 몬스터 — 시작 3종 + 영입으로 처음 합류한 순서. 둥지가 0곳이 돼도 남는다(카드·성장 보존).
+        IReadOnlyList<ERace> JoinedRaces { get; }
+
+        //# 둥지가 1곳 이상인 몬스터 종류 수 — 종류 보너스·영입 칸 판정용.
+        int ActiveRaceCount { get; }
+
+        //# 다음 전투 첫 제시에서 카드 1장을 보장받을 새 합류 몬스터(영입한 순서).
+        IReadOnlyList<ERace> PendingJoinRaces { get; }
 
         //# 둥지 1~6(인덱스 0~5)의 종족 — RunNestLayout.Assign 결과.
         IReadOnlyList<ERace> NestRace { get; }
@@ -85,6 +94,13 @@ namespace Lair.RunMode
         void AddNestOutput(int nestIndex, int amount);
         void AddNestHaste(int nestIndex);
 
+        //# 둥지 한 곳의 몬스터를 race 로 바꾼다(증원·가속은 둥지에 남는다). 범위 밖이거나 이미 그 몬스터면 거절.
+        //# 그 몬스터가 이 런에 처음 합류하면 합류 보정(보유 카드 수 가산)을 계산하고 합류 보장을 대기에 올린다.
+        bool RecruitNest(int nestIndex, ERace race);
+
+        //# 합류 보장을 소멸시킨다 — 보장이 걸린 첫 제시를 마친 뒤 호출.
+        void ConsumeJoinGuarantees();
+
         //# 티어 +1. 이미 최대면 거절(false).
         bool AdvanceTier(ERace race);
 
@@ -115,6 +131,9 @@ namespace Lair.RunMode
         //# 일반 칸(진열 순서). 칸마다 1회 구매.
         IReadOnlyList<RunShopSlot> Items { get; }
 
+        //# 영입 칸(서로 다른 몬스터). recruitSlotCount 가 0 이거나 후보가 없으면 빈 목록. 새로고침마다 다시 뽑는다.
+        IReadOnlyList<RunRecruitSlot> Recruits { get; }
+
         //# 유물 칸 — 상인이 오지 않은 방문은 null. 새로고침으로 바뀌지 않는다.
         RunShopRelicSlot MerchantRelic { get; }
 
@@ -127,6 +146,12 @@ namespace Lair.RunMode
         bool TryBuyTier(int index);
 
         bool TryBuyRelic();
+
+        //# 영입 칸 구매 — nestIndex(0~5) 둥지의 몬스터를 그 칸의 몬스터로 바꾼다. 이미 그 몬스터인 둥지·부족한 엽전은 거절.
+        bool TryRecruit(int index, int nestIndex);
+
+        //# 영입 칸을 그 둥지에 쓸 수 있는가(범위·이미 같은 몬스터·구매 여부) — 엽전은 보지 않는다. 둥지 선택 UI 의 활성 판정용.
+        bool CanRecruit(int index, int nestIndex);
 
         //# 일반 칸을 그 둥지에 적용할 수 있는가(둥지 한도·강화 카드 자격) — 엽전은 보지 않는다. 둥지 선택 UI 의 활성 판정용.
         bool CanBuy(int index, int nestIndex);
@@ -195,5 +220,7 @@ namespace Lair.RunMode
         void ScaleRunMonsterSize(EMonster species, float mul);
         void SetRunShotFx(EMonster species, EVisual fx);
         void SetRunTraitTier(EMonster species, int tier);
+        //# 영웅 독 최대 중첩 +bonus (필드 역병귀 소급 포함, PoisonStackAdd).
+        void AddPlagueToxinMaxStack(int bonus);
     }
 }

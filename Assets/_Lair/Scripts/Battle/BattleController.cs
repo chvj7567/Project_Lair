@@ -2742,6 +2742,8 @@ namespace Lair.Battle
                 Debug.LogError("[BattleController] 특성 데이터가 없어 런의 특성 보상을 적용할 수 없음");
             }
             SetupRunStrikes();
+            //# §6.4 1번 — 종류 보너스는 전투 시작에 1회, 카드 재적용(2번)보다 앞.
+            _runApplier.ApplySpeciesBonus();
             ReplayRunCarryOver();
             ApplyRunNestShopBonuses();
         }
@@ -2786,6 +2788,8 @@ namespace Lair.Battle
                     _runApplier.ApplySecret(secret);
                 }
             }
+            //# 영입 합류 보정만으로 오른 성장 등급도 첫 소환 전에 둥지 출력에 반영한다.
+            _runApplier.SyncGrowth();
         }
 
         //# §6.4 3번 — 둥지별 상점 강화(증원 → 가속). SetBasePeriod(BindSpawners) 뒤라 가속 배율이 지워지지 않는다. 둥지 인덱스 i = 스포너 i.
@@ -3006,7 +3010,7 @@ namespace Lair.Battle
             {
                 await WarmVisual(shot, 8);
             }
-            foreach (ERace race in _run.SelectedRaces)
+            foreach (ERace race in _run.JoinedRaces)
             {
                 IReadOnlyList<EMonster> members = FormationDatabase.Current.MonstersOf(race);
                 if (members.Count < 2)

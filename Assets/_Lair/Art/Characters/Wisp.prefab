@@ -27,6 +27,7 @@ GameObject:
   - component: {fileID: 1700321658755884652}
   - component: {fileID: 8368412272666824359}
   - component: {fileID: 339099470589442311}
+  - component: {fileID: 622410953521079216}
   m_Layer: 0
   m_Name: Wisp
   m_TagString: Untagged
@@ -286,14 +287,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1bc64ae5cdcd15439eaefda7acb9743, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderers:
-  - {fileID: 7971359205970214814}
-  _emissionByLevel:
-  - 0.3
-  - 0.4
-  - 0.5
-  - 0.6
-  - 0.7
   _tierOverlay: {fileID: 0}
   _hpBar: {fileID: 811663116482661974}
   _visual2D: {fileID: 5843057305332070426}
@@ -366,6 +359,19 @@ MonoBehaviour:
   - {fileID: 3408618972735795303}
   _enhancement: {fileID: 1075002273630455223}
   _group: {fileID: 8368412272666824359}
+--- !u!114 &622410953521079216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2757506939628045199}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32ab45ef1782444193156127a2cb5e54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _fxKey: 15
 --- !u!1 &2936127519744827137
 GameObject:
   m_ObjectHideFlags: 0
@@ -830,6 +836,14 @@ PrefabInstance:
     - target: {fileID: 6155631968024686466, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
       propertyPath: m_Name
       value: HpBar
+      objectReference: {fileID: 0}
+    - target: {fileID: 7466310791047773266, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4291813864
+      objectReference: {fileID: 0}
+    - target: {fileID: 7466310791047773266, guid: 2a35858f5ad26384687a4525b4845c47, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

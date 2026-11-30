@@ -25,23 +25,16 @@ namespace Lair.Tests.EditMode
             "Combo_RottenLight", "Combo_FoxFire", "Combo_Epidemic",
         };
 
-        //# §2 의 "연결" 15장.
-        private static readonly string[] ConnectedCardIds =
-        {
-            "Boost_Hp", "Boost_Power", "Boost_Period", "Boost_WraithShell", "Boost_ReaperSwing", "Boost_HexReach",
-            "Evolve_WraithSplit", "Evolve_WraithGiant", "Evolve_ReaperThrow", "Evolve_ReaperFrenzy", "Evolve_HexSnipe", "Evolve_HexBrawler",
-            "Combo_WallCurse", "Combo_DeathMarch", "Combo_CursedBlade",
-        };
-
         private static readonly Dictionary<string, ERunCardSymbol> FillerSymbols = new Dictionary<string, ERunCardSymbol>
         {
             { "Filler_Hp", ERunCardSymbol.Shield }, { "Filler_Power", ERunCardSymbol.Swords }, { "Filler_Coin", ERunCardSymbol.Coin },
         };
 
-        //# §3.1 — 출하 Race_Run 3종.
+        //# §3.1 — 출하 Race_Run 6종.
         private static readonly Dictionary<ERace, string> BgHex = new Dictionary<ERace, string>
         {
-            { ERace.Lemur, "#2F7D8C" }, { ERace.Nox, "#6D4A9E" }, { ERace.Hexia, "#9C3F74" },
+            { ERace.Ignis, "#C2551F" }, { ERace.Lemur, "#2F7D8C" }, { ERace.Nox, "#6D4A9E" },
+            { ERace.Hexia, "#9C3F74" }, { ERace.Miar, "#4D7D2C" }, { ERace.Phantas, "#9A8A35" },
         };
 
         //# §2 "바탕 종족" 순서 — 첫째 = 왼쪽 위 색·왼쪽 아래 얼굴.
@@ -50,46 +43,52 @@ namespace Lair.Tests.EditMode
             { "Combo_WallCurse", new[] { ERace.Lemur, ERace.Hexia } },
             { "Combo_DeathMarch", new[] { ERace.Lemur, ERace.Nox } },
             { "Combo_CursedBlade", new[] { ERace.Nox, ERace.Hexia } },
+            { "Combo_RottenLight", new[] { ERace.Ignis, ERace.Miar } },
+            { "Combo_FoxFire", new[] { ERace.Ignis, ERace.Phantas } },
+            { "Combo_Epidemic", new[] { ERace.Miar, ERace.Phantas } },
         };
 
         private static string IconNameOf(string cardId) => "RunCardIcon" + cardId.Replace("_", string.Empty);
 
-        //# 런 카드 18장이 모두 한 번 이상 나오는 VM 표시값 모음 — 뷰 테스트도 함께 쓴다.
+        //# 런 카드 30장이 모두 한 번 이상 나오는 VM 표시값 모음 — 뷰 테스트도 함께 쓴다. 두 삼각형(망령·사신·저주술사 / 도깨비불·역병귀·환령)을 각각 시작 3종으로 돌린다.
         internal static List<RunCardViewData> AllViewData(RunDatabase db)
         {
             List<RunCardViewData> result = new List<RunCardViewData>();
-            for (int rounds = 0; rounds <= 2; ++rounds)
+            foreach (ERace[] picks in new[] { RunSliceKit.Races, RunSliceKit.NewRaces })
             {
-                for (int seed = 1; seed <= 400; ++seed)
+                for (int rounds = 0; rounds <= 2; ++rounds)
                 {
-                    RunSession session = RunSliceKit.Session(db, seed);
-                    for (int i = 0; i < rounds; ++i)
+                    for (int seed = 1; seed <= 400; ++seed)
                     {
-                        RunSliceKit.PickBoostForEach(session);
+                        RunSession session = RunSliceKit.SessionOf(db, picks, seed);
+                        for (int i = 0; i < rounds; ++i)
+                        {
+                            RunSliceKit.PickBoostForEach(session);
+                        }
+                        AddRows(result, db, session);
                     }
-                    AddRows(result, db, session);
                 }
-            }
 
-            //# 채움은 다른 후보가 모두 상한일 때만 나온다.
-            RunSession exhausted = RunSliceKit.Session(db, 1);
-            foreach (RunCard card in db.Cards.Cards.Where(c => c.Category != ERunCardCategory.Filler))
-            {
-                IEnumerable<ERace?> races = card.Target == ERunTarget.EachSpecies
-                    ? RunSliceKit.Races.Select(r => (ERace?)r)
-                    : new[] { card.Races.Count == 1 ? card.Races[0] : (ERace?)null };
-                foreach (ERace? race in races)
+                //# 채움은 다른 후보가 모두 상한일 때만 나온다.
+                RunSession exhausted = RunSliceKit.SessionOf(db, picks, 1);
+                foreach (RunCard card in db.Cards.Cards.Where(c => c.Category != ERunCardCategory.Filler))
                 {
-                    for (int i = 0; i < card.MaxStack; ++i)
+                    IEnumerable<ERace?> races = card.Target == ERunTarget.EachSpecies
+                        ? picks.Select(r => (ERace?)r)
+                        : new[] { card.Races.Count == 1 ? card.Races[0] : (ERace?)null };
+                    foreach (ERace? race in races)
                     {
-                        exhausted.RecordPick(card.Id, race, 4);
+                        for (int i = 0; i < card.MaxStack; ++i)
+                        {
+                            exhausted.RecordPick(card.Id, race, 4);
+                        }
                     }
                 }
+                AddRows(result, db, exhausted);
             }
-            AddRows(result, db, exhausted);
 
             CollectionAssert.AreEquivalent(db.Cards.Cards.Select(c => c.Id).ToArray(), result.Select(d => d.CardId).Distinct().ToArray(),
-                "표본이 18장을 모두 포함해야 검사가 성립한다");
+                "표본이 30장을 모두 포함해야 검사가 성립한다");
             return result;
         }
 
@@ -150,16 +149,16 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void IC3_출하_RunCard_Icon_15행은_연결_카드와_정확히_일치하고_설치만_12장은_카드가_없다()
+        public void IC3_출하_RunCard_Icon_27행은_27장_전부와_정확히_일치하고_카드도_다_있다()
         {
             RunCardDataSet set = RunTestData.ShippedCardSet();
 
-            Assert.AreEqual(15, set.Icons.Length);
-            CollectionAssert.AreEquivalent(ConnectedCardIds.Select(id => id + "=" + IconNameOf(id)).ToArray(),
+            Assert.AreEqual(27, set.Icons.Length);
+            CollectionAssert.AreEquivalent(AllCardIds.Select(id => id + "=" + IconNameOf(id)).ToArray(),
                 set.Icons.Select(r => r.cardId + "=" + r.icon).ToArray());
             string[] cardIds = set.Cards.Select(r => r.cardId).ToArray();
-            Assert.AreEqual(18, cardIds.Length);
-            CollectionAssert.IsEmpty(AllCardIds.Except(ConnectedCardIds).Intersect(cardIds).ToArray(), "설치만 12장은 아직 카드가 없다");
+            Assert.AreEqual(30, cardIds.Length);
+            CollectionAssert.IsEmpty(AllCardIds.Except(cardIds).ToArray(), "27장 모두 카드 행이 있다");
         }
 
         [Test]
@@ -252,7 +251,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void IC4_Race_Run_바탕색_3개는_시안_값이다()
+        public void IC4_Race_Run_바탕색_6개는_시안_값이다()
         {
             RunTestData data = RunTestData.Shipped();
 
@@ -326,7 +325,7 @@ namespace Lair.Tests.EditMode
                 }
             }
 
-            Assert.AreEqual(9, commonBoostRaces.Count, "공통 강화 3장 x 몬스터 3종");
+            Assert.AreEqual(18, commonBoostRaces.Count, "공통 강화 3장 x 몬스터 6종");
         }
 
         [Test]

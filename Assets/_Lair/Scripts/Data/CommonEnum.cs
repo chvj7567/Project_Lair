@@ -286,6 +286,8 @@
         RunRelic_Param,
         //# 런 스테이지 상한 (run-roguelike-build §6.1) — append-only.
         RunConfig_StageCap,
+        //# 출전 종류 수별 팀 강화 (run-roguelike-build §5.5, §9.2) — append-only.
+        RunSpeciesBonus,
     }
 
     //# 재화 (monster-growth-currencies §1) — 값명 = Currency.currencyId = 아이콘 파일명. Soul=0 이라 기존 ShopItemDef 직렬화 기본값과 호환. append-only.
@@ -357,6 +359,9 @@
         SizeMul,
         TraitTier,     //# 숨은 능력 보상 전용
         Coin,
+        //# 독을 거는 몬스터(역병귀) 전용 — 정수값 보존을 위해 끝에 append (run-2b-ui-and-art §6.1).
+        PoisonDamageMul,   //# 독 1중첩 피해 배율 (EMonsterStatKind.PoisonDamage)
+        PoisonStackAdd,    //# 영웅 독 최대 중첩 +n (양의 정수, 카드 숨은 능력 모두 사용 가능)
     }
 
     //# 런 상점 일반 칸 상품 종류 — RunShopItem.kind 값명 (run-roguelike-build §5.3). 영입은 상품 행이 아니다.

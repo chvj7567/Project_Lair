@@ -29,7 +29,7 @@ namespace Lair.RunMode
             bool scalable = card.Category == ERunCardCategory.Boost;
             float effectMul = scalable ? _db.EffectMulOf(grade) : 1f;
             IReadOnlyList<ERace> targets = race.HasValue ? new[] { race.Value }
-                : card.Target == ERunTarget.Team ? _session.SelectedRaces : (IReadOnlyList<ERace>)card.Races;
+                : card.Target == ERunTarget.Team ? _session.JoinedRaces : (IReadOnlyList<ERace>)card.Races;
 
             foreach (RunOp op in card.Ops)
             {
@@ -59,7 +59,22 @@ namespace Lair.RunMode
                     }
                 }
             }
-            RefreshGrowth();
+            SyncGrowth();
+        }
+
+        //# 종류 보너스 (§5.5) — 전투 시작에 1회, 출전(둥지 1곳 이상) 몬스터 전부의 HP·공격력에 곱한다. 배율이 1 이하면 아무것도 하지 않는다.
+        public void ApplySpeciesBonus()
+        {
+            RunTeamBonus bonus = RunSpeciesBonusRules.Resolve(_db, _session.ActiveRaceCount);
+            if (bonus.HpMul <= 1f && bonus.PowerMul <= 1f)
+                return;
+            foreach (ERace race in _session.JoinedRaces)
+            {
+                if (_session.NestCountOf(race) == 0)
+                    continue;
+                ApplyOp(race, ERunOp.HpMul, bonus.HpMul);
+                ApplyOp(race, ERunOp.PowerMul, bonus.PowerMul);
+            }
         }
 
         //# 숨은 능력 보상 — 보유 카드 수·성장 등급에는 넣지 않는다.
@@ -83,6 +98,8 @@ namespace Lair.RunMode
                 case ERunOp.RangeMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.Range, value); break;
                 case ERunOp.MoveSpeedMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.MoveSpeed, value); break;
                 case ERunOp.DamageTakenMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.DamageTaken, value); break;
+                case ERunOp.PoisonDamageMul: _battle.RegisterMonsterTypeBuff(monster, EMonsterStatKind.PoisonDamage, value); break;
+                case ERunOp.PoisonStackAdd: _battle.AddPlagueToxinMaxStack((int)Math.Round(value)); break;
                 case ERunOp.PeriodMul: _battle.ScaleSpawnerPeriodForType(monster, value); break;
                 case ERunOp.OutputAdd:
                     for (int i = 0; i < (int)Math.Round(value); ++i)
@@ -95,10 +112,10 @@ namespace Lair.RunMode
             }
         }
 
-        //# 성장 등급이 오른 종족의 둥지 출력을 그 등급 몬스터로 바꾼다.
-        private void RefreshGrowth()
+        //# 성장 등급이 오른 종족의 둥지 출력을 그 등급 몬스터로 바꾼다. 합류 보정만으로 오른 등급도 카드 획득 없이 반영하도록 전투 시작에도 부른다.
+        public void SyncGrowth()
         {
-            foreach (ERace race in _session.SelectedRaces)
+            foreach (ERace race in _session.JoinedRaces)
             {
                 int grade = RunGrowth.GradeOf(_session.CardCountOf(race), _db.Config.growthCardCounts);
                 int applied = _grades.TryGetValue(race, out int found) ? found : MonsterGrades.MinGrade;

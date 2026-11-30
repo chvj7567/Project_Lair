@@ -58,9 +58,9 @@ namespace Lair.Tests.EditMode
         //# ---------- 출하 행 ----------
 
         [Test]
-        public void 출하_숨은_능력은_망령_사신_저주술사_순이고_대상_몬스터와_문구가_기획서와_같다()
+        public void 출하_숨은_능력은_망령_사신_저주술사_도깨비불_역병귀_환령_순이고_대상_몬스터와_문구가_기획서와_같다()
         {
-            CollectionAssert.AreEqual(new[] { "Secret_Wraith", Reaper, Hex }, _db.Cards.Secrets.Select(s => s.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "Secret_Wraith", Reaper, Hex, "Secret_Wisp", "Secret_Plague", "Secret_Phantom" }, _db.Cards.Secrets.Select(s => s.Id).ToArray());
             Assert.AreEqual(ERace.Nox, _db.Cards.GetSecret(Reaper).Race);
             Assert.AreEqual(ERace.Hexia, _db.Cards.GetSecret(Hex).Race);
             Assert.AreEqual("잊힌 낫", WorldMapTestSupport.Text(_db.Cards.GetSecret(Reaper).NameKey));

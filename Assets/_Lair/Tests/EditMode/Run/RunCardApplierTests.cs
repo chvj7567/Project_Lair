@@ -135,6 +135,44 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
+        public void 독_피해_배율은_역병귀_독_스탯에_독_중첩_상한은_전투_표면에_닿는다()
+        {
+            RunSecret secret = new RunSecret { Id = "synthetic", Race = ERace.Miar };
+            secret.Rewards.Add(new RunOp { Op = ERunOp.PoisonDamageMul, Value = 1.2f });
+            secret.Rewards.Add(new RunOp { Op = ERunOp.PoisonStackAdd, Value = 2f });
+
+            _applier.ApplySecret(secret);
+
+            CollectionAssert.AreEqual(new[] { "Buff:Plague:PoisonDamage", "PoisonStack:Plague:" }, Stats());
+            Assert.AreEqual(1.2f, _battle.Calls[0].Value, 1e-5f);
+            Assert.AreEqual(2f, _battle.Calls[1].Value, 1e-5f);
+        }
+
+        [Test]
+        public void 종류_보너스는_4종_이상일_때_출전_몬스터_전부의_HP_공격에_한_번씩_곱한다()
+        {
+            RunSession session = RunSliceKit.Session(_db);
+            session.RecruitNest(0, ERace.Ignis);
+            RunCardApplier applier = new RunCardApplier(_battle, session, _db, _formation);
+
+            applier.ApplySpeciesBonus();
+
+            Assert.AreEqual(4, session.ActiveRaceCount);
+            Assert.AreEqual(8, _battle.Calls.Count, "4종 x (HP, 공격)");
+            Assert.IsTrue(_battle.Calls.All(c => c.Method == "Buff" && System.Math.Abs(c.Value - 1.12f) < 1e-5f));
+            CollectionAssert.AreEquivalent(new[] { "Hp", "Power" }, _battle.Calls.Select(c => c.Stat).Distinct().ToArray());
+        }
+
+        [Test]
+        public void 종류_보너스는_3종_이하면_아무것도_하지_않는다()
+        {
+            _applier.ApplySpeciesBonus();
+
+            Assert.AreEqual(3, _session.ActiveRaceCount);
+            Assert.IsEmpty(_battle.Calls);
+        }
+
+        [Test]
         public void 출하_카드_전부는_자기_대상에게만_닿고_효과_줄_수만큼_호출한다()
         {
             foreach (RunCard card in _db.Cards.Cards)
@@ -269,6 +307,7 @@ namespace Lair.Tests.EditMode
             public void ScaleRunMonsterSize(EMonster species, float mul) => Add("Size", species, mul);
             public void SetRunShotFx(EMonster species, EVisual fx) => Add("Shot", species, stat: fx.ToString());
             public void SetRunTraitTier(EMonster species, int tier) => Add("Trait", species, tier);
+            public void AddPlagueToxinMaxStack(int bonus) => Add("PoisonStack", EMonster.Plague, bonus);
         }
     }
 }

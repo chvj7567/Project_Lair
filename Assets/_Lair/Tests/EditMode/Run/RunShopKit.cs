@@ -21,15 +21,7 @@ namespace Lair.Tests.EditMode
             return JsonArrayUtility.FromJsonArray<T>(File.ReadAllText(Dir + name + ".json"));
         }
 
-        //# 출하 Strike 는 Race_Run 3종(Lemur/Nox/Hexia)뿐 — 6종 픽스처용 3행(Ignis/Miar/Phantas)은 테스트에서만 덧붙인다(슬라이스 2B 에서 출하 JSON 으로 이동).
-        private static readonly (string race, float hitsScale, float powerFactor, int nameKey)[] SixRaceExtraStrikes =
-        {
-            ("Ignis", 1.0f, 1.4f, 2060),
-            ("Miar", 1.0f, 3.4f, 2064),
-            ("Phantas", 1.2f, 2.7f, 2065),
-        };
-
-        //# 출하 JSON 그대로(Strike 3행) — 출하 Race_Run 3종과 짝. 6종 픽스처는 ShippedShopSet 을 쓴다.
+        //# 출하 JSON 그대로(Strike 6행) — 출하 Race_Run 6종과 짝.
         public static RunShopDataSet RawShippedShopSet()
         {
             return new RunShopDataSet
@@ -47,21 +39,16 @@ namespace Lair.Tests.EditMode
             };
         }
 
+        //# 일반 칸 로직 격리용 상점 — 출하(2B)는 일반 2칸 + 영입 2칸이지만 슬라이스 2 의 일반 4칸·영입 0 으로 되돌린다. 출하 값은 BuildRawShipped.
         public static RunShopDataSet ShippedShopSet()
         {
             RunShopDataSet set = RawShippedShopSet();
-            foreach ((string race, float hitsScale, float powerFactor, int nameKey) extra in SixRaceExtraStrikes)
-            {
-                if (Array.Exists(set.Strikes, s => s.race == extra.race) == false)
-                {
-                    //# 호출마다 새 행 — 테스트가 값을 바꿔도 다른 테스트로 새지 않게.
-                    set.Strikes = Append(set.Strikes, new Race_Run_StrikeRow { race = extra.race, hitsScale = extra.hitsScale, powerFactor = extra.powerFactor, nameKey = extra.nameKey });
-                }
-            }
+            set.Shop.generalSlotCount = 4;
+            set.Shop.recruitSlotCount = 0;
             return set;
         }
 
-        //# 실제 부팅 검증과 같은 경로 — 출하 Race_Run(3종)+출하 상점 JSON 그대로, 6종 픽스처 없음.
+        //# 실제 부팅 검증과 같은 경로 — 출하 Race_Run(6종)+출하 상점 JSON 그대로(일반 2칸·영입 2칸).
         public static RunDatabase BuildRawShipped()
         {
             RunTestData run = RunTestData.Shipped();

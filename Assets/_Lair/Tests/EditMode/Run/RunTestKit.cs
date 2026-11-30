@@ -22,6 +22,7 @@ namespace Lair.Tests.EditMode
         public List<Card_GradeScaleRow> Scales;
         public List<Card_SpeciesAllRow> SpeciesAll;
         public RunCardDataSet Cards;
+        public List<RunSpeciesBonusRow> SpeciesBonus;
 
         private static string Dir => WorldMapTestSupport.JsonDir;
 
@@ -46,6 +47,7 @@ namespace Lair.Tests.EditMode
                 Scales = Load<Card_GradeScaleRow>("Card_GradeScale"),
                 SpeciesAll = Load<Card_SpeciesAllRow>("Card_SpeciesAll"),
                 Cards = ShippedCardSet(),
+                SpeciesBonus = Load<RunSpeciesBonusRow>("RunSpeciesBonus"),
             };
         }
 
@@ -95,6 +97,7 @@ namespace Lair.Tests.EditMode
                 Scales = Scales.ToArray(),
                 SpeciesAll = SpeciesAll.ToArray(),
                 Cards = Cards,
+                SpeciesBonus = SpeciesBonus?.ToArray(),
             };
         }
 
@@ -128,7 +131,7 @@ namespace Lair.Tests.EditMode
 
     public static class RunTestKit
     {
-        //# 6종 후보 순서 (= ERace 정의 순). 출하 Race_Run 은 시험판 슬라이스 1·2 동안 3행이다.
+        //# 6종 후보 순서 (= ERace 정의 순). 출하 Race_Run 도 2B 부터 같은 6행(order 는 Ignis 1·Lemur 2·Nox 3·Hexia 4·Miar 5·Phantas 6)이다.
         public static readonly ERace[] Order = { ERace.Ignis, ERace.Lemur, ERace.Nox, ERace.Hexia, ERace.Miar, ERace.Phantas };
 
         //# Order 와 같은 순서의 아이콘 바탕색 (run-card-icons §3.1).

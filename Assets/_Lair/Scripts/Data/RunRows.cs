@@ -20,6 +20,17 @@ namespace Lair.Data
         public float heroPowerStep;
         public int relicMerchantChance;    //# 상점이 열릴 때 유물 상인이 나타날 확률(0~100 %). 보장 장치 없음
         public float bossHpMul;            //# 챕터 5번째 스테이지 HP 추가 배율
+        public int joinCardsMin;           //# 영입으로 처음 합류한 몬스터에게 더하는 보유 카드 수(합류 보정)의 하한
+        public int joinGuaranteeCount;     //# 새로 합류한 몬스터마다 다음 전투 첫 제시에 고정하는 카드 칸 수
+    }
+
+    //# RunSpeciesBonus.json — 핵심 엔티티: 출전 종류 수별 팀 강화(보너스가 있는 수만 행 존재). PK speciesCount.
+    [Serializable]
+    public class RunSpeciesBonusRow
+    {
+        public int speciesCount;   //# 출전 몬스터 종류 수(둥지 1곳 이상)
+        public float hpMul;        //# 출전 몬스터 전부의 HP 배율(1 이상)
+        public float powerMul;     //# 출전 몬스터 전부의 공격력 배율(1 이상)
     }
 
     //# RunConfig_Nest.json — RunConfig 의 관계: 고른 순서(pickIndex) -> 둥지 번호(slot). 복합키 pickIndex+slot. 종족당 둥지 수는 pickIndex 별 행 수로 파생.
@@ -126,5 +137,7 @@ namespace Lair.Data
         public RunCardDataSet Cards;
         //# null 이면 상점 없음(RunDatabase.Shop = null).
         public RunShopDataSet Shop;
+        //# null·빈 배열이면 종류 보너스 없음.
+        public RunSpeciesBonusRow[] SpeciesBonus;
     }
 }

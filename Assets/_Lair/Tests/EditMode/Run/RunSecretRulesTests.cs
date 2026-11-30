@@ -17,11 +17,34 @@ namespace Lair.Tests.EditMode
             _db = RunTestKit.ShippedDb();
         }
 
-        //# 조건 종류별 한 걸음. SpeciesCardsAtMost·NestCountAtLeast 는 슬라이스 세션의 시작 상태가 이미 충족이라 할 일이 없다.
+        //# 능력의 몬스터가 시작 3종에 들어 있는 세션 — 망령·사신·저주술사 삼각형이 아니면 도깨비불·역병귀·환령 삼각형으로.
+        private RunSession SessionFor(RunSecret secret, ERace[] nests = null)
+        {
+            ERace[] picks = RunSliceKit.Races.Contains(secret.Race) ? RunSliceKit.Races : RunSliceKit.NewRaces;
+            RunSession session = RunSliceKit.SessionOf(_db, picks);
+            return nests == null ? session : new RunSession(picks, nests, 3, 1, _db.Cards, 1);
+        }
+
+        //# 능력 몬스터의 둥지가 target 곳이 되도록 다른 몬스터의 둥지를 바꾼다. 출전하지 않은 몬스터(0곳)는 건드리지 않는다.
+        private static void RaiseNests(RunSession session, ERace race, int target)
+        {
+            for (int i = 0; i < session.NestRace.Count && session.NestCountOf(race) > 0 && session.NestCountOf(race) < target; ++i)
+            {
+                if (session.NestRace[i] != race)
+                {
+                    session.RecruitNest(i, race);
+                }
+            }
+        }
+
+        //# 조건 종류별 한 걸음. SpeciesCardsAtMost 는 시작 상태가 이미 충족이라 할 일이 없다.
         private static void Step(RunSession session, RunSecret secret, RunSecretCondition condition)
         {
             switch (condition.Kind)
             {
+                case ERunSecretCondition.NestCountAtLeast:
+                    RaiseNests(session, secret.Race, session.NestCountOf(secret.Race) + 1);
+                    break;
                 case ERunSecretCondition.CardPickAtLeast:
                     session.RecordPick(condition.CardId, secret.Race, 4);
                     break;
@@ -39,6 +62,11 @@ namespace Lair.Tests.EditMode
         {
             foreach (RunSecretCondition condition in secret.Conditions)
             {
+                if (condition.Kind == ERunSecretCondition.NestCountAtLeast)
+                {
+                    RaiseNests(session, secret.Race, condition.Value - shortBy);
+                    continue;
+                }
                 //# 스테이지 번호는 1 부터라 남은 걸음만 센다.
                 int done = condition.Kind == ERunSecretCondition.StageAtLeast ? session.StageLinear : 0;
                 for (int i = 0; i < condition.Value - done - shortBy; ++i)
@@ -64,7 +92,7 @@ namespace Lair.Tests.EditMode
         {
             foreach (RunSecret secret in _db.Cards.Secrets)
             {
-                RunSession session = RunSliceKit.Session(_db);
+                RunSession session = SessionFor(secret);
                 Meet(session, secret, 1);
                 CollectionAssert.DoesNotContain(Find(session), secret.Id);
 
@@ -92,9 +120,9 @@ namespace Lair.Tests.EditMode
             Assert.IsNotEmpty(CardSecrets);
             foreach (RunSecret secret in CardSecrets)
             {
-                RunSession session = RunSliceKit.Session(_db);
+                RunSession session = SessionFor(secret);
                 Meet(session, secret, 1);
-                foreach (ERace other in RunSliceKit.Races.Where(r => r != secret.Race))
+                foreach (ERace other in session.SelectedRaces.Where(r => r != secret.Race))
                 {
                     foreach (RunSecretCondition condition in secret.Conditions)
                     {
@@ -113,7 +141,7 @@ namespace Lair.Tests.EditMode
             Assert.IsNotEmpty(CardSecrets);
             foreach (RunSecret secret in CardSecrets)
             {
-                RunSession session = RunSliceKit.Session(_db);
+                RunSession session = SessionFor(secret);
                 Meet(session, secret, 1);
                 string[] conditionCards = secret.Conditions.Select(c => c.CardId).ToArray();
                 foreach (RunCard card in _db.Cards.Cards.Where(c => conditionCards.Contains(c.Id) == false))
@@ -130,9 +158,9 @@ namespace Lair.Tests.EditMode
         {
             foreach (RunSecret secret in _db.Cards.Secrets)
             {
-                ERace other = RunSliceKit.Races.First(r => r != secret.Race);
+                ERace other = SessionFor(secret).SelectedRaces.First(r => r != secret.Race);
                 ERace[] nests = { other, other, other, other, other, other };
-                RunSession session = new RunSession(RunSliceKit.Races, nests, 3, 1, _db.Cards, 1);
+                RunSession session = SessionFor(secret, nests);
                 Meet(session, secret);
 
                 CollectionAssert.DoesNotContain(Find(session), secret.Id);

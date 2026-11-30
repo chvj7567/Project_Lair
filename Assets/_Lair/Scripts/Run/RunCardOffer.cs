@@ -27,6 +27,12 @@ namespace Lair.RunMode
             List<RunCardChoice> pool = Candidates(cards, session);
             List<RunCardChoice> result = new List<RunCardChoice>();
 
+            //# 합류 보장 — 소멸은 호출부가 획득 확정 뒤에 한다(다시 뽑기도 같은 보장을 다시 건다, §4.5-3·5).
+            if (offerIndexInStage == 0)
+            {
+                TakeJoinGuarantees(rng, pool, result, db, session);
+            }
+
             while (result.Count < db.Config.offerCount)
             {
                 if (TryRollCategory(rng, pool, cards, out ERunCardCategory category) == false)
@@ -43,7 +49,27 @@ namespace Lair.RunMode
             return result;
         }
 
-        //# 자격 있는 후보 — 카드 행 순서, 공통 강화는 고른 순서의 몬스터마다 한 장.
+        //# 새로 합류한 몬스터마다(영입 순) joinGuaranteeCount 칸을 그 몬스터의 강화·변신 카드로 채운다 — 분류는 제시 가중치로, 첫 칸부터, 칸이 모자라면 먼저 영입한 몬스터부터.
+        private static void TakeJoinGuarantees(Random rng, List<RunCardChoice> pool, List<RunCardChoice> result, RunDatabase db, IRunSession session)
+        {
+            foreach (ERace race in session.PendingJoinRaces)
+            {
+                for (int n = 0; n < db.Config.joinGuaranteeCount && result.Count < db.Config.offerCount; ++n)
+                {
+                    List<RunCardChoice> forRace = pool.FindAll(choice => IsGuaranteeCard(choice, race));
+                    if (TryRollCategory(rng, forRace, db.Cards, out ERunCardCategory category) == false)
+                        break;
+                    Take(rng, pool, result, choice => IsGuaranteeCard(choice, race) && choice.Card.Category == category, session);
+                }
+            }
+        }
+
+        private static bool IsGuaranteeCard(RunCardChoice choice, ERace race)
+        {
+            return choice.Race == race && (choice.Card.Category == ERunCardCategory.Boost || choice.Card.Category == ERunCardCategory.Evolve);
+        }
+
+        //# 자격 있는 후보 — 카드 행 순서, 공통 강화는 합류한 순서의 몬스터마다 한 장.
         private static List<RunCardChoice> Candidates(RunCardDatabase cards, IRunSession session)
         {
             List<RunCardChoice> list = new List<RunCardChoice>();
@@ -51,7 +77,7 @@ namespace Lair.RunMode
             {
                 if (card.Target == ERunTarget.EachSpecies)
                 {
-                    foreach (ERace race in session.SelectedRaces)
+                    foreach (ERace race in session.JoinedRaces)
                     {
                         Add(list, card, race, session, cards);
                     }

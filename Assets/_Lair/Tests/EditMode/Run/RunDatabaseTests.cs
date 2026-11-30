@@ -37,7 +37,10 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(1, data.Hints.Count);
             Assert.AreEqual(3, data.SkillDescs.Count);
             Assert.AreEqual(1, db.Config.startStageLinear);
-            Assert.AreEqual(3, data.Races.Count);
+            Assert.AreEqual(6, data.Races.Count);
+            Assert.AreEqual(3, data.SpeciesBonus.Count);
+            Assert.AreEqual(1, db.Config.joinCardsMin);
+            Assert.AreEqual(1, db.Config.joinGuaranteeCount);
             Assert.AreEqual(7, data.Grades.Count);
             Assert.AreEqual(2, data.Spins.Count);
             Assert.AreEqual(11, data.Scales.Count);
@@ -56,13 +59,13 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 후보_종족은_order_오름차순이고_출하값은_시험판_3종이다()
+        public void 후보_종족은_order_오름차순이고_출하값은_6종이다()
         {
             RunDatabase db = RunTestKit.ShippedDb();
 
-            CollectionAssert.AreEqual(new[] { ERace.Lemur, ERace.Nox, ERace.Hexia }, db.Races.ToArray());
+            CollectionAssert.AreEqual(new[] { ERace.Ignis, ERace.Lemur, ERace.Nox, ERace.Hexia, ERace.Miar, ERace.Phantas }, db.Races.ToArray());
             Assert.IsTrue(db.IsRunRace(ERace.Hexia));
-            Assert.IsFalse(db.IsRunRace(ERace.Phantas));
+            Assert.IsTrue(db.IsRunRace(ERace.Phantas));
             Assert.AreEqual(2, db.OrderOf(ERace.Lemur));
             Assert.AreEqual(int.MaxValue, db.OrderOf((ERace)6));
         }
@@ -78,7 +81,7 @@ namespace Lair.Tests.EditMode
 
             RunDatabase db = data.Build();
 
-            CollectionAssert.AreEqual(new[] { ERace.Hexia, ERace.Nox, ERace.Lemur }, db.Races.ToArray());
+            CollectionAssert.AreEqual(new[] { ERace.Phantas, ERace.Miar, ERace.Ignis, ERace.Hexia, ERace.Nox, ERace.Lemur }, db.Races.ToArray());
         }
 
         [Test]
@@ -311,7 +314,7 @@ namespace Lair.Tests.EditMode
         public void 위반_Race_Run_행_수가_pickCount보다_적으면_실패한다()
         {
             RunTestData data = RunTestData.Shipped();
-            data.Races.RemoveAt(2);
+            data.Races.RemoveRange(2, data.Races.Count - 2);
 
             AssertBuildFails(data, "pickCount");
         }

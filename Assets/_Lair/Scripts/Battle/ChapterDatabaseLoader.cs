@@ -551,12 +551,15 @@ namespace Lair.Battle
             string nestJson = await LoadTextAsync(EData.RunConfig_Nest);
             //# 상한 파일 누락을 "상한 없음"으로 읽지 않는다 — 필수 JSON(§6.1).
             string stageCapJson = await LoadTextAsync(EData.RunConfig_StageCap);
+            //# 종류 보너스 파일 누락도 "보너스 없음"으로 읽지 않는다 — 필수 JSON(§5.5).
+            string speciesBonusJson = await LoadTextAsync(EData.RunSpeciesBonus);
             //# 영웅 힌트·스킬 설명은 선택 데이터 — 로드 실패해도 해당 영역만 숨기고 런 시작은 유지한다.
             string hintJson = await LoadTextAsync(EData.HeroArchetype_RunHint);
             string descJson = await LoadTextAsync(EData.HeroSkill_Desc);
             if (configJson == null || raceJson == null || gradeJson == null || slotJson == null || spinJson == null || scaleJson == null || allJson == null || nestJson == null
                 //# 빈 파일은 FromJsonArray 가 빈 배열로 읽어 상한이 풀리므로 배열 형태가 아니면 실패로 본다.
-                || stageCapJson == null || stageCapJson.TrimStart().StartsWith("[", System.StringComparison.Ordinal) == false)
+                || stageCapJson == null || stageCapJson.TrimStart().StartsWith("[", System.StringComparison.Ordinal) == false
+                || speciesBonusJson == null || speciesBonusJson.TrimStart().StartsWith("[", System.StringComparison.Ordinal) == false)
             {
                 Debug.LogError("[ChapterDatabaseLoader] 런 JSON 로드 실패 — Addressables 등록(라벨 Resource)과 파일 내용을 확인하세요. 런 시작 비활성");
                 return;
@@ -577,6 +580,7 @@ namespace Lair.Battle
                         Config = JsonUtility.FromJson<RunConfigRow>(configJson),
                         Nests = JsonArrayUtility.FromJsonArray<RunConfig_NestRow>(nestJson),
                         StageCap = JsonArrayUtility.FromJsonArray<RunConfig_StageCapRow>(stageCapJson),
+                        SpeciesBonus = JsonArrayUtility.FromJsonArray<RunSpeciesBonusRow>(speciesBonusJson),
                         Hints = hintJson != null ? JsonArrayUtility.FromJsonArray<HeroArchetype_RunHintRow>(hintJson) : null,
                         SkillDescs = descJson != null ? JsonArrayUtility.FromJsonArray<HeroSkill_DescRow>(descJson) : null,
                         Races = JsonArrayUtility.FromJsonArray<Race_RunRow>(raceJson),
