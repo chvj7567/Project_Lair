@@ -23,12 +23,15 @@ h1{color:var(--gold);font-size:24px;margin:6px 0}h2{color:var(--gold);font-size:
 .nestbar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px;font-size:11px;text-align:center}.nestbar span{background:var(--card);border:1px solid var(--line);padding:4px 2px}
 .popup{background:#06070b;border-top:2px solid var(--gold);padding:12px;text-align:center}
 .picks{display:grid;gap:8px;margin:10px 0;text-align:left}
-.pickrow{display:grid;grid-template-columns:1fr 86px;gap:6px;align-items:center}
-.picks .card{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:13px;line-height:1.4}
-.ic{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#14101b;font-weight:bold;font-size:11px}
+.picks .card{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;line-height:1.4}
+.picks .card>div{flex:1 1 150px;min-width:0}
+.ic{position:relative;flex:0 0 48px;height:48px;margin:0 2px 6px 6px;border:2px solid;display:flex;align-items:center;justify-content:center}
+.ic svg{width:36px;height:36px}
+.ic i{position:absolute;left:-8px;bottom:-8px;width:26px;height:26px;border-radius:50%;background:#e9dfd0;border:1px solid #f3c08b;color:#241a2a;font:bold 10px/24px "Malgun Gothic",sans-serif;text-align:center;font-style:normal}
 .picks .card b{display:inline;font-size:15px;margin-left:6px}
-.roul{text-align:center;padding:8px 2px}
-@media(max-width:420px){.pickrow{grid-template-columns:1fr}.picks .card{grid-template-columns:36px 1fr auto}.ic{width:36px;height:36px}}
+.roul{flex:0 0 76px;height:56px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:bold;background:#0e0a14;border:2px solid #b58f4e}
+.roul.na{border:1px solid #6b5a82;background:#10151f;color:#a99fbb;font-weight:normal;opacity:.75}
+.picks .card>.btn{margin-left:auto}
 .soul{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;background:var(--panel);border:1px solid var(--line);padding:8px;font-size:13px}
 .reel{border:2px solid var(--gold);padding:4px 26px;font-weight:bold}
 .u{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#14101b;transform:translate(-50%,-50%)}
@@ -103,14 +106,14 @@ h1{color:var(--gold);font-size:24px;margin:6px 0}h2{color:var(--gold);font-size:
   <b style="color:var(--gold);font-size:18px">카드 선택</b>
   <div style="font-size:13px;color:var(--muted)">1-2 · 영웅 HP 80% 도달 (보유: 사신 카드 1장, 저주술사 카드 2장, 상점에서 산 다시 뽑기권 1장)</div>
   <div class="picks">
-   <div class="pickrow"><div class="card evo"><span class="ic" style="background:#a47fd0">사신</span><div><span class="tag">변신</span><b>낫 던지기</b><br>멀리서 낫을 던집니다. 체력·공격력은 낮아집니다.</div><span class="btn">선택</span></div></div>
-   <div class="pickrow"><div class="card boost"><span class="ic" style="background:#9fd0e8">망령</span><div><span class="tag">강화</span><b>망령 단련</b><br>체력 +30%</div><span class="btn">선택</span></div><span class="btn ghost roul">룰렛 대상</span></div>
-   <div class="pickrow"><div class="card boost"><span class="ic" style="background:#d870a6">저주</span><div><span class="tag">강화</span><b>저주술사 날 갈기</b><br>공격력 +25%</div><span class="btn">선택</span></div><span class="btn ghost roul">룰렛 대상</span></div>
+   <div class="card evo"><span class="ic" style="background:#6d4a9e;border-color:var(--evo)"><svg viewBox="0 0 36 36"><path d="M26 5L10 31" stroke="#6b4a2c" stroke-width="4"/><path d="M26 6C17 3 8 7 4 16c7-5 14-6 21-4z" fill="#e7e9f2" stroke="#120c18" stroke-width="2"/></svg><i>사신</i></span><div><span class="tag">변신</span><b>낫 던지기</b><br>멀리서 낫을 던집니다. 체력·공격력은 낮아집니다.</div><span class="roul na">강화<br>카드만</span><span class="btn">선택</span></div>
+   <div class="card boost"><span class="ic" style="background:#2f7d8c;border-color:var(--boost)"><svg viewBox="0 0 36 36"><path d="M18 31C8 24 4 19 4 12c0-8 10-10 14-3 4-7 14-5 14 3 0 7-4 12-14 19z" fill="#e0384a" stroke="#120c18" stroke-width="2"/><path d="M5 17h26" stroke="#f7c64a" stroke-width="4"/></svg><i>망령</i></span><div><span class="tag">강화</span><b>망령 단련</b><br>체력 +30%</div><span class="roul">룰렛 걸기</span><span class="btn">선택</span></div>
+   <div class="card boost"><span class="ic" style="background:#9c3f74;border-color:var(--boost)"><svg viewBox="0 0 36 36"><path d="M8 24L26 6l4 4-18 18z" fill="#e7e9f2" stroke="#120c18" stroke-width="2"/><path d="M4 33h18l-3-6H7z" fill="#8a8794" stroke="#120c18" stroke-width="2"/></svg><i>저주</i></span><div><span class="tag">강화</span><b>저주술사 날 갈기</b><br>공격력 +25%</div><span class="roul">룰렛 걸기</span><span class="btn">선택</span></div>
   </div>
   <div class="soul"><span>영혼 조각 <b style="color:var(--gold)">3</b></span><span class="reel">룰렛 대기</span><span class="btn">돌리기 · 조각 1개</span><span class="btn ghost">다시 뽑기 (1)</span></div>
  </div>
 </div>
-<p class="sub">줄마다 그 카드의 대표 아이콘 하나가 붙습니다. 두 몬스터 조합 카드는 대표 몬스터 하나, 전원 강화는 방패·칼, 엽전 카드는 동전입니다. 룰렛은 강화 카드 한 장에만 겁니다. 다시 뽑기는 룰렛을 돌리기 전에만 쓸 수 있습니다.</p>
+<p class="sub">카드 아이콘은 몬스터 바탕색, 카드 그림, 몬스터 얼굴로 되어 있습니다. 두 몬스터 조합 카드는 바탕이 두 색이고 얼굴이 두 개입니다. 전원 강화는 방패·칼, 엽전 카드는 동전입니다. 룰렛은 강화 카드 한 장에만 겁니다. 강화 줄의 "룰렛 걸기"를 누르면 "룰렛 걸림"으로 바뀌고, 다른 줄에는 흐린 "강화 카드만" 칸이 있습니다. 이 칸을 눌러도 카드는 가져가지 않습니다. 다시 뽑기는 룰렛을 돌리기 전에만 쓸 수 있습니다.</p>
 
 <h2>카드 세 가지</h2>
 <div class="grid">
