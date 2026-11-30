@@ -17,7 +17,6 @@ namespace Lair.Tests.EditMode
         private ChapterDatabase _chapters;
         private HeroSkillDatabase _heroSkills;
         private RunStartViewModel _vm;
-        private List<string> _toasts;
         private int _changed;
 
         [OneTimeSetUp]
@@ -33,9 +32,7 @@ namespace Lair.Tests.EditMode
         public void 새_뷰모델을_만든다()
         {
             _vm = new RunStartViewModel(_db, _formation, WorldMapTestSupport.Text, _chapters, _heroSkills);
-            _toasts = new List<string>();
             _changed = 0;
-            _vm.ToastRequested += t => _toasts.Add(t);
             _vm.Changed += () => ++_changed;
         }
 
@@ -59,10 +56,9 @@ namespace Lair.Tests.EditMode
             {
                 RunNestData nest = _vm.GetNest(i);
                 Assert.IsTrue(nest.IsEmpty, "둥지 " + (i + 1));
-                Assert.AreEqual(new[] { 4, 2, 1, 3, 5, 6 }[i], nest.Number, "표시 번호는 읽기 순서(인덱스→번호)");
+                Assert.AreEqual(i == 1 || i == 2, nest.IsNext, "다음 자리는 위쪽 그룹(슬롯 2·3) 둥지 " + (i + 1));
                 Assert.AreEqual(-1, nest.PickIndex);
-                Assert.IsEmpty(nest.OrderText);
-                Assert.AreEqual(_vm.EmptyNestText, nest.NameText);
+                Assert.IsEmpty(nest.HoverText);
             }
             StringAssert.Contains("3", _vm.NeedMoreText);
             StringAssert.Contains("0", _vm.CounterText);
@@ -81,9 +77,9 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(3, _vm.SelectedCount);
             Assert.IsFalse(_vm.IsSelected(ERace.Phantas));
-            Assert.AreEqual(1, _toasts.Count);
-            StringAssert.Contains("3", _toasts[0]);
-            Assert.AreEqual(changedBefore, _changed, "거부된 입력은 Changed 를 내지 않는다");
+            Assert.IsNotEmpty(_vm.AlertText);
+            StringAssert.Contains("3", _vm.AlertText);
+            Assert.AreEqual(changedBefore + 1, _changed, "거부된 입력은 알림 표시를 위해 Changed 를 한 번 낸다");
             Assert.IsTrue(_vm.CanStart);
 
             _vm.Toggle(ERace.Nox);
@@ -92,7 +88,7 @@ namespace Lair.Tests.EditMode
             _vm.Toggle(ERace.Phantas);
             Assert.IsTrue(_vm.IsSelected(ERace.Phantas));
             Assert.IsTrue(_vm.CanStart);
-            Assert.AreEqual(1, _toasts.Count, "교체 성공에는 토스트 없음");
+            Assert.IsEmpty(_vm.AlertText, "다음 입력에 알림이 지워진다");
         }
 
         [Test]
@@ -101,7 +97,7 @@ namespace Lair.Tests.EditMode
             Pick(ERace.Ignis, ERace.Ignis);
 
             Assert.AreEqual(0, _vm.SelectedCount);
-            Assert.AreEqual(0, _toasts.Count);
+            Assert.IsEmpty(_vm.AlertText);
         }
 
         [Test]
@@ -127,7 +123,7 @@ namespace Lair.Tests.EditMode
             _vm.Toggle((ERace)99);
 
             Assert.AreEqual(0, _vm.SelectedCount);
-            Assert.AreEqual(0, _toasts.Count);
+            Assert.IsEmpty(_vm.AlertText);
             Assert.AreEqual(0, _changed);
         }
 
@@ -164,7 +160,7 @@ namespace Lair.Tests.EditMode
             _vm.Toggle(ERace.Lemur);
 
             CollectionAssert.AreEqual(before, _vm.Picks, "거부 후 리스트 불변");
-            Assert.AreEqual(1, _toasts.Count);
+            Assert.IsNotEmpty(_vm.AlertText);
         }
 
         [Test]
@@ -225,16 +221,15 @@ namespace Lair.Tests.EditMode
             Assert.IsTrue(_vm.GetNest(0).IsEmpty);
             Assert.IsTrue(_vm.GetNest(3).IsEmpty);
             Assert.AreEqual(0, _vm.GetNest(2).PickIndex);
-            StringAssert.Contains("1", _vm.GetNest(2).OrderText);
+            StringAssert.Contains("사신", _vm.GetNest(2).HoverText);
 
             Pick(ERace.Ignis);
             Assert.AreEqual(EMonster.Reaper, _vm.GetNest(2).Monster, "첫 종은 그대로 3·2");
             Assert.AreEqual(EMonster.Reaper, _vm.GetNest(1).Monster);
             Assert.AreEqual(EMonster.Wisp, _vm.GetNest(3).Monster, "둘째는 4·1");
             Assert.AreEqual(EMonster.Wisp, _vm.GetNest(0).Monster);
-            Assert.AreEqual("도깨비불", _vm.GetNest(3).NameText);
             Assert.AreEqual(1, _vm.GetNest(3).PickIndex);
-            StringAssert.Contains("2", _vm.GetNest(3).OrderText);
+            StringAssert.Contains("도깨비불", _vm.GetNest(3).HoverText);
         }
 
         [Test]
@@ -399,6 +394,142 @@ namespace Lair.Tests.EditMode
             Assert.IsNotNull(info);
             Assert.AreEqual(0, info.Skills.Count);
             Assert.IsTrue(info.HasHint);
+        }
+
+        //# ---------- 2B C안: 위치 이름·전장 미리보기·설명 줄 (run-2b-ui-and-art §2~§3) ----------
+
+        private static string Plain(string rich)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(rich, "<[^>]+>", string.Empty);
+        }
+
+        [Test]
+        public void 위치_그룹은_고른_순서대로_위쪽_양옆_아래쪽이고_다음_자리_태그가_붙는다()
+        {
+            Pick(ERace.Nox, ERace.Ignis);
+
+            List<RunPositionTagData> tags = _vm.BuildPositionTags();
+
+            Assert.AreEqual(3, tags.Count);
+            Assert.AreEqual("위쪽 · 사신", Plain(tags[0].Text), "먼저 고른 몬스터가 위쪽");
+            Assert.AreEqual("양옆 · 도깨비불", Plain(tags[1].Text));
+            Assert.AreEqual("다음 자리 · 아래쪽", tags[2].Text);
+            Assert.IsFalse(tags[0].IsNext);
+            Assert.IsFalse(tags[1].IsNext);
+            Assert.IsTrue(tags[2].IsNext);
+            Assert.AreEqual("양옆", _vm.BuildRaces().Single(c => c.Race == ERace.Ignis).PositionText);
+        }
+
+        [Test]
+        public void 위치_표가_기획서_2_1과_같다_슬롯_3_2는_위쪽_4_1은_양옆_5_6은_아래쪽()
+        {
+            int[] expectedPick = { 0, 0, 1, 1, 2, 2 };
+            int[] expectedSlot = { 3, 2, 4, 1, 5, 6 };
+            for (int i = 0; i < 6; ++i)
+            {
+                Assert.AreEqual(expectedPick[i], _db.NestMap[i].pickIndex, "행 " + i);
+                Assert.AreEqual(expectedSlot[i], _db.NestMap[i].slot, "행 " + i);
+            }
+        }
+
+        [Test]
+        public void 호버한_미선택_종족은_다음_자리에_반투명_미리보기로_서고_해제하면_사라진다()
+        {
+            Pick(ERace.Nox);
+
+            _vm.SetHover(ERace.Ignis);
+            RunNestData left = _vm.GetNest(3);
+            RunNestData right = _vm.GetNest(0);
+
+            Assert.AreEqual(ERunNestFill.Ghost, left.Fill, "슬롯 4(왼쪽)");
+            Assert.AreEqual(ERunNestFill.Ghost, right.Fill, "슬롯 1(오른쪽)");
+            Assert.IsTrue(left.IsNext);
+            Assert.AreEqual(EMonster.Wisp, left.Monster);
+            Assert.AreEqual(SpeciesVisual.SpeciesGlowColor(EMonster.Wisp), left.RingColor, "고리 색은 SpeciesVisual");
+            Assert.AreEqual(ERunNestFill.Empty, _vm.GetNest(4).Fill, "아래쪽 그룹은 아직 아니다");
+            Assert.IsFalse(_vm.GetNest(4).IsNext);
+            Assert.AreEqual(ERunNestFill.Filled, _vm.GetNest(2).Fill);
+            Assert.IsEmpty(left.HoverText, "미리보기에는 해제 제목 없음");
+
+            _vm.ClearHover(ERace.Ignis);
+            Assert.AreEqual(ERunNestFill.Empty, _vm.GetNest(3).Fill);
+            Assert.IsTrue(_vm.GetNest(3).IsNext, "다음 자리 표시는 남는다");
+        }
+
+        [Test]
+        public void 이미_고른_종족의_호버는_미리보기를_만들지_않고_3종을_골랐으면_다음_자리도_없다()
+        {
+            Pick(ERace.Nox);
+            _vm.SetHover(ERace.Nox);
+            Assert.AreEqual(ERunNestFill.Empty, _vm.GetNest(3).Fill, "이미 고른 종족은 반투명으로 또 서지 않는다");
+
+            Pick(ERace.Ignis, ERace.Miar);
+            _vm.SetHover(ERace.Lemur);
+            for (int i = 0; i < 6; ++i)
+            {
+                Assert.AreEqual(ERunNestFill.Filled, _vm.GetNest(i).Fill);
+                Assert.IsFalse(_vm.GetNest(i).IsNext);
+            }
+            Assert.IsFalse(_vm.BuildPositionTags().Any(t => t.IsNext));
+        }
+
+        [Test]
+        public void 호버는_값이_바뀔_때만_Changed를_내고_다른_카드로_넘어간_뒤의_이전_카드_exit는_무시한다()
+        {
+            _vm.SetHover(ERace.Ignis);
+            Assert.AreEqual(1, _changed);
+            _vm.SetHover(ERace.Ignis);
+            Assert.AreEqual(1, _changed, "같은 값은 알리지 않는다");
+
+            _vm.SetHover(ERace.Nox);
+            _vm.ClearHover(ERace.Ignis);
+            StringAssert.Contains("사신", _vm.DescLineText, "Nox 호버가 유지된다");
+        }
+
+        [Test]
+        public void 설명_줄은_호버_카드_다음에_마지막_선택_카드_없으면_안내_문구다()
+        {
+            Assert.AreEqual(_vm.GuideText, _vm.DescLineText);
+
+            Pick(ERace.Nox, ERace.Ignis);
+            StringAssert.StartsWith("<b><color=#", _vm.DescLineText);
+            Assert.IsTrue(Plain(_vm.DescLineText).StartsWith("도깨비불 · "));
+
+            _vm.SetHover(ERace.Hexia);
+            Assert.IsTrue(Plain(_vm.DescLineText).StartsWith("저주술사 · "), "호버가 우선");
+
+            _vm.ClearHover(ERace.Hexia);
+            Assert.IsTrue(Plain(_vm.DescLineText).StartsWith("도깨비불 · "));
+        }
+
+        [Test]
+        public void 시작_버튼_문구는_3종_미만이면_N종_더_골라_주세요_3종이면_런_시작이다()
+        {
+            Assert.AreEqual("3종 더 골라 주세요", _vm.StartButtonLabel);
+            Pick(ERace.Nox);
+            Assert.AreEqual("2종 더 골라 주세요", _vm.StartButtonLabel);
+            Pick(ERace.Ignis, ERace.Miar);
+            Assert.AreEqual(_vm.StartButtonText, _vm.StartButtonLabel);
+        }
+
+        [Test]
+        public void 전장의_고른_몬스터를_누르면_그_종족이_해제되고_빈_자리는_무시한다()
+        {
+            Pick(ERace.Nox, ERace.Ignis);
+            int before = _changed;
+
+            _vm.UnpickNest(4);
+            Assert.AreEqual(before, _changed, "빈 자리 입력은 무시");
+
+            _vm.UnpickNest(2);
+            CollectionAssert.AreEqual(new[] { ERace.Ignis }, _vm.Picks);
+        }
+
+        [Test]
+        public void 영웅_부제와_안내_문구가_고정_문구로_나온다()
+        {
+            Assert.AreEqual(WorldMapTestSupport.Text(RunStrings.StartNote), _vm.NoteText);
+            Assert.AreEqual(WorldMapTestSupport.Text(RunStrings.HeroSubtitle), _vm.BuildHero().SubtitleText);
         }
     }
 }

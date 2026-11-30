@@ -10,6 +10,7 @@ namespace Lair.UI
     {
         [SerializeField] private Image _portrait;
         [SerializeField] private CHText _nameText;          //# "영웅: 기사"
+        [SerializeField] private CHText _subtitleText;      //# "이번 런의 상대"
         [SerializeField] private GameObject _hintRoot;      //# 힌트 두 줄 묶음 — 힌트 행이 없으면 통째로 숨김
         [SerializeField] private CHText _strongLabelText;   //# "강한 조합"
         [SerializeField] private CHText _strongText;
@@ -32,6 +33,7 @@ namespace Lair.UI
             {
                 _nameText.SetText(info.NameText);
             }
+            SetText(_subtitleText, info.SubtitleText);
             if (_hintRoot != null)
             {
                 _hintRoot.SetActive(info.HasHint);

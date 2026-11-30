@@ -15,7 +15,7 @@ namespace Lair.UI
         public Action OnClosed;
     }
 
-    //# 런 상점 팝업 (run-roguelike-build §5, §6.6) — 왼쪽 일반 4칸 + 유물 칸, 오른쪽 둥지 6곳, 하단 새로고침·[다음 전투].
+    //# 런 상점 팝업 (run-roguelike-build §5, §6.6, run-2b-ui-and-art §4) — 상품 4칸(영입 먼저 + 일반, 인덱스 통일) + 유물 칸 + 팀 보너스 띠, 오른쪽 둥지 6곳, 하단 새로고침·[다음 전투].
     //# 표시·입력만 한다. 상태·규칙은 RunShopPopupViewModel (Rule 02 §6). 전투 종료 뒤 열리므로 일시정지는 쓰지 않는다.
     public class RunShopPopup : UIBase
     {
@@ -24,7 +24,8 @@ namespace Lair.UI
         [SerializeField] private CHText _nextOpponentText;
         [SerializeField] private GameObject _merchantBadge;      //# 상인이 온 방문에서만 표시
         [SerializeField] private CHText _merchantBadgeText;
-        [SerializeField] private RunShopSlotView[] _slotViews = new RunShopSlotView[4];
+        [SerializeField] private CHText _teamBonusText;         //# "출전 4종 · 팀 +12% (5종이면 +22%)" — TMP 리치 텍스트
+        [SerializeField] private RunShopSlotView[] _slotViews = new RunShopSlotView[4];   //# 영입 칸 먼저, 일반 칸 다음(VM 칸 인덱스 순)
         [SerializeField] private RunShopSlotView _relicSlotView; //# 5번째 유물 칸 — 상인이 오지 않으면 숨김
         [SerializeField] private CHText _nestHeaderText;
         [SerializeField] private RunShopNestView[] _nestViews = new RunShopNestView[6];
@@ -103,6 +104,7 @@ namespace Lair.UI
             if (_vm == null)
                 return;
             SetText(_coinText, _vm.CoinsText);
+            SetText(_teamBonusText, _vm.TeamBonusText);
             SetText(_messageText, _vm.MessageText);
             for (int i = 0; i < _slotViews.Length; ++i)
             {

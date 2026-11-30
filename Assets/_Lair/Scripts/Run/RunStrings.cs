@@ -7,8 +7,8 @@ namespace Lair.RunMode
         public const int Counter = 1919;          //# 선택 {0} / {1}
         public const int Selected = 1920;         //# 선택됨
         public const int CapToast = 1921;         //# {0}종을 모두 골랐어요. 하나를 해제하세요
-        public const int Guide = 1922;            //# 선택한 순서대로 위쪽 · 가운데 · 아래쪽 둥지에 자리 잡아요
-        public const int NeedMore = 1923;         //# {0}종 더 골라주세요 · 먼저 고른 종족이 위쪽 둥지예요
+        public const int Guide = 1922;            //# 몬스터를 고르면 위쪽 → 양옆 → 아래쪽 순서로 두 곳씩 자리 잡아요
+        public const int NeedMore = 1923;         //# {0}종 더 골라 주세요
         public const int EmptyNest = 1924;        //# 빈 둥지
         public const int StartButton = 1925;      //# 런 시작
         public const int SpinButton = 1926;       //# 돌리기 · 조각 {0}개
@@ -55,7 +55,7 @@ namespace Lair.RunMode
         public const int StrongLabel = 1958;      //# 강한 조합
         public const int WeakLabel = 1959;        //# 약한 조합
         public const int SkillCondition = 1960;   //# 영웅 체력 {0}% 이하
-        public const int PosTop = 1961;           //# 위쪽 (PosTop+1 가운데, PosTop+2 = PosBottom 아래쪽 — 연속 id)
+        public const int PosTop = 1961;           //# 위쪽 (PosTop+1 양옆, PosTop+2 = PosBottom 아래쪽 — 연속 id)
         public const int PosBottom = 1963;        //# 아래쪽
         public const int OrderNth = 1964;         //# {0}번째 선택
         public const int BandLabel = 1965;        //# {0}번째 · {1} 둥지
@@ -83,6 +83,45 @@ namespace Lair.RunMode
         public const int ShopMerchantTag = 2083;  //# 유물 상인 · 이번 런 끝까지
         public const int ShopPair = 2084;         //# {0}: {1}
         public const int ShopNestHeader = 2085;   //# 둥지 6곳
+
+        //# 2B 시작 화면 (run-2b-ui-and-art §3, §6.3)
+        public const int StartNote = 2103;        //# 상점에서 영입해 4종 이상이 되면 팀이 강해져요
+        public const int HeroSubtitle = 2104;     //# 이번 런의 상대
+        public const int NextSlotTag = 2105;      //# 다음 자리 · {0}
+        public const int SlotTag = 2106;          //# {0} · {1}  ({위치} · {몬스터})
+        public const int Unpick = 2107;           //# {0} 해제
+
+        //# 2B 상점 (run-2b-ui-and-art §4, §6.3)
+        public const int ShopTeamBand = 2108;     //# 출전 {0}종 · 팀 +{1}%
+        public const int ShopTeamNext = 2109;     //# ({0}종이면 +{1}%)
+        public const int ShopRecruitName = 2110;  //# {0} 영입
+        public const int ShopRecruitNew = 2111;   //# 새 몬스터면 {0}종
+        public const int ShopRecruitOwned = 2112; //# 출전 중 · 둥지가 하나 늘어요
+        public const int ShopRecruitNests = 2113; //# 지금 둥지 {0}곳
+        public const int ShopRecruitNone = 2114;  //# 아직 출전하지 않았어요
+        public const int ShopPickRecruit = 2115;  //# {0} - 바꿀 둥지를 고르세요 (줄바꿈 포함)
+        public const int ShopNestGain = 2116;     //# 바꾸면 {0}종
+        public const int ShopNestLose = 2117;     //# {0}종으로 감소
+        public const int ShopNestSame = 2118;     //# {0}종 유지
+        public const int ShopNestAlready = 2119;  //# 이미 {0}
+        public const int ShopPosFirst = 2120;     //# 위 왼쪽 (2120~2125 연속 id: 위 왼쪽·위 오른쪽·왼쪽·오른쪽·아래 왼쪽·아래 오른쪽)
+        public const int ShopNestTitle = 2126;    //# {0} 둥지
+        public const int ShopDoneAt = 2127;       //# {0} 둥지 · {1}
+
+        //# 둥지 인덱스(둥지 번호 - 1) → 위치 이름 id. 슬롯 1=오른쪽·2=위 오른쪽·3=위 왼쪽·4=왼쪽·5=아래 왼쪽·6=아래 오른쪽(§2.1). 범위 밖이면 0.
+        public static int ShopPos(int nestIndex)
+        {
+            switch (nestIndex)
+            {
+                case 0: return ShopPosFirst + 3;
+                case 1: return ShopPosFirst + 1;
+                case 2: return ShopPosFirst;
+                case 3: return ShopPosFirst + 2;
+                case 4: return ShopPosFirst + 4;
+                case 5: return ShopPosFirst + 5;
+                default: return 0;
+            }
+        }
 
         //# 런 결과창 (run-roguelike-build §6.7). 숨은 능력 머리글 2099 는 프리팹 CHText 가 직접 쓴다.
         public const int ResultSubWin = 2090;     //# 런 · 영웅을 처치했다

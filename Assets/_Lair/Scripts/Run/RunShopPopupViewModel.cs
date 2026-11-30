@@ -38,20 +38,34 @@ namespace Lair.RunMode
         public string StrikeText;           //# 티어 칸만 — "가위눌림: 5번째 적중마다 추가 피해 +140%"
     }
 
+    //# 영입 선택 중 둥지를 바꾼 뒤 출전 종류 수의 변화 — 추가 줄 색의 근거. 영입 중이 아니면 None.
+    public enum ERunNestChange
+    {
+        None,
+        Increase,
+        Same,
+        Decrease,
+    }
+
     //# 둥지 한 곳 표시 확정값.
     public sealed class RunShopNestViewData
     {
         public ERace Race;
-        public string NoText;               //# "둥지 3"
+        public string PositionText;         //# "위 왼쪽" (번호 대신 위치 이름)
         public string RaceText;
-        public string ExtraText;            //# "증원 +1 · 가속 2" — 없으면 빈 문자열
+        public string ExtraText;            //# "증원 +1 · 가속 2" / 영입 중 "바꾸면 4종"·"이미 도깨비불" — 없으면 빈 문자열
+        public ERunNestChange Change;       //# 영입 선택 중 선택 가능한 둥지의 종류 수 변화
         public bool Selectable;             //# 선택한 상품을 이 둥지에 쓸 수 있다
+        public bool Dimmed;                 //# 영입 중 이미 그 몬스터인 둥지 — 알파 0.45
     }
 
-    //# 런 상점 팝업 ViewModel (run-roguelike-build §5, §6.6) — 진열·잔액·선택을 표시값으로 가공하고 구매·새로고침·다음 전투를 노출. View 를 모른다.
-    //# 종류 보너스 줄(§5.5)·영입 칸(§5.4)은 슬라이스 2B 라 코드에 없어 다루지 않는다.
+    //# 런 상점 팝업 ViewModel (run-roguelike-build §5, §6.6, run-2b-ui-and-art §4) — 진열·잔액·선택을 표시값으로 가공하고 구매·영입·새로고침·다음 전투를 노출. View 를 모른다.
+    //# 칸 인덱스는 하나로 통일한다 — 영입 칸(Recruits) 먼저, 일반 칸(Items) 다음(§4.3 진열 순서).
     public sealed class RunShopPopupViewModel
     {
+        private const string TeamNumberColor = "F3C08B";
+        private const string TeamNextColor = "C5B0CD";
+
         private readonly IRunShop _shop;
         private readonly IRunSession _session;
         private readonly RunDatabase _db;
@@ -78,7 +92,7 @@ namespace Lair.RunMode
 
         public event Action Changed;
 
-        public int SlotCount => _shop.Items.Count;
+        public int SlotCount => _shop.Recruits.Count + _shop.Items.Count;
         public int NestCount => _session.NestRace.Count;
         public bool HasMerchantRelic => _shop.MerchantRelic != null;
         public string MerchantBadgeText => _text(RunStrings.ShopMerchant);
@@ -110,9 +124,26 @@ namespace Lair.RunMode
             }
         }
 
+        //# "출전 {k}종 · 팀 +{b}%" + 다음 보너스가 있으면 " ({n}종이면 +{nb}%)" (§4.2). 숫자 k 굵게, b 금색, 괄호 회색(TMP 태그).
+        public string TeamBonusText
+        {
+            get
+            {
+                int count = _session.ActiveRaceCount;
+                RunTeamBonus bonus = RunSpeciesBonusRules.Resolve(_db, count);
+                string text = string.Format(_text(RunStrings.ShopTeamBand), "<b>" + count + "</b>", "<color=#" + TeamNumberColor + ">" + Percent(bonus.HpMul) + "</color>");
+                RunSpeciesBonusRow next = RunSpeciesBonusRules.Next(_db, count);
+                if (next == null)
+                    return text;
+                return text + " <color=#" + TeamNextColor + ">" + string.Format(_text(RunStrings.ShopTeamNext), next.speciesCount, Percent(next.hpMul)) + "</color>";
+            }
+        }
+
         public RunShopSlotViewData Slot(int index)
         {
-            RunShopSlot slot = _shop.Items[index];
+            if (IsRecruit(index))
+                return RecruitSlot(index);
+            RunShopSlot slot = _shop.Items[index - _shop.Recruits.Count];
             RunShopSlotViewData data = new RunShopSlotViewData
             {
                 NameText = _text(slot.Item.NameKey),
@@ -161,31 +192,39 @@ namespace Lair.RunMode
         public RunShopNestViewData Nest(int index)
         {
             ERace race = _session.NestRace[index];
-            List<string> extras = new List<string>();
-            if (_session.NestOutputBonus[index] > 0)
-            {
-                extras.Add(string.Format(_text(RunStrings.ShopNestOutput), _session.NestOutputBonus[index]));
-            }
-            if (_session.NestHasteCount[index] > 0)
-            {
-                extras.Add(string.Format(_text(RunStrings.ShopNestHaste), _session.NestHasteCount[index]));
-            }
-            return new RunShopNestViewData
+            RunShopNestViewData data = new RunShopNestViewData
             {
                 Race = race,
-                NoText = string.Format(_text(RunStrings.ShopNest), index + 1),
+                PositionText = PositionName(index),
                 RaceText = _speciesName(race),
-                ExtraText = string.Join(" · ", extras),
-                Selectable = _selected >= 0 && _shop.CanBuy(_selected, index),
+                ExtraText = NestExtras(index),
+                Change = ERunNestChange.None,
             };
+            if (_selected < 0)
+                return data;
+            if (IsRecruit(_selected))
+            {
+                ApplyRecruitChange(data, _shop.Recruits[_selected].Race, race, _shop.CanRecruit(_selected, index));
+            }
+            else
+            {
+                data.Selectable = _shop.CanBuy(_selected - _shop.Recruits.Count, index);
+            }
+            return data;
         }
 
-        //# 일반 칸 구매 버튼 — 증원·가속은 둥지 선택으로 넘기고(같은 칸을 다시 누르면 취소), 나머지는 바로 산다.
+        //# 칸 구매 버튼 — 영입·증원·가속은 둥지 선택으로 넘기고(같은 칸을 다시 누르면 취소), 나머지는 바로 산다.
         public void PressSlot(int index)
         {
             if (index < 0 || index >= SlotCount || _nextRequested)
                 return;
-            RunShopSlot slot = _shop.Items[index];
+            if (IsRecruit(index))
+            {
+                PressRecruit(index);
+                return;
+            }
+            int item = index - _shop.Recruits.Count;
+            RunShopSlot slot = _shop.Items[item];
             if (slot.Bought)
                 return;
             ERunShopKind kind = slot.Item.Kind;
@@ -196,8 +235,18 @@ namespace Lair.RunMode
                 Notify();
                 return;
             }
-            bool bought = kind == ERunShopKind.TierUp ? _shop.TryBuyTier(index) : _shop.TryBuy(index, -1);
-            Finish(bought, _text(slot.Item.NameKey));
+            bool bought = kind == ERunShopKind.TierUp ? _shop.TryBuyTier(item) : _shop.TryBuy(item, -1);
+            Finish(bought, _text(slot.Item.NameKey), -1);
+        }
+
+        private void PressRecruit(int index)
+        {
+            RunRecruitSlot slot = _shop.Recruits[index];
+            if (slot.Bought)
+                return;
+            _selected = _selected == index ? -1 : index;
+            _message = _selected >= 0 ? string.Format(_text(RunStrings.ShopPickRecruit), RecruitName(slot)) : _text(RunStrings.ShopHint);
+            Notify();
         }
 
         public void PressRelic()
@@ -205,17 +254,23 @@ namespace Lair.RunMode
             RunShopRelicSlot slot = _shop.MerchantRelic;
             if (slot == null || _nextRequested)
                 return;
-            Finish(_shop.TryBuyRelic(), _text(slot.Relic.NameKey));
+            Finish(_shop.TryBuyRelic(), _text(slot.Relic.NameKey), -1);
         }
 
-        //# 둥지 선택 — 선택한 증원·가속 상품을 그 둥지에 쓴다.
+        //# 둥지 선택 — 선택한 영입(그 둥지의 몬스터 교체)·증원·가속 상품을 그 둥지에 쓴다.
         public void PressNest(int nestIndex)
         {
             if (_selected < 0 || _nextRequested)
                 return;
-            RunShopSlot slot = _shop.Items[_selected];
-            bool bought = _shop.TryBuy(_selected, nestIndex);
-            Finish(bought, _text(slot.Item.NameKey));
+            if (IsRecruit(_selected))
+            {
+                RunRecruitSlot recruit = _shop.Recruits[_selected];
+                Finish(_shop.TryRecruit(_selected, nestIndex), RecruitName(recruit), nestIndex);
+                return;
+            }
+            int item = _selected - _shop.Recruits.Count;
+            RunShopSlot slot = _shop.Items[item];
+            Finish(_shop.TryBuy(item, nestIndex), _text(slot.Item.NameKey), nestIndex);
         }
 
         public void Refresh()
@@ -237,11 +292,103 @@ namespace Lair.RunMode
             _onNextBattle?.Invoke();
         }
 
-        private void Finish(bool bought, string name)
+        //# nestIndex >= 0 이면(둥지 상품) 구매 안내 앞에 "{위치} 둥지 · " 를 붙인다.
+        private void Finish(bool bought, string name, int nestIndex)
         {
             _selected = -1;
-            _message = bought ? string.Format(_text(RunStrings.ShopDone), name) : _text(RunStrings.ShopFailed);
+            if (bought == false)
+            {
+                _message = _text(RunStrings.ShopFailed);
+            }
+            else
+            {
+                string done = string.Format(_text(RunStrings.ShopDone), name);
+                _message = nestIndex >= 0 ? string.Format(_text(RunStrings.ShopDoneAt), PositionName(nestIndex), done) : done;
+            }
             Notify();
+        }
+
+        private bool IsRecruit(int index) => index >= 0 && index < _shop.Recruits.Count;
+
+        private string PositionName(int nestIndex)
+        {
+            int id = RunStrings.ShopPos(nestIndex);
+            return id > 0 ? _text(id) : string.Empty;
+        }
+
+        private string RecruitName(RunRecruitSlot slot) => string.Format(_text(RunStrings.ShopRecruitName), _speciesName(slot.Race));
+
+        private static string Percent(float mul) => ((int)Math.Round((mul - 1f) * 100f)).ToString();
+
+        private RunShopSlotViewData RecruitSlot(int index)
+        {
+            RunRecruitSlot slot = _shop.Recruits[index];
+            int owned = _session.NestCountOf(slot.Race);
+            RunShopSlotViewData data = new RunShopSlotViewData
+            {
+                NameText = RecruitName(slot),
+                DescText = owned > 0 ? _text(RunStrings.ShopRecruitOwned) : string.Format(_text(RunStrings.ShopRecruitNew), _session.ActiveRaceCount + 1),
+                TagText = owned > 0 ? string.Format(_text(RunStrings.ShopRecruitNests), owned) : _text(RunStrings.ShopRecruitNone),
+                NeedsNest = true,
+                IsSelected = _selected == index,
+                IconRace = slot.Race,
+            };
+            ApplyPrice(data, slot.Price, slot.Bought);
+            return data;
+        }
+
+        //# 증원·가속 현황 "증원 +1 · 가속 2" — 없으면 빈 문자열.
+        private string NestExtras(int index)
+        {
+            List<string> extras = new List<string>();
+            if (_session.NestOutputBonus[index] > 0)
+            {
+                extras.Add(string.Format(_text(RunStrings.ShopNestOutput), _session.NestOutputBonus[index]));
+            }
+            if (_session.NestHasteCount[index] > 0)
+            {
+                extras.Add(string.Format(_text(RunStrings.ShopNestHaste), _session.NestHasteCount[index]));
+            }
+            return string.Join(" · ", extras);
+        }
+
+        //# 영입 중 둥지 한 곳 — 이미 그 몬스터면 "이미 {몬스터}" + 어둡게, 아니면 바꾼 뒤 출전 종류 수 n 을 지금 k 와 비교한 문구(§4.5).
+        private void ApplyRecruitChange(RunShopNestViewData data, ERace recruit, ERace current, bool canRecruit)
+        {
+            if (current == recruit)
+            {
+                data.Dimmed = true;
+                data.ExtraText = string.Format(_text(RunStrings.ShopNestAlready), _speciesName(current));
+                return;
+            }
+            if (canRecruit == false)
+                return;
+            int before = _session.ActiveRaceCount;
+            int after = before;
+            if (_session.NestCountOf(current) == 1)
+            {
+                --after;
+            }
+            if (_session.NestCountOf(recruit) == 0)
+            {
+                ++after;
+            }
+            data.Selectable = true;
+            if (after > before)
+            {
+                data.Change = ERunNestChange.Increase;
+                data.ExtraText = string.Format(_text(RunStrings.ShopNestGain), after);
+            }
+            else if (after < before)
+            {
+                data.Change = ERunNestChange.Decrease;
+                data.ExtraText = string.Format(_text(RunStrings.ShopNestLose), after);
+            }
+            else
+            {
+                data.Change = ERunNestChange.Same;
+                data.ExtraText = string.Format(_text(RunStrings.ShopNestSame), after);
+            }
         }
 
         private void Notify()

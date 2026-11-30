@@ -17,8 +17,8 @@ namespace Lair.UI
         public Func<int, Sprite> PortraitOf;
     }
 
-    //# 런 시작 종족 편성 팝업 (run-start-formation-soul-slot §3) — 왼쪽 종족 카드 목록, 오른쪽 둥지 미리보기 6칸, 하단 카운터·안내·[런 시작].
-    //# 표시·입력만 한다. 선택 규칙·배정은 RunStartViewModel (Rule 02 §6). 뒤로/Esc/바깥 = 선택을 버리고 닫기.
+    //# 런 시작 종족 편성 팝업 C안 (run-2b-ui-and-art §3) — 전장 미리보기(둥지 6곳 + 위치 태그 3개) + 영웅 패널 + 종족 카드 6장 + 설명 줄 + [런 시작].
+    //# 표시·입력만 한다. 선택 규칙·위치·미리보기 상태는 RunStartViewModel (Rule 02 §6). 뒤로/Esc/바깥 = 선택을 버리고 닫기.
     public class RunStartPopup : UIBase
     {
         [SerializeField] private CHButton _dimButton;
@@ -26,22 +26,19 @@ namespace Lair.UI
         [SerializeField] private CHButton _startButton;
         [SerializeField] private CHText _titleText;
         [SerializeField] private CHText _counterText;      //# "선택 N / 3"
-        [SerializeField] private CHText _guideText;        //# "선택한 종족은 둥지 2개씩에 자동 배치돼요"
-        [SerializeField] private CHText _needMoreText;     //# "N종 더 골라주세요"
-        [SerializeField] private RunRacePoolingScrollView _raceScrollView;
-        //# 둥지 번호순(1~6)으로 배선 — 위 줄 3·2, 가운데 4·영웅·1, 아래 줄 5·6 같은 실제 배치는 프리팹 위치가 정한다.
+        [SerializeField] private CHText _noteText;         //# 항상 표시 안내 "상점에서 영입해 4종 이상이 되면 팀이 강해져요"
+        [SerializeField] private CHText _descLineText;     //# 설명 줄 — 호버 카드 → 마지막 선택 카드 → 안내 (TMP 리치 텍스트)
+        [SerializeField] private CHText _alertText;        //# 상한 초과 알림 — 빈 문자열이면 숨김
+        //# 종족 카드 6장 고정 배치 — Race_Run.order 순(VM.Candidates 와 같은 순서).
+        [SerializeField] private RunRaceCard[] _raceCards = new RunRaceCard[0];
+        //# 전장 미리보기 둥지 6곳 — 둥지 번호순(1~6, 인덱스 0~5). 화면 위치는 프리팹 좌표가 정한다.
         [SerializeField] private RunNestTile[] _nestTiles = new RunNestTile[0];
-        //# 고른 순서 k(0~2) 의 줄 띠 — 위/가운데/아래 줄 뒤에 깔린다.
-        [SerializeField] private RunNestBand[] _nestBands = new RunNestBand[0];
-        //# 첫 전투 영웅 정보 띠(§3.6)
+        //# 위치 그룹 태그 — 고른 순서 k(0~2) = 위쪽·양옆·아래쪽
+        [SerializeField] private RunPositionTag[] _positionTags = new RunPositionTag[0];
+        //# 첫 전투 영웅 정보 띠(§3.3)
         [SerializeField] private RunHeroPanel _heroPanel;
-        //# 고른 순서 색(1·2·3번째) — 배지·테두리·타일·띠 공통(§3.2)
-        [SerializeField] private Color[] _orderColors =
-        {
-            new Color(0.953f, 0.753f, 0.545f, 1f),   //# #f3c08b
-            new Color(0.831f, 0.698f, 0.953f, 1f),   //# #d4b2f3
-            new Color(0.561f, 0.816f, 0.784f, 1f),   //# #8fd0c8
-        };
+        //# 선택 틀·위치 태그 글자 색 — 금색 #F7C64A
+        [SerializeField] private Color _selectedColor = new Color(0.969f, 0.776f, 0.290f, 1f);
         //# 몬스터 아이콘 — 인덱스 = (int)기준 몬스터 (편성 팝업과 같은 6장 재사용)
         [SerializeField] private Sprite[] _monsterIcons = new Sprite[0];
 
@@ -60,11 +57,9 @@ namespace Lair.UI
             _starting = false;
             RunStartViewModel vm = _vm;
             vm.Changed += Refresh;
-            vm.ToastRequested += ShowCapToast;
             closeDisposable.Add(() =>
             {
                 vm.Changed -= Refresh;
-                vm.ToastRequested -= ShowCapToast;
                 _vm = null;
                 _onStart = null;
             });
@@ -81,19 +76,22 @@ namespace Lair.UI
             {
                 _startButton.OnClick(HandleStart, closeDisposable);
             }
-            _raceScrollView?.Configure(IconOf, OrderColor, race => _vm?.Toggle(race));
+            ConfigureRaceCards(vm.Candidates);
+            for (int i = 0; i < _nestTiles.Length; ++i)
+            {
+                if (_nestTiles[i] == null)
+                    continue;
+                int index = i;
+                _nestTiles[i].Configure(() => _vm?.UnpickNest(index), closeDisposable);
+            }
 
             if (_titleText != null)
             {
                 _titleText.SetText(_vm.TitleText);
             }
-            if (_guideText != null)
+            if (_noteText != null)
             {
-                _guideText.SetText(_vm.GuideText);
-            }
-            if (_startButton != null)
-            {
-                _startButton.SetText(_vm.StartButtonText);
+                _noteText.SetText(_vm.NoteText);
             }
             if (_heroPanel != null)
             {
@@ -101,6 +99,35 @@ namespace Lair.UI
                 _heroPanel.Show(_vm.BuildHero(), popupArg.PortraitOf?.Invoke(_vm.HeroStageLinear));
             }
             Refresh();
+        }
+
+        //# 카드 i = 후보 i. 후보보다 많은 카드는 숨긴다(Race_Run 이 6행 미만이면 앞에서부터 채운다, §3.7).
+        private void ConfigureRaceCards(IReadOnlyList<ERace> candidates)
+        {
+            for (int i = 0; i < _raceCards.Length; ++i)
+            {
+                if (_raceCards[i] == null)
+                    continue;
+                bool used = i < candidates.Count;
+                _raceCards[i].gameObject.SetActive(used);
+                if (used == false)
+                    continue;
+                ERace race = candidates[i];
+                _raceCards[i].Configure(
+                    () => _vm?.Toggle(race),
+                    hovering =>
+                    {
+                        if (hovering)
+                        {
+                            _vm?.SetHover(race);
+                        }
+                        else
+                        {
+                            _vm?.ClearHover(race);
+                        }
+                    },
+                    closeDisposable);
+            }
         }
 
         //# 첫 입력 즉시 비활성(연타 가드, ResultPopup.TryBeginSceneLoad 와 같은 방식) — 시작이 실패하면 호출부가 false 를 돌려줘 다시 연다.
@@ -122,50 +149,55 @@ namespace Lair.UI
             }
         }
 
-        private void ShowCapToast(string text)
-        {
-            ToastView.Show(text, EToastKind.Warning);
-        }
-
         private void Refresh()
         {
             if (_vm == null)
                 return;
-            _raceScrollView?.ShowCards(_vm.BuildRaces());
+            List<RunRaceCardData> cards = _vm.BuildRaces();
+            for (int i = 0; i < _raceCards.Length && i < cards.Count; ++i)
+            {
+                if (_raceCards[i] != null)
+                {
+                    _raceCards[i].Show(cards[i], IconOf(cards[i].Monster), _selectedColor);
+                }
+            }
             for (int i = 0; i < _nestTiles.Length; ++i)
             {
                 if (_nestTiles[i] == null)
                     continue;
                 RunNestData nest = _vm.GetNest(i);
-                _nestTiles[i].Show(nest, nest.IsEmpty ? null : IconOf(nest.Monster), OrderColor(nest.PickIndex));
+                _nestTiles[i].Show(nest, nest.IsEmpty ? null : IconOf(nest.Monster));
             }
-            List<RunNestBandData> bands = _vm.BuildBands();
-            for (int i = 0; i < _nestBands.Length && i < bands.Count; ++i)
+            List<RunPositionTagData> tags = _vm.BuildPositionTags();
+            for (int i = 0; i < _positionTags.Length && i < tags.Count; ++i)
             {
-                if (_nestBands[i] != null)
+                if (_positionTags[i] != null)
                 {
-                    _nestBands[i].Show(bands[i], OrderColor(bands[i].PickIndex));
+                    _positionTags[i].Show(tags[i]);
                 }
             }
             if (_counterText != null)
             {
                 _counterText.SetText(_vm.CounterText);
             }
-            if (_needMoreText != null)
+            if (_descLineText != null)
             {
-                _needMoreText.gameObject.SetActive(_vm.CanStart == false);
-                _needMoreText.SetText(_vm.NeedMoreText);
+                _descLineText.SetText(_vm.DescLineText);
+            }
+            if (_alertText != null)
+            {
+                bool hasAlert = string.IsNullOrEmpty(_vm.AlertText) == false;
+                _alertText.gameObject.SetActive(hasAlert);
+                if (hasAlert)
+                {
+                    _alertText.SetText(_vm.AlertText);
+                }
             }
             if (_startButton != null)
             {
+                _startButton.SetText(_vm.StartButtonLabel);
                 _startButton.Interactable = _vm.CanStart && _starting == false;
             }
-        }
-
-        //# 고른 순서 색 — 범위 밖(미선택 -1 포함)이면 흰색.
-        private Color OrderColor(int pickIndex)
-        {
-            return pickIndex >= 0 && pickIndex < _orderColors.Length ? _orderColors[pickIndex] : Color.white;
         }
 
         private Sprite IconOf(EMonster monster)
