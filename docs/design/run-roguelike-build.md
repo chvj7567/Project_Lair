@@ -12,6 +12,8 @@
 
 > **개정 (2026-11-29, 카드 아이콘·줄 안 룰렛 칸 승인)**: 런 카드 선택창의 아이콘과 룰렛 조작은 `run-card-icons.md` 가 기준이다. §6.6·§9·§12.1 RB12 를 보정했다. §11·§12.3·§13·§16 에 남은 "대표 아이콘"·`RunCard_IconRace`·"룰렛 대상 버튼(줄 밖)"·이 화면의 "신규 아트 0" 서술은 이전 판이며 `run-card-icons.md` 를 따른다.
 
+> **참고 (2026-11-30)**: 2B 시작·상점 새 화면, 옻칠 화풍 교체 계획, 위치(위쪽/양옆/아래쪽) 규칙은 `run-2b-ui-and-art.md` 가 기준이다.
+
 ## 0. 헤더
 
 - **목표**: 게임의 중심을 "매 판 풋내기에서 시작해 카드와 상점으로 몬스터를 키우는 런"으로 바꾼다.
@@ -1136,7 +1138,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 ### 11.1 Enum(`CommonEnum.cs`)
 
 - 신규: `ERunSecretCondition { CardPickAtLeast, SpeciesCardsAtMost, StageAtLeast, ShopSkipStreakAtLeast, NestCountAtLeast }`, `ERunCardCategory { Boost, Evolve, Combo, Filler }`, `ERunTarget { EachSpecies, Species, Team }`, `ERunOp { HpMul, PowerMul, CooldownMul, RangeMul, MoveSpeedMul, DamageTakenMul, PoisonDamageMul, PoisonStackAdd, PeriodMul, OutputAdd, SizeMul, TraitTier, Coin }`, `ERunShopKind { NestOutput, NestHaste, BoostCard, SoulShard, Reroll, TierUp }`(영입은 상품 행이 아니라 `RunShop` 의 영입 규칙), `ERunCardSymbol { Shield, Swords, Coin }`
-- append: `EData` 에 `RunConfig_StageCap`, `RunCardCategory`, `RunCard`, `RunCard_Species`, `RunCard_Limit`, `RunCard_Op`, `RunCard_Op_Race`, `RunCard_ShotFx`, `RunCard_IconRace`, `RunCard_IconSymbol`, `RunSecret`, `RunSecret_Condition`, `RunSecret_Condition_Card`, `RunSecret_Reward`, `RunSpeciesBonus`, `RunShop`, `RunShopItem`, `RunShopItem_Price`, `RunShopItem_TierPrice`, `RunShopItem_TierEffect`, `RunShopItem_Value`, `RunShopItem_NestLimit`, `Race_Run_Strike`, `RunRelic`, `RunRelic_Param`(유물 효과 종류는 기존 `ERelicEffectKind` 의 `HeroBurn`·`HeroAttackDown`·`MonsterStat`·`SpawnPrelude` 재사용, 신규 enum 없음. 강타용 신규 enum 없음) / `EUI` 에 `RunShopPopup`, `RunCardSelectionPopup`(기존 `RunCardPanel` 값은 삭제 승인 전까지 자리 유지)
+- append: `EData` 에 `RunConfig_StageCap`, `RunCardCategory`, `RunCard`, `RunCard_Species`, `RunCard_Limit`, `RunCard_Op`, `RunCard_Op_Race`, `RunCard_ShotFx`, `RunCard_Icon`(2026-11-29 이전 판의 `RunCard_IconRace` 를 대체), `RunCard_IconSymbol`, `RunSecret`, `RunSecret_Condition`, `RunSecret_Condition_Card`, `RunSecret_Reward`, `RunSpeciesBonus`, `RunShop`, `RunShopItem`, `RunShopItem_Price`, `RunShopItem_TierPrice`, `RunShopItem_TierEffect`, `RunShopItem_Value`, `RunShopItem_NestLimit`, `Race_Run_Strike`, `RunRelic`, `RunRelic_Param`(유물 효과 종류는 기존 `ERelicEffectKind` 의 `HeroBurn`·`HeroAttackDown`·`MonsterStat`·`SpawnPrelude` 재사용, 신규 enum 없음. 강타용 신규 enum 없음) / `EUI` 에 `RunShopPopup`, `RunCardSelectionPopup`(기존 `RunCardPanel` 값은 삭제 승인 전까지 자리 유지)
 
 ### 11.2 Interface(`Run/CommonInterface.cs`)
 
@@ -1144,6 +1146,8 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 - `IRunShop`: `Items`, `Recruits`, `MerchantRelic`(유물 칸, 없으면 null), `TryBuy(int index, int nestSlot, ERace? race)`, `TryBuyTier(int index)`(`TierUp` 칸 전용: 둥지 선택 없음, 가격 = 그 칸의 몬스터가 가진 다음 티어의 `RunShopItem_TierPrice`, 효과 = 같은 티어의 `RunShopItem_TierEffect` 와 그 종의 `Race_Run_Strike` 로 만든 강타 규칙, 성공 시 `AdvanceTier` + 엽전 한 번 차감), `TryBuyRelic()`(성공 시 `AddRelic` + 엽전 한 번 차감, 구매 1건), `TryRecruit(int index, int nestSlot)`, `TryRefresh()`(유물 칸 불변), `RefreshCost`, `Close()`(`CloseShopVisit` 호출)
 
 ### 11.3 순수 로직(Unity 비의존, EditMode 대상)
+
+> (2026-11-30 표기) 이 절·§11.5·§12.3 의 "대표 아이콘"·"룰렛 대상 버튼(줄 밖)"·"이 화면 신규 아트 0" 은 이전 판이다. 현행은 `run-card-icons.md`(합성 아이콘, 줄 안 룰렛 칸)와 CLAUDE.md §8 이다.
 
 - `RunCardOffer.Draw(db, session, offerIndexInStage, rerollCount)` (§4.5)
 - `RunCardRules.IsEligible(card, race, session)` — 기존 `RunCardRules.IsCandidate` 를 대체
@@ -1278,7 +1282,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 | 시너지 4축·카드 28장 구성 | 런은 미사용, 다른 모드 불변 | 런 한정 예외 |
 | 컨셉서 §1·§4(5분 런, 30초·HP 10% 트리거), §7(메타 성장), §8(2~4분 처치), §11 | 런 150초·카드 3회 | 컨셉서 개정은 슬라이스 5 승인 때(시험판은 별도 모드) |
 
-### 13.2 승격 문구 초안(현행 CLAUDE.md §8 의 "런 로그라이크 시험판 허용 (2026-11-28 …)" 항목을 이 문구로 **개정**. 현행 문장은 그대로 두고 아래 세 곳만 더하거나 바꾼다: 티어 강화·유물 상인 추가, "유물은 적용하지 않고"→"메타 유물은 적용하지 않고", 허용 범위 ①②③ 확장)
+### 13.2 승격 문구 초안(2026-11-28 판, 이후 개정은 CLAUDE.md §8 이 기준. 현행 CLAUDE.md §8 의 "런 로그라이크 시험판 허용 (2026-11-28 …)" 항목을 이 문구로 **개정**. 현행 문장은 그대로 두고 아래 세 곳만 더하거나 바꾼다: 티어 강화·유물 상인 추가, "유물은 적용하지 않고"→"메타 유물은 적용하지 않고", 허용 범위 ①②③ 확장)
 
 > - **런 로그라이크 시험판 허용 (2026-11-28 v0.3 승격, 사용자 승인; 2026-11-28 개정: 티어 강화·유물 상인 추가) - 단 새 런 모드의 3스테이지(1-1~1-3)·기존 몬스터 6종에 한정** - 마을 "런 시작"에서 6종 중 3종을 골라 둥지 6곳에 배정하고, 전투(제한 150초)마다 런 전용 카드(강화·변신·조합·채움)를 3번 3택 1로 얻으며, 특정 플레이 조건을 채우면 몬스터의 숨은 능력이 깨어나고(발견 전에는 어디에도 표시하지 않음, 발견 알림은 기존 스킬 해금 컷인 재사용, 기록은 그 런에서만), 스테이지를 깨면 상점(`RunShopPopup`)에서 런 전용 엽전으로 무작위 진열된 몬스터 영입(둥지 하나의 몬스터를 바꿔 최대 6종 조합)·둥지 증원·가속·강화 카드·영혼 조각·다시 뽑기권·몬스터 티어 강화(몬스터 단위 순차 구매 기본→T1→T2→T3, 런 엽전 가격, 기존 전신 T 시트로 외형을 바꾸고 그 종이 영웅에게 N번째 적중할 때마다 추가 피해를 주는 종족 고유 "강타"를 얻으며 단계가 오를수록 더 자주·더 세게 터짐, 공격 방식·사거리·AI 는 바꾸지 않고 기존 적중 이벤트 뒤에 추가 피해 1회를 더하는 방식이며 등급 전용이 아님, HP·공격 배율은 주지 않음, 구매는 다음 전투 시작에 적용, 영구 티어·각성·둥지 숙련과 무관)를 산다. 상점이 열릴 때 확률로 "유물 상인"이 나타나 런 전용 유물(영웅에게 화상을 주거나 공격력을 낮추는 2종, 몬스터가 영웅 스킬에 밀려나지 않게 하는 1종, 모든 둥지의 첫 소환 대기를 없애는 1종, 런 안에서만 유지, 메타 유물과 무관, 카드가 올리는 스탯과 겹치지 않음) 1개를 별도 칸에서 판다(등장 확률은 `RunConfig` 값 50%, 방문마다 독립이며 보장 장치 없음, 새로고침에서 재판정하지 않음, 유물 가격은 효과 효율에 맞춰 220·220·240·110). 출전 몬스터가 4종 이상이면 종류 수에 따라 팀 HP·공격력이 오른다. 패배하면 런이 끝난다. 이 모드에서만 카드로 몬스터의 크기·사거리(근접/원거리 전환)·공격 연출·마릿수·성장 등급(기존 등급 몬스터 프리팹 재사용)·고유 특성이 런 안에서 바뀌며, 이는 등급 전용 공격 방식이 아니다. 몸 색은 바꾸지 않는다. 메타 성장·메타 유물은 적용하지 않고 `MetaProfile`·클라우드·랭킹·도감·도전과제에 쓰지 않는다(런 전용 유물은 위 유물 상인 범위에 한해 예외이며 "유물 2차 허용" 항목의 유물·조각·도감과 데이터·저장이 별개다). 허용 범위는 ① JSON(`RunConfig` 필드 추가(`relicMerchantChance` 포함)·`RunConfig_StageCap`·`RunCardCategory`·`RunCard*`·`RunSecret*`·`RunSpeciesBonus`·`RunShop`·`RunShopItem*`(`RunShopItem_Price`·`RunShopItem_TierPrice`·`RunShopItem_TierEffect` 포함)·`Race_Run_Strike`·`RunRelic`·`RunRelic_Param`, 기존 `RunConfig_Nest`·`Race_Run`·`Soul*`·`MonsterTrait*`(숨은 능력 보상용, 읽기 전용)) ② 메모리 전용 `RunSession`(몬스터별 티어·보유 런 유물·유물 상인 등장 기록 포함) ③ `RunShopPopup`(5번째 유물 칸·"유물 상인이 왔어요" 줄 포함)·`RunCardSelectionPopup`(가로 3줄 `CardSelectionPopup` 의 Prefab Variant, 줄마다 대표 아이콘 1개, 영혼 슬롯·다시 뽑기 포함) 신규 UI, 런 결과창 변형, 기존 `RunStartPopup` ④ 런 전투 화면은 챕터 전투 화면을 그대로 쓰고(전장 전체 폭) 런에 없는 액티브 카운트다운·빌드·시너지 패널만 숨긴다. 이전의 PC 가로 레이아웃(오른쪽 `RunCardPanel`)은 폐지한다. 챕터·탑·데일리의 카드 선택 팝업과 HUD 는 바꾸지 않는다. **4스테이지 이상, 중간 저장, 마을 해금, 둥지별 티어, 티어의 HP·공격 배율 부여, 강타 외의 몬스터 능동 스킬·등급 전용 스킬·AI·공격 방식, 런 유물 4종 밖의 유물·유물 합성·강화·판매·메타 유물 적용, 신규 몬스터, 신규 스테이지 규칙, 신규 아트, 보상·기록 반영, 기존 챕터·탑·데일리·유물·영구 육성의 변경·폐지, ★ 목표는 계속 금지.** 별도 메인 메뉴/세팅 화면 금지는 유지. 세부는 `docs/design/run-roguelike-build.md`.
 
@@ -1319,7 +1323,7 @@ RunRelic (신규 엔티티: 런 전용 유물 1개. 가격·가중치·효과 �
 
 숨은 능력과의 충돌 규칙(이전 질문 15, R1/R2/R3)은 티어가 특성을 쓰지 않게 되어 **소멸했다.** 유물 상인 값 중 등장 확률 50%·보장 없음(이전 질문 16)은 사용자가 이미 정했고 유지한다. 유물별 가격(질문 15)도 위 상태표대로 확정이다.
 
-§13.2 승격 문구는 CLAUDE.md §8 에 반영돼 있다. 해금 방식(추천: 도달 업적, 재화 없음)은 슬라이스 4 기획서에서 확정한다.
+§13.2 는 2026-11-28 판 초안이며(이후 아이콘 27장·합성 아이콘·줄 안 룰렛 칸 개정은 CLAUDE.md §8 이 기준), 2B 시작·상점 화면과 화풍 교체의 개정 초안은 `run-2b-ui-and-art.md` §8 이다. 해금 방식(추천: 도달 업적, 재화 없음)은 슬라이스 4 기획서에서 확정한다.
 
 ## 15. 위험
 

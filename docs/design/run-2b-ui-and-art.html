@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>런 6종 완성 · 새 시작/상점 화면 · 새 틀 그림 - 플레이 가이드</title>
+<style>
+:root{--bg:#100e16;--paper:#efe4d8;--gold:#f3c08b;--muted:#c5b0cd;--line:#49375e;--blue:#7fb6f2;--red:#ed9e9e;--card:#23182c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:15px/1.6 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:980px;margin:0 auto;padding:18px 14px 50px}
+h1{font-size:22px;color:var(--gold);margin:6px 0 4px}h2{font-size:18px;color:var(--gold);margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p{margin:6px 0}.m{color:var(--muted)}
+.card{background:var(--card);border:2px solid var(--line);padding:10px 14px;margin:10px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 280px}
+.say{background:#2e2438;border-left:4px solid var(--gold);padding:8px 12px;margin:8px 0}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;font-size:14px}th{background:#291924;color:var(--gold)}
+.arena{position:relative;background:#1b1626;border:3px solid #8a6a3a;height:190px;max-width:420px;margin:8px 0}
+.dot{position:absolute;width:44px;height:26px;border-radius:50%;border:2px dashed #8e98ad;font-size:11px;text-align:center;line-height:22px;background:#0b0a10aa}
+.dot.on{border:2px solid;border-style:solid}.dot.next{border-color:#f7c64a;color:#f7c64a}
+.hero{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#3a3350;text-align:center;line-height:46px;font-size:12px}
+.tag{display:inline-block;padding:0 8px;border-radius:10px;border:1px solid #6b5a82;font-size:12px;color:var(--muted)}
+.slot{background:#2e2438;border:2px solid var(--line);padding:6px 10px;margin:4px 0;font-size:13px}.slot b{color:var(--paper)}
+.relic{border-color:var(--gold);background:#352a30}
+.buy{display:inline-block;background:var(--gold);color:#241a2a;font-weight:bold;padding:1px 10px;margin-top:4px}
+.red{color:var(--red)}.blue{color:var(--blue)}.g{color:var(--gold)}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw span{display:block;padding:8px 14px;border:2px solid #8a6a3a;font-size:13px}
+.q{border:2px solid var(--gold);padding:12px 18px;margin:26px 0;background:#1c1624}.q h2{margin-top:0;border:0}.q li{margin:8px 0}
+</style></head><body><main>
+
+<h1>런 시험판 마지막 조각 — 6종 모두 쓰기, 새 시작·상점 화면, 새 그림 틀</h1>
+<p class="m">이번에 정하는 건 세 가지예요. ① 6종 몬스터가 모두 나오는 완성판 ② 달라지는 시작 화면과 상점 ③ 화면 틀을 새 그림으로 바꾸는 순서. 다 승인해 주셔야 만들기 시작해요.</p>
+
+<h2>1. 6종 몬스터가 전부 나와요</h2>
+<div class="card">
+<p>지금은 망령·사신·저주술사 셋만 나오지만, 이제 <b>도깨비불·역병귀·환령</b>도 함께 나와요. 시작할 때 6종 중 3종을 고르고, 전투마다 카드를 3번 고르는 건 그대로예요.</p>
+<ul>
+<li>세 몬스터도 고유 강화 카드, 모습이 바뀌는 변신 카드 2장씩, 서로를 돕는 조합 카드가 생겨요. (카드는 모두 30종이 돼요)</li>
+<li>상점에서 몬스터를 <b>영입</b>해서 둥지 한 곳의 몬스터를 바꿀 수 있어요. 늦게 들어온 몬스터는 따라잡을 수 있게 도와줘요. 최대 6종까지 섞을 수 있어요.</li>
+<li>서로 다른 몬스터가 4종 이상 나오면 팀이 강해져요: 4종 +12%, 5종 +22%, 6종 +35%.</li>
+<li>엉뚱하게 플레이하다 우연히 깨어나는 <b>숨은 능력</b>도 6종 모두에게 생겨요. 깨어나기 전에는 어디에도 보이지 않아요.</li>
+</ul></div>
+
+<h2>2. 달라지는 시작 화면</h2>
+<div class="say">"몇 번 둥지"라는 번호는 없애고, <b>전장 그림에서 어디에 서는지</b>를 보여 줘요. 먼저 고른 몬스터가 <b>위쪽</b>, 다음이 <b>양옆</b>, 마지막이 <b>아래쪽</b>이에요.</div>
+<div class="row">
+<div>
+<div class="arena">
+ <div class="dot on" style="left:70px;top:22px;border-color:#28e66e;color:#28e66e">도깨비불</div>
+ <div class="dot on" style="right:70px;top:22px;border-color:#28e66e;color:#28e66e">도깨비불</div>
+ <div class="dot next" style="left:8px;top:82px">다음</div>
+ <div class="dot next" style="right:8px;top:82px">다음</div>
+ <div class="dot" style="left:70px;bottom:22px">빈 자리</div>
+ <div class="dot" style="right:70px;bottom:22px">빈 자리</div>
+ <div class="hero">영웅</div>
+</div>
+<p class="m">예: 도깨비불을 처음 고르면 위쪽 두 곳에 서고, 깜빡이는 금색 고리가 다음 자리(양옆)를 알려 줘요.</p>
+</div>
+<div>
+<ul>
+<li>전장은 화면 가운데에 크게 보여요. 몬스터는 전투에서 쓰는 몬스터 색의 고리 위에 서요.</li>
+<li>아래 카드 6장에서 몬스터를 눌러 고르고, 다시 누르면 해제돼요. 전장의 몬스터를 눌러도 해제돼요.</li>
+<li>카드에 마우스를 올리면 설명이 보이고, 다음 자리에 반투명으로 미리 서 봐요.</li>
+<li>"상점에서 영입해 4종 이상이 되면 팀이 강해져요" 안내가 항상 보여요.</li>
+<li>3종을 고르면 [런 시작] 버튼이 켜져요.</li>
+</ul></div></div>
+
+<h2>3. 달라지는 상점</h2>
+<div class="card">
+<p><b>위에 한 줄:</b> <span class="g">출전 3종 · 팀 +0%</span> <span class="m">(4종이면 +12%)</span> — 지금 팀 보너스와 다음 단계를 보여 줘요.</p>
+<div class="row">
+<div>
+<div class="slot"><b>도깨비불 영입</b> <span class="m">새 몬스터면 4종</span><br><span class="blue">아직 출전하지 않았어요</span><br><span class="buy">엽전 80</span></div>
+<div class="slot"><b>환령 영입</b> <span class="m">출전 중 · 둥지가 하나 늘어요</span><br><span class="blue">지금 둥지 2곳</span><br><span class="buy">엽전 80</span></div>
+<div class="slot"><b>망령 티어 강화 T0→T1</b> <span class="m">모습이 바뀌고 강타가 강해져요 · 다음 전투부터</span><br><span class="g">가위눌림: 5번째 적중마다 추가 피해 +140%</span><br><span class="buy">엽전 150</span></div>
+<div class="slot"><b>둥지 증원</b> <span class="m">고른 둥지에서 한 번에 나오는 수가 1 늘어요</span><br><span class="buy">엽전 220</span></div>
+<div class="slot relic"><b>쇠말뚝 부적</b> <span class="blue">유물 상인 · 이번 런 끝까지</span><br>몬스터가 영웅의 돌진·충격파에 밀려나지 않는다 <span class="buy">엽전 240</span></div>
+<p class="m">윗줄은 영입 2칸, 아랫줄은 일반 2칸, 그 아래가 유물 칸이에요. 유물 상인은 가끔(방문마다 절반 확률) 와요.</p>
+</div>
+<div>
+<p><b>영입을 누르면</b> 오른쪽의 작은 전장 그림에서 바꿀 둥지를 골라요. 번호 대신 <b>위치</b>(위 왼쪽, 오른쪽, 아래 오른쪽…)로 보여 줘요.</p>
+<table>
+<tr><th>둥지 위 글자</th><th>뜻</th></tr>
+<tr><td class="blue">바꾸면 4종</td><td>새 종류가 늘어서 팀이 더 강해질 수 있어요</td></tr>
+<tr><td>3종 유지</td><td>종류 수는 그대로</td></tr>
+<tr><td class="red">2종으로 감소</td><td>이 둥지가 그 몬스터의 마지막 둥지라 종류가 줄어요</td></tr>
+<tr><td>(어둡게) 이미 망령</td><td>이미 그 몬스터가 있는 둥지는 고를 수 없어요</td></tr>
+</table>
+<p class="m">증원·가속은 둥지에 그대로 남고, 몬스터가 바뀌어도 그 몬스터가 모은 카드와 성장은 따라가요.</p>
+</div></div></div>
+
+<h2>4. 새 그림 틀 — 남색 옻칠 · 놋쇠 · 단청</h2>
+<p>화면 틀과 버튼을 <b>새로 그린 그림</b>으로 바꿔요. 시안으로 먼저 보셨던 그림이에요.</p>
+<div class="sw"><span style="background:#17142a">남색 옻칠 바탕</span><span style="background:#1d1a36;border-color:#c8962a">놋쇠 테두리</span><span style="background:#a30000;border-color:#c8962a">주홍 주요 버튼</span><span style="background:#ffbb00;color:#241a2a;border-color:#6b4a2a">금빛 구매 버튼</span><span style="background:#0e5a68;border-color:#c8962a">청록 보조 버튼</span></div>
+<div class="card">
+<p><b>지금 보신 그림은 시안 품질이에요.</b> 그림 시트 3장의 배경이 깨끗하게 안 나와 테두리를 따라 오려 냈어요. 그래서 게임에 넣을 그림은 <b>다시 만들어서</b>, 크기를 맞춘 뒤 <b>후보를 먼저 보여 드리고</b> 승인해 주시면 넣어요. (시안은 17종이었고, 게임 전체를 덮으려면 36장이 필요해요.)</p>
+<p><b>바뀌는 곳:</b> 큰 팝업 틀, 제목판, 닫기, 버튼 4종, 칸 틀, 선택 틀, 유물 칸, 이름표, 아이콘 틀, 전장 틀, 리본, 등불(시작·상점 위에 2개), 그리고 탭·칩·진척 바 같은 공통 조각 19장을 더 그려요.</p>
+<p><b>안 바뀌는 곳:</b> 몬스터·영웅·배경·카드 그림, 런 카드 아이콘 27장(틀이 아니라 그림), 도감의 등급색 칸 틀과 해금 빛 효과, 마을 HUD의 작은 아이콘들.</p>
+</div>
+
+<h2>5. 순서 — 재미부터 확인해요</h2>
+<table>
+<tr><th>단계</th><th>하는 일</th><th>그림</th></tr>
+<tr><td>1</td><td>6종 완성 + 새 시작·상점 화면을 <b>지금 그림으로</b> 만들기 → 직접 5판 해 보기</td><td>지금 그림</td></tr>
+<tr><td>2</td><td>새 틀 그림 만들기(후보 → 승인 → 보관)</td><td>게임에는 아직 안 들어가요</td></tr>
+<tr><td>3</td><td>화면을 하나씩 새 틀로 바꾸기: ① 런 흐름(시작·카드 선택·상점·결과) ② 마을 팝업들 ③ 전투 팝업·알림 ④ 마을 HUD와 도감</td><td>화면별로 확인 후 진행</td></tr>
+<tr><td>4</td><td>안 쓰는 옛 그림 정리</td><td><b>꼭 물어본 뒤에만</b></td></tr>
+</table>
+<p class="m">그림 때문에 재미 확인이 늦어지지 않게 나눈 거예요. 중간에 화면 몇 개가 옛 틀과 새 틀이 섞여 보일 수 있어요. 문제가 생긴 화면만 이전 모습으로 되돌릴 수 있고, 옛 그림은 마지막 정리 전까지 남겨 둬요.</p>
+<p>런 카드 선택창은 시작·상점과 같은 흐름이라 <b>1번 묶음에 같이</b> 바꿔요(카드 아이콘 27장은 그대로, 틀만). 챕터·탑·데일리의 카드 선택창은 3번 묶음에서 따로 바꿔요.</p>
+
+<div class="q"><h2>결정해 주세요</h2><ol>
+<li><b>순서를 이렇게 나눌까요?</b> 6종 완성(지금 그림) → 새 틀 그림 만들기 → 화면 하나씩 교체. <b>추천: 이대로.</b></li>
+<li><b>어디까지 새 틀로 바꿀까요?</b> 공통 틀(팝업 틀·버튼·칩·칸 틀 등)만 / 화면마다 있는 장식까지 전부. <b>추천: 공통 틀만</b>(그림이 36장으로 끝나요. 전부 하면 수십 장 더 필요해요).</li>
+<li><b>도감은 언제 바꿀까요?</b> <b>추천: 맨 마지막.</b> 등급색 칸 틀과 해금 효과는 의미가 있는 색이라 그대로 둬요.</li>
+<li><b>런 카드 선택창 틀</b>은 런 흐름과 같이 바꿀까요? <b>추천: 같이 바꾸기</b>(챕터·탑·데일리 카드창은 나중에). 아이콘 27장은 그대로예요.</li>
+<li><b>시작·상점 위의 등불 장식 2개</b>를 넣을까요? <b>추천: 넣기</b>(런 화면 두 곳에만).</li>
+<li><b>영입할 둥지를 누르면 바로 바뀌어도 될까요?</b> 종류가 줄어드는 둥지는 붉은 글자로 경고해 줘요. <b>추천: 바로 바꾸기</b>(줄어드는 둥지만 "정말요?" 한 번 더 묻는 방법도 있어요).</li>
+<li><b>새 그림 이름 묶음</b>은 "옻칠" 이름으로 새로 만들까요? <b>추천: 새 이름</b>(옛 이름과 겹치지 않아 되돌리기 쉬워요).</li>
+<li><b>그림 만드는 방법:</b> 한 번에 4개씩 그리고 배경이 깨끗한지 자동으로 검사해서, 실패하면 다시 그리기. <b>추천: 이대로.</b></li>
+<li><b>"어디까지 바꿔도 되는지"를 적어 둔 게임 규칙 문장</b>을 이 내용에 맞게 고쳐도 될까요? 바뀌는 문장은 구현 문서에 그대로 적어 뒀어요. <b>추천: 승인.</b></li>
+</ol></div>
+
+<p class="m">알려 드릴 점: 설명서에 "18종"이라고 적혀 있던 새 틀 시안은 실제로 <b>17종</b>이에요. 시작 화면 안내 글에 있던 "가운데"는 실제로 양옆 끝이라 "양옆"으로 고쳐요.</p>
+</main></body></html>
