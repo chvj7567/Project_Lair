@@ -31,6 +31,8 @@ namespace Lair.UI
         [SerializeField] private CHText _alertText;        //# 상한 초과 알림 — 빈 문자열이면 숨김
         //# 종족 카드 6장 고정 배치 — Race_Run.order 순(VM.Candidates 와 같은 순서).
         [SerializeField] private RunRaceCard[] _raceCards = new RunRaceCard[0];
+        //# 전장 미리보기 둥지 마커 6곳 — 순서 = 위쪽 왼/오, 양옆 왼/오, 아래쪽 왼/오(위치는 프리팹 좌표가 정한다).
+        [SerializeField] private RunNestMarker[] _nestMarkers = new RunNestMarker[0];
         //# 위치 그룹 태그 — 고른 순서 k(0~2) = 위쪽·양옆·아래쪽
         [SerializeField] private RunPositionTag[] _positionTags = new RunPositionTag[0];
         //# 첫 전투 영웅 정보 띠(§3.3)
@@ -75,6 +77,13 @@ namespace Lair.UI
                 _startButton.OnClick(HandleStart, closeDisposable);
             }
             ConfigureRaceCards(vm.Candidates);
+            for (int i = 0; i < _nestMarkers.Length; ++i)
+            {
+                if (_nestMarkers[i] == null)
+                    continue;
+                int index = i;
+                _nestMarkers[i].Configure(() => _vm?.UnpickMarker(index), closeDisposable);
+            }
 
             if (_titleText != null)
             {
@@ -150,6 +159,14 @@ namespace Lair.UI
                 if (_raceCards[i] != null)
                 {
                     _raceCards[i].Show(cards[i], IconOf(cards[i].Monster), _selectedColor);
+                }
+            }
+            List<RunNestMarkerData> markers = _vm.BuildNestMarkers();
+            for (int i = 0; i < _nestMarkers.Length && i < markers.Count; ++i)
+            {
+                if (_nestMarkers[i] != null)
+                {
+                    _nestMarkers[i].Show(markers[i], IconOf(markers[i].Monster));
                 }
             }
             List<RunPositionTagData> tags = _vm.BuildPositionTags();

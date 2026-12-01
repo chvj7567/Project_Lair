@@ -20,6 +20,25 @@ namespace Lair.Village
         public string PositionText;   //# 선택됨이면 "위쪽/양옆/아래쪽", 아니면 빈 문자열 — 카드 오른쪽 위 위치 태그
     }
 
+    //# 전장 미리보기 둥지 마커 상태 (run-2b-ui-and-art §3.2).
+    public enum ERunNestMarkerState
+    {
+        Empty,    //# 빈 자리 — 중립 고리·크리스털
+        Next,     //# 다음에 채울 그룹의 빈 자리 — 금색 점선 고리 깜빡임
+        Preview,  //# 다음 자리에서 호버 중인 미선택 종족 — 알파 0.45 몬스터 + 점선 고리
+        Filled,   //# 고른 몬스터 — 불투명, 누르면 해제
+    }
+
+    //# 둥지 마커 한 곳 표시 확정값. 마커 6개의 순서 = 위쪽 왼/오, 양옆 왼/오, 아래쪽 왼/오.
+    public sealed class RunNestMarkerData
+    {
+        public ERunNestMarkerState State;
+        public int Group;             //# 위치 그룹 = 고른 순서(0 위쪽, 1 양옆, 2 아래쪽)
+        public ERace Race;            //# Preview·Filled 일 때만 유효
+        public EMonster Monster;      //# Preview·Filled 일 때만 유효 — 아이콘 조회용 풋내기 몬스터
+        public Color RingColor;       //# Preview·Filled = 종족 색(SpeciesVisual), 그 밖 중립색
+    }
+
     //# 위치 그룹(위쪽/양옆/아래쪽) 태그 한 개 — 고른 순서 k 마다 1개 (§3.2).
     public sealed class RunPositionTagData
     {
@@ -216,6 +235,70 @@ namespace Lair.Village
                 tags.Add(new RunPositionTagData { PickIndex = k, IsNext = next, Text = text });
             }
             return tags;
+        }
+
+        //# 마커 6개 → 둥지 번호(슬롯). 위쪽 왼/오 = 3·2, 양옆 왼/오 = 4·1, 아래쪽 왼/오 = 5·6 (§2.1, Battle.unity 스포너 좌표).
+        private static readonly int[] MarkerSlots = { 3, 2, 4, 1, 5, 6 };
+        //# 미선택 고리 중립색 #8E98AD (§2.1)
+        private static readonly Color NeutralRing = new Color(0.557f, 0.596f, 0.678f, 1f);
+
+        public int MarkerCount => MarkerSlots.Length;
+
+        //# 전장 미리보기 마커 6개 — 고른 종은 Filled, 다음 그룹(그룹 == 고른 수)은 Next, 그 그룹에서 호버 중인 미선택 종족은 Preview, 나머지 Empty.
+        //# 그룹은 RunConfig_Nest 의 pickIndex 그대로이고 호버 종족은 SetHover 로 받는다(터치 기기는 호버 없음 → Preview 없음).
+        public List<RunNestMarkerData> BuildNestMarkers()
+        {
+            ERace?[] nests = RunNestLayout.Preview(_selected, _db.Races, PickCount, _db.NestMap);
+            ERace? ghost = _hover.HasValue && _selected.Contains(_hover.Value) == false && _selected.Count < PickCount ? _hover : null;
+            List<RunNestMarkerData> markers = new List<RunNestMarkerData>();
+            foreach (int slot in MarkerSlots)
+            {
+                int group = GroupOfSlot(slot);
+                ERace? filled = slot - 1 < nests.Length ? nests[slot - 1] : null;
+                bool isNext = group >= 0 && group == _selected.Count;
+                RunNestMarkerData marker = new RunNestMarkerData { State = isNext ? ERunNestMarkerState.Next : ERunNestMarkerState.Empty, Group = group, RingColor = NeutralRing };
+                if (filled.HasValue)
+                {
+                    ApplyMarker(marker, ERunNestMarkerState.Filled, filled.Value);
+                }
+                else if (isNext && ghost.HasValue)
+                {
+                    ApplyMarker(marker, ERunNestMarkerState.Preview, ghost.Value);
+                }
+                markers.Add(marker);
+            }
+            return markers;
+        }
+
+        //# 마커를 누르면 그 마커에 선 종족을 해제한다(기존 Toggle 경로). 빈 자리·Preview·범위 밖은 무시.
+        public void UnpickMarker(int markerIndex)
+        {
+            List<RunNestMarkerData> markers = BuildNestMarkers();
+            if (markerIndex < 0 || markerIndex >= markers.Count || markers[markerIndex].State != ERunNestMarkerState.Filled)
+                return;
+            Toggle(markers[markerIndex].Race);
+        }
+
+        private void ApplyMarker(RunNestMarkerData marker, ERunNestMarkerState state, ERace race)
+        {
+            IReadOnlyList<EMonster> members = _formation.MonstersOf(race);
+            if (members.Count == 0)
+                return;
+            marker.State = state;
+            marker.Race = race;
+            marker.Monster = members[0];
+            marker.RingColor = SpeciesVisual.SpeciesGlowColor(members[0]);
+        }
+
+        //# 둥지 번호(슬롯)의 위치 그룹(= RunConfig_Nest 의 pickIndex), 행이 없으면 -1.
+        private int GroupOfSlot(int slot)
+        {
+            foreach (RunConfig_NestRow row in _db.NestMap)
+            {
+                if (row != null && row.slot == slot)
+                    return row.pickIndex;
+            }
+            return -1;
         }
 
         //# TMP 리치 텍스트 — 몬스터 이름을 종족 색 굵게.

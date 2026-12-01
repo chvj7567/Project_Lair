@@ -363,6 +363,63 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
+        public void 마커는_고른_순서대로_위쪽_양옆_아래쪽_두_곳씩_채워지고_고리는_종족_색이다()
+        {
+            List<RunNestMarkerData> empty = _vm.BuildNestMarkers();
+            Assert.AreEqual(6, empty.Count);
+            CollectionAssert.AreEqual(
+                new[] { ERunNestMarkerState.Next, ERunNestMarkerState.Next, ERunNestMarkerState.Empty, ERunNestMarkerState.Empty, ERunNestMarkerState.Empty, ERunNestMarkerState.Empty },
+                empty.Select(m => m.State).ToArray(), "처음엔 위쪽 그룹이 다음 자리");
+
+            Pick(ERace.Nox, ERace.Ignis, ERace.Miar);
+            List<RunNestMarkerData> full = _vm.BuildNestMarkers();
+
+            EMonster[] expected = { EMonster.Reaper, EMonster.Reaper, EMonster.Wisp, EMonster.Wisp, EMonster.Plague, EMonster.Plague };
+            for (int i = 0; i < 6; ++i)
+            {
+                Assert.AreEqual(ERunNestMarkerState.Filled, full[i].State, "마커 " + i);
+                Assert.AreEqual(expected[i], full[i].Monster, "마커 " + i);
+                Assert.AreEqual(i / 2, full[i].Group);
+                Assert.AreEqual(SpeciesVisual.SpeciesGlowColor(expected[i]), full[i].RingColor);
+            }
+        }
+
+        [Test]
+        public void 호버한_미선택_종족은_다음_그룹_두_마커에만_Preview로_서고_해제하면_Next로_돌아간다()
+        {
+            Pick(ERace.Nox);
+
+            _vm.SetHover(ERace.Ignis);
+            List<RunNestMarkerData> hovered = _vm.BuildNestMarkers();
+
+            Assert.AreEqual(ERunNestMarkerState.Filled, hovered[0].State);
+            Assert.AreEqual(ERunNestMarkerState.Preview, hovered[2].State);
+            Assert.AreEqual(ERunNestMarkerState.Preview, hovered[3].State);
+            Assert.AreEqual(EMonster.Wisp, hovered[2].Monster);
+            Assert.AreEqual(ERunNestMarkerState.Empty, hovered[4].State);
+
+            _vm.ClearHover(ERace.Ignis);
+            Assert.AreEqual(ERunNestMarkerState.Next, _vm.BuildNestMarkers()[2].State);
+
+            _vm.SetHover(ERace.Nox);
+            Assert.AreEqual(ERunNestMarkerState.Next, _vm.BuildNestMarkers()[2].State, "이미 고른 종족은 Preview 없음");
+        }
+
+        [Test]
+        public void 마커를_누르면_그_마커의_종족이_해제되고_빈_자리와_미리보기는_무시한다()
+        {
+            Pick(ERace.Nox, ERace.Ignis);
+            _vm.SetHover(ERace.Miar);
+            int before = _changed;
+
+            _vm.UnpickMarker(4);
+            Assert.AreEqual(before, _changed, "Preview 마커는 무시");
+
+            _vm.UnpickMarker(3);
+            CollectionAssert.AreEqual(new[] { ERace.Nox }, _vm.Picks);
+        }
+
+        [Test]
         public void 영웅_부제와_안내_문구가_고정_문구로_나온다()
         {
             Assert.AreEqual(WorldMapTestSupport.Text(RunStrings.StartNote), _vm.NoteText);
