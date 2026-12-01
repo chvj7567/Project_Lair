@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Lair.Tests.EditMode
 {
-    //# 도감 GPT 아트 세트(monster-codex-ui-art §2·§3) - 36장 임포트 설정과 구 스프라이트 참조 제거 확인.
+    //# 도감 GPT 아트 세트(monster-codex-ui-art §2·§3) - 유지 14장 임포트 설정과 구 스프라이트 참조 제거 확인.
     public class CodexUiArtTests
     {
         private const string ArtDir = "Assets/_Lair/Art/Sprites/CodexUI/";
@@ -13,17 +13,6 @@ namespace Lair.Tests.EditMode
         //# (이름, 좌, 하, 우, 상 보더)
         private static readonly object[][] Cases =
         {
-            new object[] { "CodexPanelFrame", 108f, 108f, 108f, 108f },
-            new object[] { "CodexPanel", 48f, 48f, 48f, 48f },
-            new object[] { "CodexTitlePlaque", 90f, 0f, 90f, 0f },
-            new object[] { "CodexDivider", 30f, 0f, 30f, 0f },
-            new object[] { "CodexTabOff", 36f, 36f, 36f, 36f },
-            new object[] { "CodexTabOn", 36f, 36f, 36f, 36f },
-            new object[] { "CodexCloseBtn", 0f, 0f, 0f, 0f },
-            new object[] { "CodexChip", 48f, 48f, 48f, 48f },
-            new object[] { "CodexChipOn", 48f, 48f, 48f, 48f },
-            new object[] { "CodexChipBand", 0f, 0f, 0f, 0f },
-            new object[] { "CodexCellBg", 36f, 36f, 36f, 36f },
             new object[] { "CodexCellBgLocked", 36f, 36f, 36f, 36f },
             new object[] { "CodexCellFrameG1", 36f, 36f, 36f, 36f },
             new object[] { "CodexCellFrameG2", 36f, 36f, 36f, 36f },
@@ -32,29 +21,18 @@ namespace Lair.Tests.EditMode
             new object[] { "CodexCellFrameG5", 36f, 36f, 36f, 36f },
             new object[] { "CodexCellFrameLocked", 36f, 36f, 36f, 36f },
             new object[] { "CodexCellFramePulse", 36f, 36f, 36f, 36f },
-            new object[] { "CodexRowHeader", 36f, 36f, 36f, 36f },
             new object[] { "CodexTierHeader", 24f, 24f, 24f, 24f },
-            new object[] { "CodexTag", 24f, 24f, 24f, 24f },
-            new object[] { "CodexStar", 0f, 0f, 0f, 0f },
-            new object[] { "CodexNewBadge", 12f, 12f, 12f, 12f },
-            new object[] { "CodexNewDot", 0f, 0f, 0f, 0f },
-            new object[] { "CodexCheck", 0f, 0f, 0f, 0f },
             new object[] { "CodexCross", 0f, 0f, 0f, 0f },
-            new object[] { "CodexLock", 0f, 0f, 0f, 0f },
-            new object[] { "CodexProgressTrack", 21f, 21f, 21f, 21f },
-            new object[] { "CodexProgressFill", 0f, 0f, 0f, 0f },
             new object[] { "CodexPreviewBg", 0f, 0f, 0f, 0f },
             new object[] { "CodexGlow", 0f, 0f, 0f, 0f },
             new object[] { "CodexUnlockRing", 0f, 0f, 0f, 0f },
             new object[] { "CodexSpark", 0f, 0f, 0f, 0f },
-            new object[] { "CodexScrollTrack", 18f, 18f, 18f, 18f },
-            new object[] { "CodexScrollThumb", 18f, 18f, 18f, 18f },
         };
 
         [Test]
-        public void 도감_아트_36장이_모두_표에_있다()
+        public void 도감_아트_14장이_모두_표에_있다()
         {
-            Assert.AreEqual(36, Cases.Length);
+            Assert.AreEqual(14, Cases.Length);
         }
 
         [TestCaseSource(nameof(Cases))]

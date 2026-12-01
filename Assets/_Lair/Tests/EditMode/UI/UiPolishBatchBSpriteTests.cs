@@ -101,7 +101,7 @@ namespace Lair.Tests.EditMode
         //# --- 닫기 버튼 몸체 = VillageHudCta (3곳) ---
 
         [TestCase(ShopPopupPath, "LacquerCloseBtn")]   //# 4a65fa49 마을 팝업이 도감 금테 창 세트로 통일
-        [TestCase(CodexPopupPath, "CodexCloseBtn")]   //# 도감 전용 GPT 아트 세트(monster-codex-ui-art §8.1)로 교체
+        [TestCase(CodexPopupPath, "LacquerCloseBtn")]   //# 도감 전용 GPT 아트 세트(monster-codex-ui-art §8.1)로 교체
         [TestCase(RecordsPopupPath, "LacquerCloseBtn")]   //# 4a65fa49 마을 팝업 도감 세트 통일
         [TestCase(UiDir + "RankingPopup.prefab", "LacquerCloseBtn")]
         public void 닫기_버튼_Image_스프라이트는_팝업별_기대값이다(string path, string expected)
@@ -236,12 +236,12 @@ namespace Lair.Tests.EditMode
         //# --- 기록 셀 상태별 배경 ---
 
         [Test]
-        public void 기록_셀_스킨_슬롯은_TowerFloorBg와_CommonUIPanelSunk다()
+        public void 기록_셀_스킨_슬롯은_TowerFloorBg와_LacquerPanelSunk다()
         {
             RecordsStageCell cell = Comp<RecordsStageCell>(LoadPrefabAsset(RecordsCellPath));
 
             Assert.AreEqual("TowerFloorBg", SpriteName(Required<Sprite>(cell, "_normalSprite"), "_normalSprite"));
-            Assert.AreEqual("CommonUIPanelSunk", SpriteName(Required<Sprite>(cell, "_lockedSprite"), "_lockedSprite"));
+            Assert.AreEqual("LacquerPanelSunk", SpriteName(Required<Sprite>(cell, "_lockedSprite"), "_lockedSprite"));
         }
 
         [Test]
@@ -253,7 +253,7 @@ namespace Lair.Tests.EditMode
             GameObject badge = Required<GameObject>(cell, "_selectedBadge");
 
             cell.Bind(new RecordsStageCellData { IsLocked = true, PortraitTint = Color.white });
-            Assert.AreEqual("CommonUIPanelSunk", SpriteName(background, "잠금"));
+            Assert.AreEqual("LacquerPanelSunk", SpriteName(background, "잠금"));
             Assert.IsFalse(ring.gameObject.activeSelf, "잠금 링");
             Assert.IsFalse(badge.activeSelf, "잠금 배지");
 
