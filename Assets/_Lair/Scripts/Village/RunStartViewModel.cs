@@ -17,28 +17,7 @@ namespace Lair.Village
         public bool Selected;
         public string SelectedText;   //# 선택됨이면 "선택됨 · 위쪽", 아니면 빈 문자열
         public int PickIndex;         //# 고른 순서(0 기반), 미선택 -1 — 순서 색의 인덱스
-        public string OrderBadgeText; //# 순서 번호 배지 "1"(PickIndex+1), 미선택이면 빈 문자열 (C안은 번호 폐지 — 옛 목록 경로용)
         public string PositionText;   //# 선택됨이면 "위쪽/양옆/아래쪽", 아니면 빈 문자열 — 카드 오른쪽 위 위치 태그
-    }
-
-    //# 전장 미리보기 둥지 한 곳의 채움 상태 (run-2b-ui-and-art §3.2).
-    public enum ERunNestFill
-    {
-        Empty,    //# 빈 자리 — 중립 고리·크리스털
-        Ghost,    //# 호버 중인 미선택 종족의 반투명(알파 0.45) 미리보기
-        Filled,   //# 고른 몬스터 — 불투명, 누르면 해제
-    }
-
-    //# 런 시작 팝업 전장 미리보기 둥지 한 곳 (§3.2). 인덱스 = 둥지 번호 - 1.
-    public sealed class RunNestData
-    {
-        public ERunNestFill Fill;
-        public bool IsNext;           //# 다음에 채울 두 곳 — 금색 점선 고리 깜빡임(Ghost 여도 켜진다)
-        public EMonster Monster;      //# Fill 이 Empty 가 아닐 때만 유효
-        public int PickIndex;         //# Filled 면 이 종족을 고른 순서(0 기반), 아니면 -1
-        public Color RingColor;       //# Filled·Ghost = 종족 색(SpeciesVisual), Empty = 중립색
-        public string HoverText;      //# Filled 만 "{몬스터} 해제", 아니면 빈 문자열
-        public bool IsEmpty => Fill == ERunNestFill.Empty;
     }
 
     //# 위치 그룹(위쪽/양옆/아래쪽) 태그 한 개 — 고른 순서 k 마다 1개 (§3.2).
@@ -47,14 +26,6 @@ namespace Lair.Village
         public int PickIndex;
         public bool IsNext;           //# 다음 자리 — 금색 테두리
         public string Text;           //# "위쪽 · {몬스터}"(몬스터 이름 종족 색 태그) / "다음 자리 · 위쪽" / "위쪽"
-    }
-
-    //# 미리보기 줄 띠 1개(고른 순서 k = 위/가운데/아래 줄) — 아직 안 골랐으면 Visible=false.
-    public sealed class RunNestBandData
-    {
-        public int PickIndex;
-        public bool Visible;
-        public string LabelText;      //# "1번째 · 위쪽 둥지"
     }
 
     //# 영웅 패널 스킬 카드 1장.
@@ -88,8 +59,6 @@ namespace Lair.Village
         private readonly Func<int, string> _text;
         private readonly ChapterDatabase _chapters;
         private readonly HeroSkillDatabase _heroSkills;
-        //# 미선택 고리 중립색 #8E98AD (§2.1)
-        private static readonly Color NeutralRing = new Color(0.557f, 0.596f, 0.678f, 1f);
         //# 고른 순서 그대로 — 정렬하지 않는다(해제하면 뒤 순서가 당겨지고, 재선택은 맨 뒤).
         private readonly List<ERace> _selected = new List<ERace>();
         //# 호버 중인 종족(터치 기기는 항상 null) — 설명 줄 우선순위·반투명 미리보기의 입력.
@@ -178,15 +147,6 @@ namespace Lair.Village
             Changed?.Invoke();
         }
 
-        //# 전장의 몬스터를 누르면 그 종족 해제(§3.2 ①). 빈 자리·범위 밖은 무시.
-        public void UnpickNest(int index)
-        {
-            ERace?[] nests = RunNestLayout.Preview(_selected, _db.Races, PickCount, _db.NestMap);
-            if (index < 0 || index >= nests.Length || nests[index].HasValue == false)
-                return;
-            Toggle(nests[index].Value);
-        }
-
         //# 카드 위에 포인터가 올라옴 — 값이 바뀔 때만 Changed. 후보 밖 종족은 무시.
         public void SetHover(ERace race)
         {
@@ -226,36 +186,10 @@ namespace Lair.Village
                     Selected = selected,
                     SelectedText = selected ? _text(RunStrings.Selected) + " · " + PosName(pickIndex) : string.Empty,
                     PickIndex = pickIndex,
-                    OrderBadgeText = selected ? (pickIndex + 1).ToString() : string.Empty,
                     PositionText = selected ? PosName(pickIndex) : string.Empty,
                 });
             }
             return cards;
-        }
-
-        //# 전장 미리보기 둥지 한 곳(인덱스 = 둥지 번호 - 1) — 선택이 바뀔 때마다 같은 배정 함수로 즉시 계산.
-        //# 고른 종은 Filled, 다음 자리(위치 그룹 == 고른 수)는 IsNext, 그 자리에서 호버 중인 미선택 종족은 Ghost, 나머지는 Empty(§3.2).
-        public RunNestData GetNest(int index)
-        {
-            ERace?[] nests = RunNestLayout.Preview(_selected, _db.Races, PickCount, _db.NestMap);
-            if (index < 0 || index >= nests.Length)
-                return NestOf(ERunNestFill.Empty, false, null);
-            if (nests[index].HasValue)
-            {
-                IReadOnlyList<EMonster> members = _formation.MonstersOf(nests[index].Value);
-                if (members.Count > 0)
-                    return NestOf(ERunNestFill.Filled, false, members[0], _selected.IndexOf(nests[index].Value));
-            }
-            int group = GroupOf(index);
-            bool isNext = group >= 0 && group == _selected.Count;
-            ERace? ghost = isNext ? GhostRace : null;
-            if (ghost.HasValue)
-            {
-                IReadOnlyList<EMonster> members = _formation.MonstersOf(ghost.Value);
-                if (members.Count > 0)
-                    return NestOf(ERunNestFill.Ghost, true, members[0]);
-            }
-            return NestOf(ERunNestFill.Empty, isNext, null);
         }
 
         //# 위치 그룹 태그 — 고른 순서 k 마다 pickCount 개. 고름 "{위치} · {몬스터}", 다음 자리 "다음 자리 · {위치}", 빈 자리 위치만(§3.2).
@@ -284,56 +218,10 @@ namespace Lair.Village
             return tags;
         }
 
-        //# 호버 중인 미선택 종족 — 자리가 남았을 때만 반투명 미리보기로 쓴다.
-        private ERace? GhostRace => _hover.HasValue && _selected.Contains(_hover.Value) == false && _selected.Count < PickCount ? _hover : null;
-
-        //# 둥지 인덱스의 위치 그룹(= RunConfig_Nest 의 pickIndex), 행이 없으면 -1.
-        private int GroupOf(int index)
-        {
-            foreach (RunConfig_NestRow row in _db.NestMap)
-            {
-                if (row != null && row.slot == index + 1)
-                    return row.pickIndex;
-            }
-            return -1;
-        }
-
-        private RunNestData NestOf(ERunNestFill fill, bool isNext, EMonster? monster, int pickIndex = -1)
-        {
-            RunNestData data = new RunNestData { Fill = fill, IsNext = isNext, PickIndex = pickIndex, RingColor = NeutralRing, HoverText = string.Empty };
-            if (monster.HasValue)
-            {
-                data.Monster = monster.Value;
-                data.RingColor = SpeciesVisual.SpeciesGlowColor(monster.Value);
-                if (fill == ERunNestFill.Filled)
-                {
-                    data.HoverText = string.Format(_text(RunStrings.Unpick), SpeciesVisual.SpeciesName(monster.Value));
-                }
-            }
-            return data;
-        }
-
         //# TMP 리치 텍스트 — 몬스터 이름을 종족 색 굵게.
         private static string ColoredName(EMonster monster)
         {
             return "<b><color=#" + ColorUtility.ToHtmlStringRGB(SpeciesVisual.SpeciesGlowColor(monster)) + ">" + SpeciesVisual.SpeciesName(monster) + "</color></b>";
-        }
-
-        //# 미리보기 줄 띠 — 고른 순서 k 마다 1개(pickCount 개). 고른 만큼만 Visible.
-        public List<RunNestBandData> BuildBands()
-        {
-            List<RunNestBandData> bands = new List<RunNestBandData>();
-            for (int k = 0; k < PickCount; ++k)
-            {
-                bool visible = k < _selected.Count;
-                bands.Add(new RunNestBandData
-                {
-                    PickIndex = k,
-                    Visible = visible,
-                    LabelText = visible ? string.Format(_text(RunStrings.BandLabel), k + 1, PosName(k)) : string.Empty,
-                });
-            }
-            return bands;
         }
 
         //# 영웅 패널 — startStageLinear 의 영웅·스킬 3개·힌트. 영웅이 없으면 null(패널 숨김), 스킬 설명·힌트 행이 없으면 그 줄만 비운다.

@@ -118,7 +118,7 @@ namespace Lair.Tests.UI
 
         private const string ConfirmPopup = "ConfirmPopup";
 
-        //# §2 인벤토리 56개 — EUI 26(RunCardPanel 은 팝업 순회 제외) + 보조 3 + 셀 27(RunCardSlotView·RunRaceCard·RunNestTile·RunHeroSkillCell·RunShopSlot·RunShopRelicSlot·RunShopNest 추가)(CodexMonsterCell = 도감 몬스터 탭 풀 셀, FormationFilterButton = 편성 종족 필터 칩).
+        //# §2 인벤토리 55개 — EUI 26(RunCardPanel 은 팝업 순회 제외) + 보조 3 + 셀 26(RunCardSlotView·RunRaceCard·RunHeroSkillCell·RunShopSlot·RunShopRelicSlot·RunShopNest 추가)(CodexMonsterCell = 도감 몬스터 탭 풀 셀, FormationFilterButton = 편성 종족 필터 칩).
         private static readonly string[] Inventory =
         {
             "VillageHud", "ShopPopup", "QuestPopup", "CodexPopup", "RecordsPopup", "HeroSelectPopup", "LordLevelPopup", "RankingPopup",
@@ -128,7 +128,7 @@ namespace Lair.Tests.UI
             "BuildIconCell", "BuildModalCardCell", "BuildSynergyCell", "SpawnerStatusCell", "SynergyModalCell", "CodexCell",
             "HeroSelectCell", "LordRewardCell", "QuestCell", "RankingCell", "RecordsStageCell", "RelicCell", "ShopItemCell",
             "WorldMapChapterTab", "WorldMapNode", "FormationSpeciesRow", "FormationNestTile", "TowerFloorCell", "CodexMonsterCell",
-            "FormationFilterButton", "RunCardPanel", "RunCardSlotView", "RunRaceCard", "RunNestTile", "RunHeroSkillCell",
+            "FormationFilterButton", "RunCardPanel", "RunCardSlotView", "RunRaceCard", "RunHeroSkillCell",
             "RunCardSelectionPopup", "RunShopPopup", "RunShopSlot", "RunShopRelicSlot", "RunShopNest",
         };
 
@@ -593,7 +593,7 @@ namespace Lair.Tests.UI
         public void T6_인벤토리_순회_UI_프리팹이_분류_목록과_정확히_일치한다()
         {
             HashSet<string> expected = new HashSet<string>(Inventory);
-            Assert.AreEqual(56, expected.Count, "분류 목록은 56개(EUI 26 + 보조 3 + 셀 27, RunCardPanel 은 팝업이 아닌 전투 우측 패널)");
+            Assert.AreEqual(55, expected.Count, "분류 목록은 55개(EUI 26 + 보조 3 + 셀 26, RunCardPanel 은 팝업이 아닌 전투 우측 패널)");
 
             HashSet<string> actual = new HashSet<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { UiDir }))

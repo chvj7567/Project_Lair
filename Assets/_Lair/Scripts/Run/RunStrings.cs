@@ -9,7 +9,6 @@ namespace Lair.RunMode
         public const int CapToast = 1921;         //# {0}종을 모두 골랐어요. 하나를 해제하세요
         public const int Guide = 1922;            //# 몬스터를 고르면 위쪽 → 양옆 → 아래쪽 순서로 두 곳씩 자리 잡아요
         public const int NeedMore = 1923;         //# {0}종 더 골라 주세요
-        public const int EmptyNest = 1924;        //# 빈 둥지
         public const int StartButton = 1925;      //# 런 시작
         public const int SpinButton = 1926;       //# 돌리기 · 조각 {0}개
         public const int RespinButton = 1927;     //# 한 번 더 · 조각 {0}개
@@ -57,8 +56,6 @@ namespace Lair.RunMode
         public const int SkillCondition = 1960;   //# 영웅 체력 {0}% 이하
         public const int PosTop = 1961;           //# 위쪽 (PosTop+1 양옆, PosTop+2 = PosBottom 아래쪽 — 연속 id)
         public const int PosBottom = 1963;        //# 아래쪽
-        public const int OrderNth = 1964;         //# {0}번째 선택
-        public const int BandLabel = 1965;        //# {0}번째 · {1} 둥지
 
         //# 런 상점 (run-roguelike-build §5, §6.6) — 상품 이름·설명·유물 문구는 각 데이터의 nameKey/descKey 가 소유한다.
         public const int ShopTierName = 2050;     //# {0} 티어 강화 T{1}→T{2}
@@ -89,7 +86,6 @@ namespace Lair.RunMode
         public const int HeroSubtitle = 2104;     //# 이번 런의 상대
         public const int NextSlotTag = 2105;      //# 다음 자리 · {0}
         public const int SlotTag = 2106;          //# {0} · {1}  ({위치} · {몬스터})
-        public const int Unpick = 2107;           //# {0} 해제
 
         //# 2B 상점 (run-2b-ui-and-art §4, §6.3)
         public const int ShopTeamBand = 2108;     //# 출전 {0}종 · 팀 +{1}%
