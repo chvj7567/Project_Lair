@@ -11,7 +11,7 @@ namespace Lair.Tests.EditMode
     public class ShopUiArtTests
     {
         private const string ArtDir = "Assets/_Lair/Art/Sprites/ShopUI/";
-        private const string CommonDir = "Assets/_Lair/Art/Sprites/CommonUI/";
+        private const string CommonDir = "Assets/_Lair/Art/Sprites/LacquerUI/";
         private const string PopupPrefab = "Assets/_Lair/Art/UI/ShopPopup.prefab";
         private const string CellPrefab = "Assets/_Lair/Art/UI/ShopItemCell.prefab";
         private const int Scale = 3;
@@ -47,7 +47,7 @@ namespace Lair.Tests.EditMode
 
         private static readonly string[] CellCommonSprites =
         {
-            "CommonUIBtnSoul", "CommonUIBtnOff", "CommonUIBtnGold", "CommonUIPanelSunk",
+            "LacquerBtnSoul", "LacquerBtnOff", "LacquerBtnGold", "LacquerPanelSunk",
         };
 
         private static readonly Regex InlineSpriteRef = new Regex(@"m_Sprite:\s*\{[^}]*guid:\s*([0-9a-f]{32})");

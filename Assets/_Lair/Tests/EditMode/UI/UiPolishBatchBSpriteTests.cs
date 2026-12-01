@@ -100,10 +100,10 @@ namespace Lair.Tests.EditMode
 
         //# --- 닫기 버튼 몸체 = VillageHudCta (3곳) ---
 
-        [TestCase(ShopPopupPath, "CodexCloseBtn")]   //# 4a65fa49 마을 팝업이 도감 금테 창 세트로 통일
+        [TestCase(ShopPopupPath, "LacquerCloseBtn")]   //# 4a65fa49 마을 팝업이 도감 금테 창 세트로 통일
         [TestCase(CodexPopupPath, "CodexCloseBtn")]   //# 도감 전용 GPT 아트 세트(monster-codex-ui-art §8.1)로 교체
-        [TestCase(RecordsPopupPath, "CodexCloseBtn")]   //# 4a65fa49 마을 팝업 도감 세트 통일
-        [TestCase(UiDir + "RankingPopup.prefab", "CodexCloseBtn")]
+        [TestCase(RecordsPopupPath, "LacquerCloseBtn")]   //# 4a65fa49 마을 팝업 도감 세트 통일
+        [TestCase(UiDir + "RankingPopup.prefab", "LacquerCloseBtn")]
         public void 닫기_버튼_Image_스프라이트는_팝업별_기대값이다(string path, string expected)
         {
             int closes = 0;
@@ -121,13 +121,13 @@ namespace Lair.Tests.EditMode
         //# --- 구매 버튼 스킨 슬롯 유지 + 상태별 전환 ---
 
         [Test]
-        public void 상점_셀의_구매_버튼_스킨_슬롯은_CommonUIBtn_Soul_Off_Gold이다()
+        public void 상점_셀의_구매_버튼_스킨_슬롯은_LacquerBtn_Soul_Off_Gold이다()
         {
             ShopItemCell cell = Comp<ShopItemCell>(LoadPrefabAsset(ShopCellPath));
 
-            Assert.AreEqual("CommonUIBtnSoul", SpriteName(Required<Sprite>(cell, "_buySoulSprite"), "_buySoulSprite"));
-            Assert.AreEqual("CommonUIBtnOff", SpriteName(Required<Sprite>(cell, "_buyOffSprite"), "_buyOffSprite"));
-            Assert.AreEqual("CommonUIBtnGold", SpriteName(Required<Sprite>(cell, "_buyGoldSprite"), "_buyGoldSprite"));
+            Assert.AreEqual("LacquerBtnSoul", SpriteName(Required<Sprite>(cell, "_buySoulSprite"), "_buySoulSprite"));
+            Assert.AreEqual("LacquerBtnOff", SpriteName(Required<Sprite>(cell, "_buyOffSprite"), "_buyOffSprite"));
+            Assert.AreEqual("LacquerBtnGold", SpriteName(Required<Sprite>(cell, "_buyGoldSprite"), "_buyGoldSprite"));
         }
 
         [Test]
@@ -137,13 +137,13 @@ namespace Lair.Tests.EditMode
             Image buttonImage = Required<Image>(cell, "_buyButtonImage");
 
             cell.Bind(ItemData(true, false));
-            Assert.AreEqual("CommonUIBtnSoul", SpriteName(buttonImage, "구매 가능"));
+            Assert.AreEqual("LacquerBtnSoul", SpriteName(buttonImage, "구매 가능"));
             cell.Bind(ItemData(false, false));
-            Assert.AreEqual("CommonUIBtnOff", SpriteName(buttonImage, "소울 부족"));
+            Assert.AreEqual("LacquerBtnOff", SpriteName(buttonImage, "소울 부족"));
             cell.Bind(ItemData(false, true));
-            Assert.AreEqual("CommonUIBtnGold", SpriteName(buttonImage, "만렙"));
+            Assert.AreEqual("LacquerBtnGold", SpriteName(buttonImage, "만렙"));
             cell.Bind(ItemData(true, false));
-            Assert.AreEqual("CommonUIBtnSoul", SpriteName(buttonImage, "재 Bind 구매 가능"));
+            Assert.AreEqual("LacquerBtnSoul", SpriteName(buttonImage, "재 Bind 구매 가능"));
         }
 
         [Test]
