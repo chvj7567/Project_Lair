@@ -964,14 +964,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.96862745, g: 0.7764706, b: 0.2901961, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 53c27e49dc4b4a1bac2574bd6eac1c49, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f566933c371d49bb9bc44f8e2067af7a, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 0
@@ -980,7 +980,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.0
 --- !u!1 &8470675328673506086
 GameObject:
   m_ObjectHideFlags: 0
@@ -1207,7 +1207,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: dcb1944ce5714ae0895e63daae62a407, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f591da485733462eb2802d91c3fd9841, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1216,7 +1216,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.0
 --- !u!114 &3140274180058139075
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1236,8 +1236,8 @@ MonoBehaviour:
   _reachedBadge: {fileID: 4639714920308806724}
   _subText: {fileID: 1986535503923632068}
   _stateRing: {fileID: 3357183827356165252}
-  _normalSprite: {fileID: 21300000, guid: dcb1944ce5714ae0895e63daae62a407, type: 3}
-  _pendingSprite: {fileID: 21300000, guid: dcb1944ce5714ae0895e63daae62a407, type: 3}
+  _normalSprite: {fileID: 21300000, guid: f591da485733462eb2802d91c3fd9841, type: 3}
+  _pendingSprite: {fileID: 21300000, guid: f591da485733462eb2802d91c3fd9841, type: 3}
   _badgeBg: {fileID: 1950178171459077265}
   _badgeSoulSprite: {fileID: 21300000, guid: 79b9bab5fedc44ac8ad434f2d9002e26, type: 3}
   _badgeGoldSprite: {fileID: 21300000, guid: 79b9bab5fedc44ac8ad434f2d9002e26, type: 3}

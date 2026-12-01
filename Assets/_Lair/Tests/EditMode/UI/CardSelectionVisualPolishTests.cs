@@ -421,7 +421,7 @@ namespace Lair.Tests.EditMode
             foreach (CardView card in PrefabCards())
             {
                 Assert.AreEqual("CardSelectKindInset", Required<Image>(card, "_kindRing").sprite.name, card.name + " KindRing");
-                Assert.AreEqual("CardSelectFrame", Required<Image>(card, "_frameGold").sprite.name, card.name + " DecoFrameGold");
+                Assert.AreEqual("LacquerPanel", Required<Image>(card, "_frameGold").sprite.name, card.name + " DecoFrameGold");
                 Assert.AreEqual("LacquerBtnSoul", Required<Sprite>(card, "_passiveButtonSprite").name, card.name);
                 Assert.AreEqual("LacquerBtnGold", Required<Sprite>(card, "_activeButtonSprite").name, card.name);
                 Assert.AreEqual("CardSelectAxisRing", Required<Image>(card, "_axisIconBorder").sprite.name, card.name + " AxisIcon");
@@ -519,7 +519,8 @@ namespace Lair.Tests.EditMode
                 Assert.AreEqual(0f, Alpha(Required<Image>(card, "_hoverGlow")), 0.001f, card.name + " 글로우");
                 Assert.AreEqual(0f, Alpha(Required<Image>(card, "_pickBright")), 0.001f, card.name + " 밝기");
                 Assert.AreEqual(0f, Alpha(Required<Image>(card, "_dimOverlay")), 0.001f, card.name + " 어둠");
-                AssertRgb(RestFrame, Required<Image>(card, "_frameGold").color, card.name + " 프레임");
+                //# 금색 틀이 Lacquer 스프라이트로 교체되어 휴지 틀 색 곱은 흰색(원화 색 그대로).
+                AssertRgb(Color.white, Required<Image>(card, "_frameGold").color, card.name + " 프레임");
                 Assert.IsFalse(Required<GameObject>(card, "_hoverGuard").activeSelf, card.name + " 보호 영역");
             }
         }

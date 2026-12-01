@@ -349,10 +349,10 @@ namespace Lair.Tests.EditMode
                 Assert.IsFalse(split.fillClockwise);
 
                 Image frame = Field<Image>(icon, "_tileFrame");
-                Assert.AreEqual("CardSelectArtFrame", frame.sprite.name);
+                Assert.AreEqual("LacquerIconFrame", frame.sprite.name);
                 Assert.AreEqual(Image.Type.Sliced, frame.type);
                 Assert.IsFalse(frame.fillCenter);
-                Assert.AreEqual(2f, frame.pixelsPerUnitMultiplier, 0.001f);
+                Assert.AreEqual(1.54f, frame.pixelsPerUnitMultiplier, 0.001f);
 
                 foreach (string face in new[] { "_face0Root", "_face1Root" })
                 {
@@ -373,10 +373,10 @@ namespace Lair.Tests.EditMode
             {
                 Assert.AreEqual("LacquerPanelSunk", roulette.GetComponent<Image>().sprite.name);
                 Image frame = Field<Image>(roulette, "_frame");
-                Assert.AreEqual("CardSelectFrame", frame.sprite.name);
+                Assert.AreEqual("LacquerPanel", frame.sprite.name);
                 Assert.AreEqual(Image.Type.Sliced, frame.type);
                 Assert.IsFalse(frame.fillCenter);
-                Assert.AreEqual(3f, frame.pixelsPerUnitMultiplier, 0.001f);
+                Assert.AreEqual(1f, frame.pixelsPerUnitMultiplier, 0.001f);
                 AssertColor(Hex("#5A4326"), Field<GameObject>(roulette, "_selectFill").GetComponent<Image>().color, "선택 채움");
             }
         }

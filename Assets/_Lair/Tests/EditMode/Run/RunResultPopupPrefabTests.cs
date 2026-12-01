@@ -167,14 +167,14 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 카드_상자는_Sliced이고_테두리_배율_1_5다()
+        public void 카드_상자는_Sliced이고_테두리_배율_1_0이다()
         {
             Image image = Field<GameObject>("_runCardBox").GetComponent<Image>();
 
             Assert.IsNotNull(image);
             Assert.IsNotNull(image.sprite);
             Assert.AreEqual(Image.Type.Sliced, image.type);
-            Assert.AreEqual(1.5f, image.pixelsPerUnitMultiplier, 0.001f);
+            Assert.AreEqual(1f, image.pixelsPerUnitMultiplier, 0.001f);
         }
 
         [Test]

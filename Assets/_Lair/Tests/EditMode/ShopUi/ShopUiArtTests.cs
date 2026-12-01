@@ -42,12 +42,12 @@ namespace Lair.Tests.EditMode
 
         private static readonly string[] CellSprites =
         {
-            "ShopCellBg", "ShopCellRing", "ShopHeaderBand", "ShopIconSlot", "ShopPip",
+            "ShopCellBg", "ShopCellRing", "ShopPip",
         };
 
         private static readonly string[] CellCommonSprites =
         {
-            "LacquerBtnSoul", "LacquerBtnOff", "LacquerBtnGold", "LacquerPanelSunk",
+            "LacquerBtnSoul", "LacquerBtnOff", "LacquerBtnGold", "LacquerPanelSunk", "LacquerIconFrame",
         };
 
         private static readonly Regex InlineSpriteRef = new Regex(@"m_Sprite:\s*\{[^}]*guid:\s*([0-9a-f]{32})");

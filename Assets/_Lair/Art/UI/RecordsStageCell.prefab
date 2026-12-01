@@ -78,7 +78,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: dcb1944ce5714ae0895e63daae62a407, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f591da485733462eb2802d91c3fd9841, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -87,7 +87,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.0
 --- !u!114 &6105951155402312783
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -110,7 +110,7 @@ MonoBehaviour:
   _bestDifficultyText: {fileID: 8584267604388719718}
   _selectedBadge: {fileID: 3113832006109092416}
   _background: {fileID: 4010898025037136801}
-  _normalSprite: {fileID: 21300000, guid: dcb1944ce5714ae0895e63daae62a407, type: 3}
+  _normalSprite: {fileID: 21300000, guid: f591da485733462eb2802d91c3fd9841, type: 3}
   _lockedSprite: {fileID: 21300000, guid: 55789a132167438a87dfe6e19193e3f2, type: 3}
   _selectedRing: {fileID: 8290278483045584172}
 --- !u!114 &760653743442328907
@@ -186,14 +186,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.96862745, g: 0.7764706, b: 0.2901961, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 53c27e49dc4b4a1bac2574bd6eac1c49, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f566933c371d49bb9bc44f8e2067af7a, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 0
@@ -202,7 +202,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.0
 --- !u!1 &2279419946104065455
 GameObject:
   m_ObjectHideFlags: 0
@@ -1219,8 +1219,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 31, y: 0}
-  m_SizeDelta: {x: 50, y: 50}
+  m_AnchoredPosition: {x: 27, y: 0}
+  m_SizeDelta: {x: 58, y: 58}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &6189436330700436682
 CanvasRenderer:
@@ -1552,7 +1552,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 80b07f57eed94fa08939f1ec903efe09, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f2a2ae17e88442b9a4c3064bcdd6ffac, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1561,7 +1561,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.82
 --- !u!1 &8681925372401754945
 GameObject:
   m_ObjectHideFlags: 0

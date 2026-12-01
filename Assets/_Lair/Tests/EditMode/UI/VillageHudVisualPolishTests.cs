@@ -220,14 +220,14 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 방어하기_버튼은_SpriteSwap과_SortieBtnOff_비활성_스프라이트다()
+        public void 방어하기_버튼은_SpriteSwap과_BtnOff_비활성_스프라이트다()
         {
             Selectable selectable = ((Component)Field(LoadHud(), "_sortieButton")).GetComponent<Selectable>();
 
             Assert.IsNotNull(selectable);
             Assert.AreEqual(Selectable.Transition.SpriteSwap, selectable.transition);
             Assert.IsNotNull(selectable.spriteState.disabledSprite, "disabledSprite");
-            Assert.AreEqual("VillageHudSortieBtnOff", selectable.spriteState.disabledSprite.name);
+            Assert.AreEqual("LacquerBtnOff", selectable.spriteState.disabledSprite.name);
         }
 
         [TestCase("_stagePrevButton", "VillageHudStageArrowL")]
@@ -246,13 +246,13 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 방어하기_버튼은_VillageHudSortieBtn_배경을_쓴다()
+        public void 방어하기_버튼은_LacquerBtnBlood_배경을_쓴다()
         {
             Component button = (Component)Field(LoadHud(), "_sortieButton");
             Image image = button.GetComponent<Image>();
 
             Assert.IsNotNull(image.sprite);
-            Assert.AreEqual("VillageHudSortieBtn", image.sprite.name);
+            Assert.AreEqual("LacquerBtnBlood", image.sprite.name);
         }
 
         //# --- ③ 장식 레이캐스트 ---

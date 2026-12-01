@@ -194,11 +194,11 @@ namespace Lair.Tests.EditMode
         //# --- 도감 셀 상태별 배경 ---
 
         [Test]
-        public void 도감_셀_스킨_슬롯은_SynergyModalCellBg와_VillageHudBtnOff다()
+        public void 도감_셀_스킨_슬롯은_LacquerCell과_VillageHudBtnOff다()
         {
             CodexCell cell = Comp<CodexCell>(LoadPrefabAsset(CodexCellPath));
 
-            Assert.AreEqual("SynergyModalCellBg", SpriteName(Required<Sprite>(cell, "_normalSprite"), "_normalSprite"));
+            Assert.AreEqual("LacquerCell", SpriteName(Required<Sprite>(cell, "_normalSprite"), "_normalSprite"));
             Assert.AreEqual("VillageHudBtnOff", SpriteName(Required<Sprite>(cell, "_dummySprite"), "_dummySprite"));
         }
 
@@ -214,7 +214,7 @@ namespace Lair.Tests.EditMode
             Assert.IsFalse(icon.gameObject.activeSelf, "잠금 더미 아이콘 숨김");
 
             cell.Bind(new CodexCellData { DisplayName = "해금", Unlocked = true, TintColor = Color.green });
-            Assert.AreEqual("SynergyModalCellBg", SpriteName(background, "해금"));
+            Assert.AreEqual("LacquerCell", SpriteName(background, "해금"));
             Assert.IsTrue(icon.gameObject.activeSelf, "해금 아이콘 표시");
 
             cell.Bind(new CodexCellData { DisplayName = "???", IsLockedDummy = true });
@@ -230,17 +230,17 @@ namespace Lair.Tests.EditMode
 
             cell.Bind(new CodexCellData { DisplayName = "미조우", Unlocked = false, IsLockedDummy = false });
 
-            Assert.AreEqual("SynergyModalCellBg", SpriteName(background, "미조우"));
+            Assert.AreEqual("LacquerCell", SpriteName(background, "미조우"));
         }
 
         //# --- 기록 셀 상태별 배경 ---
 
         [Test]
-        public void 기록_셀_스킨_슬롯은_TowerFloorBg와_LacquerPanelSunk다()
+        public void 기록_셀_스킨_슬롯은_LacquerCell과_LacquerPanelSunk다()
         {
             RecordsStageCell cell = Comp<RecordsStageCell>(LoadPrefabAsset(RecordsCellPath));
 
-            Assert.AreEqual("TowerFloorBg", SpriteName(Required<Sprite>(cell, "_normalSprite"), "_normalSprite"));
+            Assert.AreEqual("LacquerCell", SpriteName(Required<Sprite>(cell, "_normalSprite"), "_normalSprite"));
             Assert.AreEqual("LacquerPanelSunk", SpriteName(Required<Sprite>(cell, "_lockedSprite"), "_lockedSprite"));
         }
 
@@ -258,12 +258,12 @@ namespace Lair.Tests.EditMode
             Assert.IsFalse(badge.activeSelf, "잠금 배지");
 
             cell.Bind(new RecordsStageCellData { IsLocked = false, IsSelected = true, PortraitTint = Color.white });
-            Assert.AreEqual("TowerFloorBg", SpriteName(background, "해금 선택"));
+            Assert.AreEqual("LacquerCell", SpriteName(background, "해금 선택"));
             Assert.IsTrue(ring.gameObject.activeSelf, "선택 링");
             Assert.IsTrue(badge.activeSelf, "선택 배지");
 
             cell.Bind(new RecordsStageCellData { IsLocked = false, IsSelected = false, PortraitTint = Color.white });
-            Assert.AreEqual("TowerFloorBg", SpriteName(background, "해금 비선택"));
+            Assert.AreEqual("LacquerCell", SpriteName(background, "해금 비선택"));
             Assert.IsFalse(ring.gameObject.activeSelf, "비선택 링");
             Assert.IsFalse(badge.activeSelf, "비선택 배지");
         }

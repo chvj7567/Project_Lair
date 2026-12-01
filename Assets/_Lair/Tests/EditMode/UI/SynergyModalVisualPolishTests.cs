@@ -205,18 +205,18 @@ namespace Lair.Tests.EditMode
                 Assert.AreEqual(expected[i], tints[i].name, $"_axisTintImages[{i}] 이름");
             }
             Assert.IsTrue(tints[2].sprite != null, "IconSlot 스프라이트 연결");
-            Assert.AreEqual("RelicIconFrame", tints[2].sprite.name, "IconSlot 스프라이트");
+            Assert.AreEqual("LacquerIconFrame", tints[2].sprite.name, "IconSlot 스프라이트");
         }
 
         [Test]
-        public void 셀_프리팹_루트_스프라이트는_SynergyModalCellBg고_Sliced다()
+        public void 셀_프리팹_루트_스프라이트는_LacquerCell이고_Sliced다()
         {
             GameObject root = LoadPrefabAsset(CellPath);
             Image image = root.GetComponent<Image>();
 
             Assert.IsTrue(image != null, "셀 루트 Image");
             Assert.IsTrue(image.sprite != null, "셀 루트 스프라이트");
-            Assert.AreEqual("SynergyModalCellBg", image.sprite.name);
+            Assert.AreEqual("LacquerCell", image.sprite.name);
             Assert.AreEqual(Image.Type.Sliced, image.type);
         }
 
@@ -256,7 +256,7 @@ namespace Lair.Tests.EditMode
         [TestCase("SynergyModalCell", 0.5f, 0.5f, 0.5f, 0.5f, 0f, 0f, 380f, 150f)]
         [TestCase("AxisStrip", 0f, 0.5f, 0f, 0.5f, 23f, -2f, 8f, 64f)]
         [TestCase("IconSlot", 0f, 0.5f, 0f, 0.5f, 36f, 6f, 52f, 52f)]
-        [TestCase("Icon", 0f, 0.5f, 0f, 0.5f, 62f, 6f, 36f, 36f)]
+        [TestCase("Icon", 0f, 0.5f, 0f, 0.5f, 62f, 6f, 44f, 44f)]
         [TestCase("Label", 0f, 1f, 0f, 1f, 104f, -31f, 180f, 29f)]
         [TestCase("TierBadgeBg", 1f, 1f, 1f, 1f, -26f, -34f, 64f, 24f)]
         [TestCase("TierBadge", 1f, 1f, 1f, 1f, -26f, -34f, 64f, 24f)]
