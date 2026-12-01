@@ -371,7 +371,7 @@ namespace Lair.Tests.EditMode
             }
             foreach (RunRouletteSlotView roulette in Field<RunRouletteSlotView[]>(popup, "_rouletteSlots"))
             {
-                Assert.AreEqual("CommonUIPanelSunk", roulette.GetComponent<Image>().sprite.name);
+                Assert.AreEqual("LacquerPanelSunk", roulette.GetComponent<Image>().sprite.name);
                 Image frame = Field<Image>(roulette, "_frame");
                 Assert.AreEqual("CardSelectFrame", frame.sprite.name);
                 Assert.AreEqual(Image.Type.Sliced, frame.type);
@@ -414,7 +414,8 @@ namespace Lair.Tests.EditMode
                 AssertColor(new Color(0.043137256f, 0.05882353f, 0.09411765f, 1f), ChildImage(slots[i], "CountBadgeBg").color, "배지 바탕 " + i);
                 Assert.IsFalse(Child(slots[i], "DecoCountGlow").gameObject.activeSelf, "배지 광택 " + i);
                 Assert.AreEqual(2f, ChildImage(slots[i], "DecoFrameGold").pixelsPerUnitMultiplier, 0.001f, "줄 금색 틀 " + i);
-                Assert.AreEqual(2f, markers[i].pixelsPerUnitMultiplier, 0.001f, "대상 줄 틀 " + i);
+                //# 대상 줄 틀은 LacquerSelected(PPU 300) 로 교체되어 배수 1.25.
+                Assert.AreEqual(1.25f, markers[i].pixelsPerUnitMultiplier, 0.001f, "대상 줄 틀 " + i);
                 Assert.IsTrue(markers[i].transform.IsChildOf(slots[i].transform));
                 Assert.IsFalse(markers[i].raycastTarget);
             }
