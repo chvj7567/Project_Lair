@@ -422,8 +422,8 @@ namespace Lair.Tests.EditMode
             {
                 Assert.AreEqual("CardSelectKindInset", Required<Image>(card, "_kindRing").sprite.name, card.name + " KindRing");
                 Assert.AreEqual("CardSelectFrame", Required<Image>(card, "_frameGold").sprite.name, card.name + " DecoFrameGold");
-                Assert.AreEqual("CommonUIBtnSoul", Required<Sprite>(card, "_passiveButtonSprite").name, card.name);
-                Assert.AreEqual("CommonUIBtnGold", Required<Sprite>(card, "_activeButtonSprite").name, card.name);
+                Assert.AreEqual("LacquerBtnSoul", Required<Sprite>(card, "_passiveButtonSprite").name, card.name);
+                Assert.AreEqual("LacquerBtnGold", Required<Sprite>(card, "_activeButtonSprite").name, card.name);
                 Assert.AreEqual("CardSelectAxisRing", Required<Image>(card, "_axisIconBorder").sprite.name, card.name + " AxisIcon");
                 Assert.AreEqual("CardSelectRarityChip", Child(card, "CountBadgeBg").GetComponent<Image>().sprite.name, card.name + " CountBadgeBg");
                 Assert.AreEqual("WorldMapGradientV", Child(card, "Scrim").GetComponent<Image>().sprite.name, card.name + " Scrim");
