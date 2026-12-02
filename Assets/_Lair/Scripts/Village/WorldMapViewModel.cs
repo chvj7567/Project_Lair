@@ -76,7 +76,7 @@ namespace Lair.Village
     //# 해금 판정은 StageProgress, 출격 가능 판정은 ChapterGate 단일 소유. 선택 확정 저장은 호출자가 onConfirm 으로 처리한다.
     public class WorldMapViewModel
     {
-        //# 탭 슬롯 수 — 출시 챕터 + "???" 미출시 슬롯 합 (목업 5칸).
+        //# 탭 슬롯 수(지역 페이지 1장당) — 출시 챕터 + "???" 미출시 슬롯 합 (목업 5칸). 챕터 id = 페이지 x 5 + 슬롯(chapters-6-10 §9.3).
         public const int ChapterSlotCount = 5;
 
         //# Strings_Ko id (chapter-system §6.5).
@@ -112,6 +112,7 @@ namespace Lair.Village
         private int _wantedDifficulty;
 
         private int _chapterId;
+        private int _page;   //# 지역 페이지 — 0 서방(1~5장) / 1 동방(6~10장). 선택 챕터와 독립.
         private int _stageIndex;
         private readonly List<WorldMapTabData> _tabs = new List<WorldMapTabData>();
         private readonly List<WorldMapNodeData> _nodes = new List<WorldMapNodeData>();
@@ -143,7 +144,28 @@ namespace Lair.Village
             }
             _chapterId = StageProgress.ChapterOf(linear);
             _stageIndex = StageProgress.IndexOf(linear);
+            _page = PageOfChapter(_chapterId);
             Rebuild();
+        }
+
+        //# 지역 페이지 수 — 챕터 행 수 기준(최소 1).
+        public int PageCount => Math.Max(1, (_chapters.Chapters.Count + ChapterSlotCount - 1) / ChapterSlotCount);
+        public int Page => _page;
+
+        public static int PageOfChapter(int chapterId)
+        {
+            return Math.Max(0, (chapterId - 1) / ChapterSlotCount);
+        }
+
+        //# 지역 토글 클릭 — 탭 목록만 바뀌고 선택 챕터·스테이지는 그대로. 페이지가 바뀌면 true.
+        public bool SelectPage(int page)
+        {
+            if (page < 0 || page >= PageCount || page == _page)
+                return false;
+            _page = page;
+            RebuildTabs();
+            OnChanged?.Invoke();
+            return true;
         }
 
         public int SelectedChapter => _chapterId;
@@ -215,6 +237,7 @@ namespace Lair.Village
             }
             _chapterId = chapterId;
             _stageIndex = index;
+            _page = PageOfChapter(chapterId);
             Rebuild();
             OnChanged?.Invoke();
             return true;
@@ -360,8 +383,9 @@ namespace Lair.Village
         private void RebuildTabs()
         {
             _tabs.Clear();
-            for (int slot = 1; slot <= ChapterSlotCount; ++slot)
+            for (int offset = 1; offset <= ChapterSlotCount; ++offset)
             {
+                int slot = _page * ChapterSlotCount + offset;   //# 챕터 id
                 ChapterRow chapter = _chapters.GetChapter(slot);
                 if (chapter == null)
                 {

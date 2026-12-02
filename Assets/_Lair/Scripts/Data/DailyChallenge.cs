@@ -175,6 +175,8 @@ namespace Lair.Data
             sorted.Sort((a, b) => a.chapterId.CompareTo(b.chapterId));
             foreach (ChapterRow chapter in sorted)
             {
+                if (chapter.chapterId > ChapterGate.DailyChapterLimit)
+                    continue;
                 if (string.IsNullOrEmpty(chapter.heroId) || _heroChapter.ContainsKey(chapter.heroId))
                     continue;
                 if (chapters.GetHero(chapter.heroId) == null)
@@ -203,6 +205,8 @@ namespace Lair.Data
             sorted.Sort((a, b) => a.chapterId.CompareTo(b.chapterId));
             foreach (ChapterRow chapter in sorted)
             {
+                if (chapter.chapterId > ChapterGate.DailyChapterLimit)
+                    continue;
                 for (int stage = 1; stage <= StageProgress.StagesPerChapter; ++stage)
                 {
                     foreach (StageRuleData data in chapters.GetRules(chapter.chapterId, stage))

@@ -124,8 +124,9 @@ namespace Lair.UI
             {
                 if (_tabs[i] == null)
                     continue;
-                int chapterId = i + 1;
-                _tabs[i].SetClickHandler(() => _vm?.SelectChapter(chapterId), closeDisposable);
+                int slot = i;
+                //# 지역 페이지에 따라 탭이 가리키는 챕터가 바뀌므로 클릭 시점의 탭 데이터로 판정한다.
+                _tabs[i].SetClickHandler(() => { if (_vm != null && slot < _vm.Tabs.Count) _vm.SelectChapter(_vm.Tabs[slot].ChapterId); }, closeDisposable);
             }
             for (int i = 0; i < _nodes.Length; ++i)
             {

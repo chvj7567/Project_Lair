@@ -3150,7 +3150,7 @@ namespace Lair.Battle
             }
 
             //# 궁수 전용 FX(화살 궤적은 매 공격, 스킬 FX 는 동시 표시 적음).
-            if (warmHero == EHero.Archer)
+            if (warmHero == EHero.Archer || warmHero == EHero.Singung)
             {
                 await WarmVisual(EVisual.ArcherArrowFx, 4);
                 await WarmVisual(EVisual.HeroPiercingShotFx, 2);
@@ -3159,7 +3159,7 @@ namespace Lair.Battle
             }
 
             //# 암살자 전용 FX(기본 베기는 매 공격, 슬립·스킬 FX 는 동시 표시 적음).
-            if (warmHero == EHero.Assassin)
+            if (warmHero == EHero.Assassin || warmHero == EHero.Jagaek)
             {
                 await WarmVisual(EVisual.AssassinSlashFx, 3);
                 await WarmVisual(EVisual.HeroSlipFx, 2);
@@ -3169,7 +3169,7 @@ namespace Lair.Battle
             }
 
             //# 성기사 전용 FX(망치는 6초 주기 1회 재생, 정화·성역은 동시 1개).
-            if (warmHero == EHero.Paladin)
+            if (warmHero == EHero.Paladin || warmHero == EHero.Toemaseung)
             {
                 await WarmVisual(EVisual.HeroJudgmentHammerFx, 2);
                 await WarmVisual(EVisual.HeroPurifyingLightFx, 1);
@@ -3177,7 +3177,7 @@ namespace Lair.Battle
             }
 
             //# 광전사 전용 FX(범위 베기는 매 공격, 스킬 FX 는 동시 표시 적음, 광란 오라는 영웅 부착 1개).
-            if (warmHero == EHero.Berserker)
+            if (warmHero == EHero.Berserker || warmHero == EHero.Jangsa)
             {
                 await WarmVisual(EVisual.BerserkerSlashFx, 3);
                 await WarmVisual(EVisual.HeroCrushingLeapFx, 2);

@@ -7,6 +7,9 @@ namespace Lair.Battle
         //# 현재 출격 가능한 챕터 수 — Ch1 지하 묘지 + Ch2 어둠의 숲 + Ch3 그림자 성채 + Ch4 불꽃의 용광로 + Ch5 서리 대성당.
         public const int PlayableChapterCount = 5;
 
+        //# 데일리 영웅·규칙 풀에 편입되는 챕터 상한 — 동방(6~10)은 별도 승격 전까지 제외(chapters-6-10 §7.2). PlayableChapterCount 와 무관.
+        public const int DailyChapterLimit = 5;
+
         //# 출격 가능한 선형 스테이지 상한 = 가능 챕터 수 x 5.
         public static int PlayableStageCount => PlayableChapterCount * StageProgress.StagesPerChapter;
 

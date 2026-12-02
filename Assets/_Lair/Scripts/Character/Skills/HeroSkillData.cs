@@ -40,6 +40,21 @@ namespace Lair.Character
                 case EHeroSkill.JudgmentHammer: return new JudgmentHammerSkillData(entry.DisplayName, entry.Params);
                 case EHeroSkill.PurifyingLight: return new PurifyingLightSkillData(entry.DisplayName, entry.Params);
                 case EHeroSkill.Sanctuary: return new SanctuarySkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.ShieldRush: return new DashStrikeSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.GuardFormation: return new SanctuarySkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.MilitaryCommand: return new BloodFrenzySkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.PenetratingArrow: return new PiercingShotSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.ArrowBarrage: return new ArrowVolleySkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.WindStep: return new EvadeSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.MoonlitBlink: return new ShadowStrikeSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.DaggerDance: return new BladeWhirlSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.FogBomb: return new SmokeBombSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.GroundSlam: return new CrushingLeapSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.RopePull: return new ChainPullSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.DrunkenFury: return new BloodFrenzySkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.StaffStrike: return new JudgmentHammerSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.Exorcism: return new PurifyingLightSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.TalismanBarrier: return new SanctuarySkillData(entry.DisplayName, entry.Params);
                 default: throw new ArgumentOutOfRangeException(nameof(entry), entry.Id, "HeroSkillData.Create 에 없는 스킬");
             }
         }
