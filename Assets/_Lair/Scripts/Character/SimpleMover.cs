@@ -1,3 +1,4 @@
+using System;
 using Lair.Battle;
 using UnityEngine;
 
@@ -5,7 +6,7 @@ namespace Lair.Character
 {
     //# Vector3.MoveTowards 기반 단순 추적. Rigidbody 있으면 MovePosition 사용, 없으면 transform.position 폴백.
     //# _clampZone 비-null 이면 next 좌표를 BattleZone.ClampInside 로 클램프 — 영웅 한정 (몬스터는 null).
-    public class SimpleMover : MonoBehaviour, IMover, IMoveClamp
+    public class SimpleMover : MonoBehaviour, IMover, IMoveClamp, IPursuitMover
     {
         [SerializeField] private float _speed = 3f;
         //# 몬스터 캡슐 콜라이더 깊은 겹침 시 PhysX depenetration 폭발 방지 — 분리 속도 상한.
@@ -16,6 +17,9 @@ namespace Lair.Character
         private bool _moving;
         private Vector3 _target;
         private Rigidbody _rigidbody;
+        private Func<float, float, float> _pursuitSpeedMultiplier;
+        private bool _pursuing;
+        private float _pursuitRange;
 
         public float Speed
         {
@@ -56,12 +60,27 @@ namespace Lair.Character
             RuleSpeedScale = 1f;
             SkillSpeedScale = 1f;
             _moving = false;
+            _pursuing = false;
+            _pursuitSpeedMultiplier = null;
+        }
+
+        internal void ConfigurePursuitSpeed(Func<float, float, float> multiplier)
+        {
+            _pursuitSpeedMultiplier = multiplier;
+        }
+
+        void IPursuitMover.MoveToPursuit(Vector3 target, float attackRange)
+        {
+            MoveTo(target);
+            _pursuing = true;
+            _pursuitRange = attackRange;
         }
 
         public void MoveTo(Vector3 target)
         {
             _target = target;
             _moving = true;
+            _pursuing = false;
         }
 
         public void Stop()
@@ -93,6 +112,10 @@ namespace Lair.Character
 
             //# [B2] effectiveSpeed = base × SpeedScale. SwarmSpeed buff 활성 시 1.3 배수.
             float effectiveSpeed = _speed * SpeedScale * RuleSpeedScale * SkillSpeedScale;
+            if (_pursuing && _pursuitSpeedMultiplier != null)
+            {
+                effectiveSpeed *= _pursuitSpeedMultiplier(Vector3.Distance(transform.position, _target), _pursuitRange);
+            }
             Vector3 next = Vector3.MoveTowards(transform.position, _target, effectiveSpeed * Time.fixedDeltaTime);
             //# Y 평면 고정 — 캐릭터가 카메라 각도로 떠오르지 않도록
             next.y = 0f;

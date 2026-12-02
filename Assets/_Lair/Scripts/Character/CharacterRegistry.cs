@@ -16,6 +16,7 @@ namespace Lair.Character
             public bool IsEngaging;
             //# 몬스터 공격자(위협 점수용 DPS) — 등록 시 1회 캐싱. 영웅·미지정은 null.
             public IAttacker Attacker;
+            public MonsterTag Tag;
         }
 
         public static readonly List<Entry> Heroes = new();
@@ -23,13 +24,12 @@ namespace Lair.Character
 
         public static void RegisterHero(Transform t, IHealth h)   => Add(Heroes, t, h);
         public static void UnregisterHero(Transform t)            => Remove(Heroes, t);
-        public static void RegisterMonster(Transform t, IHealth h, IAttacker attacker = null)
+        public static void RegisterMonster(Transform t, IHealth h, IAttacker attacker = null, MonsterTag tag = null)
         {
-            Add(Monsters, t, h);
-            if (attacker != null && t != null && Monsters.Count > 0)
-            {
-                Monsters[Monsters.Count - 1].Attacker = attacker;
-            }
+            if (t == null)
+                return;
+
+            Monsters.Add(new Entry { Transform = t, Health = h, Attacker = attacker, Tag = tag });
         }
         public static void UnregisterMonster(Transform t)         => Remove(Monsters, t);
 

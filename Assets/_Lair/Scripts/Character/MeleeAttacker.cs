@@ -25,7 +25,7 @@ namespace Lair.Character
         public float Cooldown => _cooldown;
 
         //# 버프(CooldownScale)가 반영된 실효 쿨다운 — 위협 점수(DPS)가 실제 공격 간격을 따르게 한다.
-        public float EffectiveCooldown => _cooldown * CooldownScale;
+        public float EffectiveCooldown => AttackCooldownAt(Time.time);
         public int Power => _power;
         public bool DeferStrike => _deferStrike;
 
@@ -56,6 +56,9 @@ namespace Lair.Character
         private readonly List<IHealth> _cleaveTargets = new List<IHealth>();
 
         private float _lastAttackTime = float.NegativeInfinity;
+        private Func<IHealth, float, float, float> _basicDamageModifier;
+        private Func<float, float> _basicCooldownMultiplier;
+        private Action<float> _recordBasicHit;
 
         //# 영웅 흐름 역전 — TryBeginAttack 가 캐싱한 strike 대상. TryApplyStrike 가 소비.
         private IHealth _pendingTarget;
@@ -71,6 +74,25 @@ namespace Lair.Character
             RangeScale = 1f;
             RangeFloor = 0f;
             _pendingTarget = null;
+            _basicDamageModifier = null;
+            _basicCooldownMultiplier = null;
+            _recordBasicHit = null;
+        }
+
+        internal void ConfigureBasicDamage(Func<IHealth, float, float, float> modifier)
+        {
+            _basicDamageModifier = modifier;
+        }
+
+        internal void ConfigureBasicHitStreak(Func<float, float> cooldownMultiplier, Action<float> recordHit)
+        {
+            _basicCooldownMultiplier = cooldownMultiplier;
+            _recordBasicHit = recordHit;
+        }
+
+        private float AttackCooldownAt(float now)
+        {
+            return _cooldown * CooldownScale * (_basicCooldownMultiplier?.Invoke(now) ?? 1f);
         }
 
         //# 보류 중인 strike 취소 — 헛스윙 처리(쿨다운은 이미 개시 시점에 기록됨).
@@ -107,10 +129,14 @@ namespace Lair.Character
             if (target == null || target.IsAlive == false) return false;
             float dist = Vector3.Distance(selfPos, targetPos);
             if (dist > Range) return false;
-            if (now - _lastAttackTime < _cooldown * CooldownScale) return false;
+            if (now - _lastAttackTime < AttackCooldownAt(now))
+                return false;
 
             _lastAttackTime = now;
-            ApplyDamage(target);
+            if (ApplyDamage(target, dist) > 0)
+            {
+                _recordBasicHit?.Invoke(now);
+            }
             return true;
         }
 
@@ -148,7 +174,7 @@ namespace Lair.Character
             }
             else
             {
-                ApplyDamage(target);
+                ApplyDamage(target, dist);
             }
             return true;
         }
@@ -160,14 +186,14 @@ namespace Lair.Character
             Vector3 center = transform.position;
             if (_cleaveSource.CollectNearest(center, cleave.Radius, cleave.MaxTargets, _cleaveTargets) == 0)
             {
-                ApplyDamage(primary);
+                ApplyDamage(primary, Vector3.Distance(center, _pendingTargetPos));
                 return;
             }
 
             HeroSkillFx.SpawnAt(EVisual.BerserkerSlashFx, center, 1f);
             for (int i = 0; i < _cleaveTargets.Count; ++i)
             {
-                DealDamage(_cleaveTargets[i], cleave.DamageMulOf(i));
+                DealDamage(_cleaveTargets[i], cleave.DamageMulOf(i), 0f);
             }
             OnHit?.Invoke(_cleaveTargets[0]);
             CHMSound.Instance?.Play(EAudio.Hit);
@@ -175,25 +201,30 @@ namespace Lair.Character
 
         //# 데미지 색 스탬프 + TakeDamage[PowerScale] + OnHit. 즉시/strike 공통.
         //# PowerScale 은 호출 시점에 읽힘 — strike 경로면 strike 순간 배율(§2.4-a).
-        private void ApplyDamage(IHealth target)
+        private int ApplyDamage(IHealth target, float distance)
         {
-            DealDamage(target, 1f);
+            int damage = DealDamage(target, 1f, distance);
             OnHit?.Invoke(target);
             //# 데미지 임팩트 SFX — 영웅·몬스터 근접 공격 공통 경로. 5분 자동전투 동안 빈번(후속 throttle 검토 여지).
             CHMSound.Instance?.Play(EAudio.Hit);
+            return damage;
         }
 
         //# 데미지 색 스탬프 + TakeDamage[PowerScale x mul 단일 반올림]. 단일/범위 공통.
-        private void DealDamage(IHealth target, float mul)
+        private int DealDamage(IHealth target, float mul, float distance)
         {
             //# 데미지 숫자 색 스탬프 — TakeDamage 가 OnChanged 를 동기 발행하기 전에 찍어야 한다.
             if (target is Component tc && tc != null)
                 tc.GetComponent<LairCharacter>()?.Get<IDamageColorSink>()?.StampDamageColor(DamageColor);
 
             int before = target.Current;
-            target.TakeDamage(Mathf.RoundToInt(_power * PowerScale * mul));
+            float damage = _power * PowerScale * mul;
+            damage = _basicDamageModifier?.Invoke(target, distance, damage) ?? damage;
+            target.TakeDamage(Mathf.RoundToInt(damage));
             //# 실제로 깎인 HP (받는 피해 배율·회피·무적 반영).
-            OnDamageDealt?.Invoke(target, Mathf.Max(0, before - target.Current));
+            int dealt = Mathf.Max(0, before - target.Current);
+            OnDamageDealt?.Invoke(target, dealt);
+            return dealt;
         }
     }
 }

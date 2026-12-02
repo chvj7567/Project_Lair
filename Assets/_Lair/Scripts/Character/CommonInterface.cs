@@ -17,6 +17,11 @@ namespace Lair.Character
         void Stop();
     }
 
+    internal interface IPursuitMover
+    {
+        void MoveToPursuit(Vector3 target, float attackRange);
+    }
+
     //# ===== HP / 데미지 =====
 
     //# 캐릭터 HP 추상. Health 구현체와 테스트용 FakeHealth 모두 만족.

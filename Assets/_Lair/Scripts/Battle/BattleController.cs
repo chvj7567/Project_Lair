@@ -1008,6 +1008,11 @@ namespace Lair.Battle
             //# 등급 연출 → 강화 시각(티어·발광·HP바) — 마을·로딩 쇼케이스와 같은 공유 함수(순서: sizeMul 확정 후 HP바 합성).
             ApplyMonsterLook(character, key, resetCurrent);
 
+            if (_run != null && resetCurrent)
+            {
+                RunMonsterBasicTraits.ConfigureMonster(species, raw.Power, attacker, mover);
+            }
+
             //# 특성 훅 — 스폰(resetCurrent) 이면 잔상 회피도 충전한다. 특성은 기준 몬스터 단위.
             _traits?.OnMonsterConfigured(character, species, resetCurrent);
             _strikes?.OnMonsterConfigured(character, species);
@@ -2741,6 +2746,7 @@ namespace Lair.Battle
             {
                 Debug.LogError("[BattleController] 특성 데이터가 없어 런의 특성 보상을 적용할 수 없음");
             }
+            RunMonsterBasicTraits.ConfigureHero(_hero.GetComponent<MeleeAttacker>());
             SetupRunStrikes();
             //# §6.4 1번 — 종류 보너스는 전투 시작에 1회, 카드 재적용(2번)보다 앞.
             _runApplier.ApplySpeciesBonus();

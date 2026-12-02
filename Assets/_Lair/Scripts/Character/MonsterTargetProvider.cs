@@ -8,18 +8,20 @@ namespace Lair.Character
     {
         private IHealth _selfHealth;
         private IAttacker _selfAttacker;
+        private MonsterTag _tag;
 
         private void Awake()
         {
             LairCharacter character = GetComponent<LairCharacter>();
             _selfHealth = character.Get<IHealth>();
             _selfAttacker = character.Get<IAttacker>();
+            _tag = GetComponent<MonsterTag>();
         }
 
         private void OnEnable()
         {
             if (_selfHealth != null)
-                CharacterRegistry.RegisterMonster(transform, _selfHealth, _selfAttacker);
+                CharacterRegistry.RegisterMonster(transform, _selfHealth, _selfAttacker, _tag);
         }
 
         private void OnDisable()

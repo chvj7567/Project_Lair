@@ -500,7 +500,14 @@ namespace Lair.Character
             {
                 //# Moving — 이동 목표(=타겟) 방향. 즉시 스냅(AttackAligned 위임) — 히스테리시스가 등거리 깜빡임 흡수(기획서 §2).
                 _rotator?.FaceDirection(t.position - transform.position);
-                _mover.MoveTo(t.position);
+                if (_mover is IPursuitMover pursuitMover)
+                {
+                    pursuitMover.MoveToPursuit(t.position, range);
+                }
+                else
+                {
+                    _mover.MoveTo(t.position);
+                }
             }
         }
 
