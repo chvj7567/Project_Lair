@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using ChvjUnityInfra;
 using Lair.Battle;
 using Lair.Character;
 using Lair.Data;
@@ -58,6 +59,7 @@ namespace Lair.EditorTools
         private static bool _skillRunning;
         private static string _skillState = "idle";
         private static string _skillStep = string.Empty;
+        private static string _skillBody = string.Empty;
         private static double _skillStart;
         private static double _skillLimit;
         private static int _skillErrors;
@@ -170,8 +172,20 @@ namespace Lair.EditorTools
             }
             catch (Exception e)
             {
-                SkillLine("도구 내부 예외: " + e);
-                FinishSkills("내부 예외");
+                SkillLine($"도구 내부 예외 [{_skillStep}]: {e}");
+                if (SkillRoutine.Count <= 1)
+                {
+                    FinishSkills("내부 예외");
+                    return;
+                }
+
+                //# 그 영웅만 버리고 다음 영웅으로 — 시나리오(맨 아래)만 남긴다.
+                DumpSkillStats();
+                ClearSkillHero();
+                while (SkillRoutine.Count > 1)
+                {
+                    SkillRoutine.Pop();
+                }
             }
         }
 
@@ -241,8 +255,7 @@ namespace Lair.EditorTools
             ClearSkillHero();
 
             //# 마을로 — 전투 중이면 포기 경로(저장·랭킹 제출 없음)를 그대로 쓴다.
-            if (SceneManager.GetActiveScene().name == SceneBattle)
-                LeaveSkillBattle();
+            LeaveSkillBattle();
 
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneVillage
                 && UnityEngine.Object.FindFirstObjectByType<VillageController>() != null && FindUI("VillageHud") != null, 60f);
@@ -261,6 +274,7 @@ namespace Lair.EditorTools
             profile.HasCustomFormation = false;
             MetaSession.BattleMode = EBattleMode.Chapter;
             MetaSession.DailyContext = null;
+            _skillBody = UseStandInBody(hero, heroId);
             VillageController village = UnityEngine.Object.FindFirstObjectByType<VillageController>();
             typeof(VillageController).GetMethod("EnterBattle", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(village, null);
 
@@ -281,7 +295,7 @@ namespace Lair.EditorTools
             }, 60f);
             if (_waitOk == false)
             {
-                SkillLine($"== {hero} {heroId}: 전투 진입 실패");
+                SkillLine($"== {hero} {heroId}{_skillBody}: 전투 진입 실패");
                 yield break;
             }
 
@@ -351,7 +365,7 @@ namespace Lair.EditorTools
                 }
             }
 
-            SkillLine($"== {hero} {heroId} (stage {(hero - 1) * 5 + 1}): {endReason}, 몬스터 {(maxMonsters == 0 ? 0 : minMonsters)}~{maxMonsters}, 전투 {Time.timeSinceLevelLoad:F0}s");
+            SkillLine($"== {hero} {heroId}{_skillBody} (stage{(hero - 1) * 5 + 1}): {endReason}, 몬스터 {(maxMonsters == 0 ? 0 : minMonsters)}~{maxMonsters}, 전투 {Time.timeSinceLevelLoad:F0}s");
             DumpSkillStats();
             ClearSkillHero();
             WriteSkillReport();
@@ -417,11 +431,37 @@ namespace Lair.EditorTools
             ScreenCapture.CaptureScreenshot(Path.GetFullPath(due.Path));
         }
 
+        //# 프리팹이 아직 없는 동방 영웅(6~10)은 AI 종류가 같은 서방 영웅(번호 -5)의 몸을 빌린다.
+        //# 리소스 주소표만 메모리에서 바꾸므로 Play 를 끄면(도메인 리로드) 사라진다.
+        private static string UseStandInBody(int hero, EHero heroId)
+        {
+            if (hero <= 5 || AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Lair/Art/Characters/{heroId}.prefab") != null)
+                return string.Empty;
+
+            EHero donor = (EHero)(hero - 6);
+            FieldInfo field = typeof(CHMResource).GetField("_dicAssetInfo", BindingFlags.NonPublic | BindingFlags.Instance);
+            IDictionary locations = (IDictionary)field.GetValue(CHMResource.Instance);
+            locations[heroId.ToString()] = locations[donor.ToString()];
+            return $" [대체 몸: {donor}]";
+        }
+
         private static void LeaveSkillBattle()
         {
-            BattleController battle = UnityEngine.Object.FindFirstObjectByType<BattleController>();
-            if (battle != null)
+            if (SceneManager.GetActiveScene().name != SceneBattle)
+                return;
+
+            //# 진입이 중간에 끊긴 전투는 ExitToVillage 가 던진다 — 그때는 씬을 직접 연다.
+            try
+            {
+                BattleController battle = UnityEngine.Object.FindFirstObjectByType<BattleController>();
                 typeof(BattleController).GetMethod("ExitToVillage", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(battle, null);
+            }
+            catch (Exception e)
+            {
+                SkillLine("전투 나가기 실패, 마을 씬 직접 로드: " + (e.InnerException ?? e).GetType().Name);
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneVillage);
+            }
         }
 
         private static void ClearSkillHero()
