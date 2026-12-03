@@ -34,6 +34,7 @@ namespace Lair.EditorTools
         //# 두 번째 캡처 지연(예고·도약·비행이 끝난 뒤의 모양)에 쓰는 paramKey.
         private static readonly string[] SkillDelayKeys = { "warningSec", "chargeSec", "aimSec", "leapDurationSec", "throwDurationSec", "travelSec", "pullDurationSec" };
 
+        private static readonly FieldInfo RunnerField = typeof(BattleController).GetField("_skillRunner", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo ActiveField = typeof(HeroSkillRunner).GetField("_active", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo PhasesField = typeof(HeroSkillRunner).GetField("_phases", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo CooldownField = typeof(CombatSkillRuntime).GetField("_cooldownRemain", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -109,7 +110,7 @@ namespace Lair.EditorTools
             if (Application.isPlaying == false)
                 return NotPlaying;
 
-            if (ActiveField == null || PhasesField == null || CooldownField == null)
+            if (RunnerField == null || ActiveField == null || PhasesField == null || CooldownField == null)
                 return "REFLECTION FIELD MISSING (HeroSkillRunner/CombatSkillRuntime 변경 확인)";
 
             KeepRunning();
@@ -181,10 +182,17 @@ namespace Lair.EditorTools
 
             _skillRunning = false;
             _skillState = "DONE";
-            _skillStep = reason;
             EditorApplication.update -= SkillTick;
             Application.logMessageReceived -= OnSkillLog;
             SkillRoutine.Clear();
+            if (SkillStats.Count > 0)
+            {
+                SkillLine($"== (중단) {_skillStep}: {reason}");
+                DumpSkillStats();
+                ClearSkillHero();
+            }
+
+            _skillStep = reason;
             WriteSkillReport();
             if (Application.isPlaying)
             {
@@ -202,8 +210,9 @@ namespace Lair.EditorTools
             if (_skillErrors > 100)
                 return;
 
-            string[] stack = (stackTrace ?? string.Empty).Split('\n');
-            SkillLine($"  {type} [{_skillStep} t={Time.timeSinceLevelLoad:F1}s] {condition.Split('\n')[0]} @ {stack[0].Trim()}");
+            //# LogError 의 첫 프레임은 늘 Debug:LogError 라 건너뛴다.
+            string frame = (stackTrace ?? string.Empty).Split('\n').FirstOrDefault(l => l.StartsWith("UnityEngine.Debug") == false) ?? string.Empty;
+            SkillLine($"  {type} [{_skillStep}/{SceneManager.GetActiveScene().name} t={Time.timeSinceLevelLoad:F1}s] {condition.Split('\n')[0]} @ {frame.Trim()}");
         }
 
         private static IEnumerator SkillScenario(List<int> heroes)
@@ -236,7 +245,7 @@ namespace Lair.EditorTools
                 LeaveSkillBattle();
 
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneVillage
-                && UnityEngine.Object.FindFirstObjectByType<VillageController>() != null, 60f);
+                && UnityEngine.Object.FindFirstObjectByType<VillageController>() != null && FindUI("VillageHud") != null, 60f);
             if (_waitOk == false)
             {
                 SkillLine($"== {hero} {heroId}: 마을 진입 실패 (scene={SceneManager.GetActiveScene().name})");
@@ -267,8 +276,8 @@ namespace Lair.EditorTools
                 if (battle != null)
                     battle.DebugAutoPicker = (choices, source) => null;
 
-                runner = UnityEngine.Object.FindFirstObjectByType<HeroSkillRunner>();
-                return battle != null && runner != null && PhasesField.GetValue(runner) != null;
+                runner = battle == null ? null : (HeroSkillRunner)RunnerField.GetValue(battle);
+                return runner != null && PhasesField.GetValue(runner) != null;
             }, 60f);
             if (_waitOk == false)
             {
@@ -343,6 +352,16 @@ namespace Lair.EditorTools
             }
 
             SkillLine($"== {hero} {heroId} (stage {(hero - 1) * 5 + 1}): {endReason}, 몬스터 {(maxMonsters == 0 ? 0 : minMonsters)}~{maxMonsters}, 전투 {Time.timeSinceLevelLoad:F0}s");
+            DumpSkillStats();
+            ClearSkillHero();
+            WriteSkillReport();
+            Time.timeScale = 1f;
+            LeaveSkillBattle();
+            yield return Wait(1f);
+        }
+
+        private static void DumpSkillStats()
+        {
             foreach (SkillStat s in SkillStats)
             {
                 string result = s.UnlockAt < 0f ? "NOT UNLOCKED"
@@ -350,11 +369,6 @@ namespace Lair.EditorTools
                     : $"casts={s.Casts} (해금 t={s.UnlockAt:F1}s, 첫 시전 t={s.FirstCastAt:F1}s){(s.Shot ? string.Empty : " 캡처 없음")}";
                 SkillLine($"  {s.Id}: {result}");
             }
-
-            WriteSkillReport();
-            Time.timeScale = 1f;
-            LeaveSkillBattle();
-            yield return Wait(1f);
         }
 
         private static void SampleSkills(HeroSkillRunner runner, EHero hero)
