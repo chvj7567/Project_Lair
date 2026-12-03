@@ -71,6 +71,8 @@ namespace Lair.Character
             if (SkillGeometry.TryDensePoint(Targets, Ctx.HeroPosition, P.Get("radius"), grabbed, out Vector3 point) == false)
                 return false;
             _thrown = grabbed;
+            //# 몬스터가 공중에 있는 동안 당김이 끼어들면 뜬 높이를 물려받는다.
+            Ctx.Board.LandingPending = true;
             _motion.Add(Ctx, grabbed, point, P.Get("throwDurationSec"), ArcHeight);
             _landing = Ctx.ResolveMoveDestination(grabbed, new Vector3(point.x, grabbed.Position.y, point.z));
             Ctx.Stun(grabbed, P.Get("throwDurationSec"));
@@ -78,9 +80,11 @@ namespace Lair.Character
             return true;
         }
 
+        //# 공중에 뜬 몬스터는 영웅이 시간 정지여도 내려온다. 착지 피해는 영웅이 풀린 뒤.
+        protected override void Persist(float dt) => _motion.Tick(Ctx, dt);
+
         protected override void Progress(float dt)
         {
-            _motion.Tick(Ctx, dt);
             if (_motion.Active)
                 return;
             ISkillTarget thrown = _thrown;
@@ -102,6 +106,10 @@ namespace Lair.Character
 
         private void End()
         {
+            if (_thrown != null)
+            {
+                Ctx.Board.LandingPending = false;
+            }
             _thrown = null;
             SkillFx.Release(_warning);
             _warning = null;
@@ -137,7 +145,7 @@ namespace Lair.Character
             {
                 _motion.Pull(Ctx, target, Ctx.HeroPosition, P.Get("pullToDistance"), P.Get("pullDurationSec"));
             }
-            SkillFx.Flash(EVisual.HeroChainPullFx, Ctx.HeroPosition);
+            SkillFx.Flash(EVisual.HeroChainPullFx, Ctx.HeroPosition, P.Get("radius") / 5f);
             _casting = true;
             _warningRemain = P.Get("warningSec");
             return true;
@@ -196,7 +204,7 @@ namespace Lair.Character
         {
             if (Within(P.Get("radius")) == 0)
                 return false;
-            HeroSkillFx.SpawnAt(EVisual.HeroNovaFx, Ctx.HeroPosition, P.Get("radius"));
+            HeroSkillFx.SpawnAt(EVisual.HeroNovaFx, Ctx.HeroPosition, P.Get("radius") * 2f);
             Ctx.DamageMonstersInRing(0f, P.Get("radius"), P.GetInt("damage"), P.Get("knockback"));
             return true;
         }

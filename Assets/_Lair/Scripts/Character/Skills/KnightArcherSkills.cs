@@ -18,6 +18,7 @@ namespace Lair.Character
             if (target == null)
                 return false;
             Vector3 direction = DirectionTo(target.Position);
+            HeroSkillFx.PlaySound(EAudio.P1Skill);
             SkillFx.Cone(Ctx.HeroPosition, direction, P.Get("range"));
             Ctx.DamageMonstersInCone(direction, P.Get("range"), P.Get("halfAngleDeg"), P.GetInt("damage"), P.Get("knockback"));
             return true;
@@ -35,7 +36,8 @@ namespace Lair.Character
         {
             if (Within(P.Get("radius")) < P.GetInt("triggerMonsterCount"))
                 return false;
-            HeroSkillFx.SpawnAt(EVisual.HeroNovaFx, Ctx.HeroPosition, P.Get("radius"));
+            HeroSkillFx.PlaySound(EAudio.P2Skill);
+            HeroSkillFx.SpawnAt(EVisual.HeroNovaFx, Ctx.HeroPosition, P.Get("radius") * 2f);
             foreach (ISkillTarget target in Targets)
             {
                 Ctx.Damage(target, P.GetInt("damage"));
@@ -65,6 +67,7 @@ namespace Lair.Character
         {
             if (Ctx.IsHeroLeaping || Within(P.Get("radius")) == 0)
                 return false;
+            HeroSkillFx.PlaySound(EAudio.P3Skill);
             _casting = true;
             _chargeRemain = P.Get("chargeSec");
             Root(_chargeRemain);
@@ -79,7 +82,7 @@ namespace Lair.Character
                 return;
 
             End();
-            SkillFx.Flash(EVisual.HeroJudgmentHammerFx, Ctx.HeroPosition);
+            SkillFx.Flash(EVisual.HeroJudgmentHammerFx, Ctx.HeroPosition, P.Get("radius") / 2.4f);
             Within(P.Get("radius"));
             SkillMarks marks = Ctx.Board.EarMarks;
             foreach (ISkillTarget target in Targets)
@@ -219,6 +222,7 @@ namespace Lair.Character
                 return false;
             _start = Ctx.HeroPosition;
             _retreating = true;
+            Ctx.Board.LandingPending = true;
             Ctx.BeginLeap(SkillGeometry.LeapDestination(_start, threat.Position, P.Get("leapDistance"), Ctx.ClampToArena), P.Get("leapDurationSec"));
             return true;
         }
@@ -228,12 +232,17 @@ namespace Lair.Character
             if (Ctx.IsHeroLeaping)
                 return;
             _retreating = false;
+            Ctx.Board.LandingPending = false;
             AddZone(_start, Ctx.HeroPosition, P.Get("lineHalfWidth"), P.Get("tickIntervalSec"), P.GetInt("damagePerTick"));
         }
 
         public override void OnDeactivate()
         {
             base.OnDeactivate();
+            if (_retreating)
+            {
+                Ctx.Board.LandingPending = false;
+            }
             _retreating = false;
         }
     }

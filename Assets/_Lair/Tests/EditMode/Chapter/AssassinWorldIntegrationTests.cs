@@ -522,6 +522,43 @@ namespace Lair.Tests.EditMode
             Assert.IsFalse(ai.IsLeaping);
         }
 
+        //# ===== 석묘 운반인 착지 =====
+
+        [Test]
+        public void 석관_낙하의_착지_처리_전에는_방벽이_시전되지_않는다()
+        {
+            HeroSkillContext ctx = NewHeroContext(out GameObject hero, withAi: true);
+            AutoCombatAI ai = hero.GetComponent<AutoCombatAI>();
+            Health heroHealth = hero.GetComponent<Health>();
+            GameObject monster = AddMonster(new Vector3(1f, 0f, 0f), 10, 1f, 100000);
+            AddMonster(new Vector3(1f, 0f, 0.5f), 10, 1f, 100000);
+            AddMonster(new Vector3(1.5f, 0f, 0f), 10, 1f, 100000);
+            HeroSkillDatabase db = WorldMapTestSupport.ShippedHeroSkills();
+            IHeroSkillRuntime drop = HeroSkillData.Create(db.GetSkill(EHeroSkill.CoffinDrop)).CreateRuntime();
+            IHeroSkillRuntime bulwark = HeroSkillData.Create(db.GetSkill(EHeroSkill.CoffinBulwark)).CreateRuntime();
+
+            drop.Tick(ctx, 100f);
+            Assert.IsTrue(ai.IsLeaping, "전제: 도약 시작");
+            ai.Teleport(hero.transform.position);   //# AI 가 도약을 끝낸 프레임
+            bulwark.Tick(ctx, 100f);                //# 낙하보다 먼저 Tick 된다
+
+            Assert.AreEqual(1f, heroHealth.DamageTakenScale, 0.0001f, "착지 전 방벽 시전 금지");
+
+            int before = monster.GetComponent<Health>().Current;
+            drop.Tick(ctx, 0.01f);
+            Assert.Less(monster.GetComponent<Health>().Current, before, "착지 피해는 착지 프레임에");
+
+            ai.Teleport(hero.transform.position);   //# 착지 후 정지 끝
+            foreach (CharacterRegistry.Entry entry in CharacterRegistry.Monsters)
+            {
+                entry.Transform.position = new Vector3(1f, 0f, 0f);
+            }
+            bulwark.Tick(ctx, 0.01f);
+            Assert.Less(heroHealth.DamageTakenScale, 1f, "착지 처리 뒤에는 시전");
+            bulwark.OnDeactivate();
+            drop.OnDeactivate();
+        }
+
         //# ===== AutoCombatAI 습격 구성 =====
 
         [Test]

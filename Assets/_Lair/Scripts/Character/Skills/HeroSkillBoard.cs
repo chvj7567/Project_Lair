@@ -11,6 +11,8 @@ namespace Lair.Character
         public readonly SkillMarks ThreadMarks = new SkillMarks();
         public readonly List<HeroSkillZone> Zones = new List<HeroSkillZone>();
         public int GuardStacks;
+        //# 이동 스킬의 착지 처리가 아직 남음 — 그동안 어떤 스킬도 새로 시전하지 않는다.
+        public bool LandingPending;
 
         private readonly List<ISkillTarget> _buffer = new List<ISkillTarget>();
 

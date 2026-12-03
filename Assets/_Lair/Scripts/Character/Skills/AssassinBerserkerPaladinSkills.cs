@@ -189,6 +189,7 @@ namespace Lair.Character
             Vector3 destination = Ctx.ClampToArena(point);
             _warning = SkillFx.Circle(destination, P.Get("radius"));
             _leaping = true;
+            Ctx.Board.LandingPending = true;
             Ctx.BeginLeap(destination, P.Get("leapDurationSec"));
             return true;
         }
@@ -205,6 +206,10 @@ namespace Lair.Character
 
         private void End()
         {
+            if (_leaping)
+            {
+                Ctx.Board.LandingPending = false;
+            }
             _leaping = false;
             SkillFx.Release(_warning);
             _warning = null;
@@ -271,7 +276,7 @@ namespace Lair.Character
             Within(P.Get("targetSearchRadius"));
             if (SkillGeometry.TryDensePoint(Targets, Ctx.HeroPosition, P.Get("radius"), null, out Vector3 point) == false)
                 return false;
-            SkillFx.Flash(EVisual.HeroArrowVolleyFx, point);
+            SkillFx.Flash(EVisual.HeroArrowVolleyFx, point, P.Get("radius") * 2f);
             AddZone(point, point, P.Get("radius"), P.Get("tickIntervalSec"), P.GetInt("damagePerTick"));
             return true;
         }
@@ -304,7 +309,7 @@ namespace Lair.Character
             Within(P.Get("targetSearchRadius"));
             if (SkillGeometry.TryDensePoint(Targets, Ctx.HeroPosition, P.Get("radius"), null, out Vector3 point) == false)
                 return false;
-            SkillFx.Flash(EVisual.HeroSmokeBombFx, point);
+            SkillFx.Flash(EVisual.HeroSmokeBombFx, point, P.Get("radius") * 2f);
             _zone = AddZone(point, point, P.Get("radius"), 0f, 0);
             return true;
         }

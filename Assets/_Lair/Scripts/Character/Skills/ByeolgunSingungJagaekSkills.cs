@@ -279,7 +279,7 @@ namespace Lair.Character
             Vector3 origin = Ctx.HeroPosition;
             //# 피해로 죽기 전의 배치를 기준으로 후퇴 방향을 잡는다.
             Vector3 centroid = Ctx.MonsterCentroid(radius);
-            SkillFx.Flash(EVisual.HeroBladeWhirlFx, origin);
+            SkillFx.Flash(EVisual.HeroBladeWhirlFx, origin, radius * 2f);
             Ctx.DamageMonstersInRing(0f, radius, P.GetInt("damage"), 0f);
             Ctx.BeginLeap(SkillGeometry.LeapDestination(origin, centroid, P.Get("leapDistance"), Ctx.ClampToArena), P.Get("leapDurationSec"));
             return true;

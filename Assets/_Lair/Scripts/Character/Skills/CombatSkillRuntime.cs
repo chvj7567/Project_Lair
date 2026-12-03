@@ -36,7 +36,7 @@ namespace Lair.Character
                 Progress(dt);
                 return;
             }
-            if (_cooldownRemain <= 0f && TryCast())
+            if (_cooldownRemain <= 0f && combat.Board.LandingPending == false && TryCast())
             {
                 _cooldownRemain = P.Get("cooldown");
             }
@@ -156,6 +156,7 @@ namespace Lair.Character
                 Move move = _moves[i];
                 if (move.Target.IsAlive == false)
                 {
+                    Ground(move);
                     _moves.RemoveAt(i);
                     continue;
                 }
@@ -178,9 +179,22 @@ namespace Lair.Character
                 if (move.Target.IsAlive)
                 {
                     ctx.MoveTarget(move.Target, move.End);
+                    continue;
                 }
+                Ground(move);
             }
             _moves.Clear();
+        }
+
+        //# 던지던 중 죽은 몸이 공중에 남지 않게 높이만 되돌린다.
+        private static void Ground(Move move)
+        {
+            Transform body = move.Target.Transform;
+            if (move.ArcHeight <= 0f || body == null)
+                return;
+            Vector3 position = body.position;
+            position.y = move.Start.y;
+            body.position = position;
         }
     }
 
@@ -245,9 +259,10 @@ namespace Lair.Character
             HeroSkillFx.SpawnAtRequired(EVisual.HeroCrushingLeapFx, OnGround(center), radius / PrefabRadius, Quaternion.identity);
         }
 
-        public static void Flash(EVisual key, Vector3 position)
+        //# scale 1 의 크기는 프리팹마다 다르다 — 범위를 보여줄 때는 호출부가 그 규격에 맞춰 넘긴다.
+        public static void Flash(EVisual key, Vector3 position, float scale = 1f)
         {
-            HeroSkillFx.SpawnAtRequired(key, position, 1f, Quaternion.identity);
+            HeroSkillFx.SpawnAtRequired(key, position, scale, Quaternion.identity);
         }
 
         public static void Cone(Vector3 origin, Vector3 direction, float length)
