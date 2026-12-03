@@ -20,6 +20,7 @@ namespace Lair.Tests.EditMode
             { EHeroSkill.PurifyingLight, 2 },
             { EHeroSkill.Sanctuary, 1 },
         };
+            { EHeroSkill.LanternTrail, 10 },
 
         private HeroSkillDatabase _shipped;
 
@@ -177,7 +178,7 @@ namespace Lair.Tests.EditMode
 
         [TestCase(999)]
         [TestCase(-1)]
-        [TestCase(15)]
+        [TestCase(33)]
         public void Enum_범위_밖_스킬은_ArgumentOutOfRangeException이다(int raw)
         {
             HeroSkillEntry entry = new HeroSkillEntry { Id = (EHeroSkill)raw, DisplayName = "x", Params = new HeroSkillParams(new Dictionary<string, float>()) };

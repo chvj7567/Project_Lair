@@ -748,7 +748,7 @@ namespace Lair.Tests.EditMode
         public void 영웅별_스킬_구간은_영웅_이름의_HeroArchetype_Skill_행을_따른다()
         {
             Assert.AreEqual(EHeroSkill.DashStrike, SkillPhasesOf(EHero.Knight)[0].Skill);
-            Assert.AreEqual(EHeroSkill.PiercingShot, SkillPhasesOf(EHero.Archer)[0].Skill);
+            Assert.AreEqual(EHeroSkill.LanternEmber, SkillPhasesOf(EHero.Archer)[0].Skill);
             Assert.AreEqual(EHeroSkill.ShadowStrike, SkillPhasesOf(EHero.Assassin)[0].Skill);
         }
 

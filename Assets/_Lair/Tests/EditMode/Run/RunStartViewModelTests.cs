@@ -249,11 +249,13 @@ namespace Lair.Tests.EditMode
             RunHeroInfo info = vm.BuildHero();
 
             Assert.AreEqual(StageProgress.ToLinear(2, 1), info.StageLinear);
-            Assert.AreEqual(string.Format(WorldMapTestSupport.Text(WorldMapViewModel.StrHeroName), WorldMapTestSupport.Text(1022)), info.NameText, "챕터 2 영웅 궁수");
-            Assert.IsFalse(info.HasHint, "궁수는 힌트 행이 없어 힌트 영역만 숨김");
+            Assert.AreEqual(string.Format(WorldMapTestSupport.Text(WorldMapViewModel.StrHeroName), WorldMapTestSupport.Text(1022)), info.NameText, "챕터 2 영웅 묘등지기");
             Assert.AreEqual(_heroSkills.GetPhases("Archer").Count, info.Skills.Count);
-            Assert.IsTrue(info.Skills.All(s => string.IsNullOrEmpty(s.DescText)), "설명 행이 없는 스킬은 설명줄만 비운다");
-            Assert.IsTrue(info.Skills.All(s => string.IsNullOrEmpty(s.NameText) == false));
+            for (int i = 0; i < info.Skills.Count; i++)
+            {
+                Assert.AreEqual(WorldMapTestSupport.Text(2158 + i), info.Skills[i].NameText);
+                Assert.AreEqual(WorldMapTestSupport.Text(2161 + i), info.Skills[i].DescText);
+            }
         }
 
         [Test]

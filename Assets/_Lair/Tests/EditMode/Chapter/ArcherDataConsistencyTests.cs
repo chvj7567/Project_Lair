@@ -64,11 +64,11 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 궁수_구간은_HP_85_65_45_내림차순이고_스킬_순서가_관통_소나기_도약이다()
+        public void 묘등지기_구간은_HP_85_65_45_내림차순이고_스킬_순서가_불씨_발자국_인도등이다()
         {
             IReadOnlyList<HeroSkillPhaseEntry> archer = WorldMapTestSupport.ShippedHeroSkills().GetPhases("Archer");
             float[] expected = { 0.85f, 0.65f, 0.45f };
-            EHeroSkill[] skills = { EHeroSkill.PiercingShot, EHeroSkill.ArrowVolley, EHeroSkill.Evade };
+            EHeroSkill[] skills = { EHeroSkill.LanternEmber, EHeroSkill.LanternTrail, EHeroSkill.GuidingLanterns };
 
             Assert.AreEqual(3, archer.Count);
             for (int i = 0; i < 3; ++i)
