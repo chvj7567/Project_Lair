@@ -34,6 +34,7 @@
         MoonlitBlink, DaggerDance, FogBomb,
         GroundSlam, RopePull, DrunkenFury,
         StaffStrike, Exorcism, TalismanBarrier,
+        LanternEmber, LanternTrail, GuidingLanterns,
     }
 
     //# 카드 효과 종류 (so-to-json-migration §12.1) — 값명 = Card.json effectKind = 효과 클래스 이름에서 접미사 Effect 를 뗀 것(카드 id 와 다를 수 있다).

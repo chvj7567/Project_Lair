@@ -62,5 +62,14 @@ namespace Lair.Character
             float dz = p.z - center.z;
             return dx * dx + dz * dz <= radius * radius;
         }
+
+        public static bool InCapsule(Vector3 p, Vector3 start, Vector3 end, float radius)
+        {
+            Vector3 axis = end - start;
+            axis.y = 0f;
+            float lengthSquared = axis.sqrMagnitude;
+            float along = lengthSquared > 0f ? Mathf.Clamp01(Vector3.Dot(p - start, axis) / lengthSquared) : 0f;
+            return InSphere(p, start + axis * along, radius);
+        }
     }
 }

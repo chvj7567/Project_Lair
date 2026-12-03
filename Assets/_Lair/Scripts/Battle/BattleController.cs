@@ -3155,8 +3155,14 @@ namespace Lair.Battle
                 CHMPool.Instance.CreatePool(heroPrefab, count: 1);
             }
 
-            //# 궁수 전용 FX(화살 궤적은 매 공격, 스킬 FX 는 동시 표시 적음).
-            if (warmHero == EHero.Archer || warmHero == EHero.Singung)
+            if (warmHero == EHero.Archer)
+            {
+                await WarmVisual(EVisual.ArcherArrowFx, 4);
+                await WarmVisual(EVisual.HeroSanctuaryFx, 8);
+                await WarmVisual(EVisual.HeroCrushingLeapFx, 20);
+            }
+
+            if (warmHero == EHero.Singung)
             {
                 await WarmVisual(EVisual.ArcherArrowFx, 4);
                 await WarmVisual(EVisual.HeroPiercingShotFx, 2);

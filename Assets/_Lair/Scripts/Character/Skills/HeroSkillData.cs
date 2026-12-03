@@ -55,6 +55,9 @@ namespace Lair.Character
                 case EHeroSkill.StaffStrike: return new JudgmentHammerSkillData(entry.DisplayName, entry.Params);
                 case EHeroSkill.Exorcism: return new PurifyingLightSkillData(entry.DisplayName, entry.Params);
                 case EHeroSkill.TalismanBarrier: return new SanctuarySkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.LanternEmber: return new LanternEmberSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.LanternTrail: return new LanternTrailSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.GuidingLanterns: return new GuidingLanternsSkillData(entry.DisplayName, entry.Params);
                 default: throw new ArgumentOutOfRangeException(nameof(entry), entry.Id, "HeroSkillData.Create 에 없는 스킬");
             }
         }

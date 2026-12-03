@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Lair.Character
 {
     //# IHeroSkillContext 실구현 — CharacterRegistry.Monsters(살아있음+교전)를 SkillGeometry 로 필터링해 데미지/넉백.
-    public class HeroSkillContext : IArcherSkillContext, IAssassinSkillContext, IBerserkerSkillContext, IPaladinSkillContext
+    public class HeroSkillContext : ILanternkeeperSkillContext, IAssassinSkillContext, IBerserkerSkillContext, IPaladinSkillContext
     {
         private readonly Transform _hero;
 
@@ -203,6 +203,57 @@ namespace Lair.Character
                 _buffer.Add(e);
             }
             return ApplyAll(origin, amount, knockbackStrength);
+        }
+
+        public bool IsHeroLeaping => _heroAi != null && _heroAi.IsLeaping;
+
+        public bool TryFindNearestLanternTarget(float radius, out ISkillTarget target)
+        {
+            Vector3 origin = HeroPosition;
+            float nearest = radius * radius;
+            CharacterRegistry.Entry closest = null;
+            foreach (CharacterRegistry.Entry entry in CharacterRegistry.Monsters)
+            {
+                if (Alive(entry) == false)
+                    continue;
+                Vector3 offset = entry.Transform.position - origin;
+                offset.y = 0f;
+                if (offset.sqrMagnitude > nearest)
+                    continue;
+                nearest = offset.sqrMagnitude;
+                closest = entry;
+            }
+            target = closest != null ? new LanternTarget(closest) : null;
+            return target != null;
+        }
+
+        private sealed class LanternTarget : ISkillTarget
+        {
+            private readonly CharacterRegistry.Entry _entry;
+
+            public LanternTarget(CharacterRegistry.Entry entry)
+            {
+                _entry = entry;
+            }
+
+            public Transform Transform => _entry.Transform;
+            public Vector3 Position => Transform.position;
+            public IHealth Health => _entry.Health;
+            //# 풀에서 같은 Transform 이 다시 나오면 새로운 Entry 로 등록된다.
+            public bool IsAlive => Alive(_entry) && CharacterRegistry.Monsters.Contains(_entry);
+        }
+
+        public int DamageMonstersInCapsule(Vector3 start, Vector3 end, float radius, int amount)
+        {
+            _buffer.Clear();
+            foreach (CharacterRegistry.Entry entry in CharacterRegistry.Monsters)
+            {
+                if (Alive(entry) && SkillGeometry.InCapsule(entry.Transform.position, start, end, radius))
+                {
+                    _buffer.Add(entry);
+                }
+            }
+            return ApplyAll(HeroPosition, amount, 0f, requireEngaging: false);
         }
 
         public bool TryFindMonsterDensePoint(float searchRadius, float clusterRadius, out Vector3 point)
@@ -534,7 +585,7 @@ namespace Lair.Character
 
         //# 스냅샷 버퍼를 순회하며 데미지/넉백 적용. 이 루프에서 몬스터가 죽어 Monsters 가 수정돼도
         //# 순회 대상은 _buffer 라 안전. 반환값 = 실제 데미지를 적용한 수.
-        private int ApplyAll(Vector3 origin, int amount, float knockbackStrength)
+        private int ApplyAll(Vector3 origin, int amount, float knockbackStrength, bool requireEngaging = true)
         {
             //# 적용 시점 live read — 부착된 디버프(HeroAttackDown/Weaken)가 자동 반영. null 이면 배율 1.
             //# 근접(MeleeAttacker)과 동일한 RoundToInt 라운딩. 넉백은 무변경.
@@ -544,7 +595,7 @@ namespace Lair.Character
             foreach (CharacterRegistry.Entry e in _buffer)
             {
                 //# 수집~적용 사이 다른 효과로 죽었을 수 있으므로 재확인.
-                if (Valid(e) == false)
+                if (Alive(e) == false || (requireEngaging && e.IsEngaging == false))
                     continue;
                 Apply(e, origin, scaledAmount, knockbackStrength);
                 ++hit;
@@ -553,7 +604,10 @@ namespace Lair.Character
         }
 
         private static bool Valid(CharacterRegistry.Entry e)
-            => e != null && e.Transform != null && e.Health != null && e.Health.IsAlive && e.IsEngaging;
+            => Alive(e) && e.IsEngaging;
+
+        private static bool Alive(CharacterRegistry.Entry e)
+            => e != null && e.Transform != null && e.Health != null && e.Health.IsAlive;
 
         private void Apply(CharacterRegistry.Entry e, Vector3 origin, int amount, float knockback)
         {

@@ -76,6 +76,9 @@ namespace Lair.Data
             { EHeroSkill.StaffStrike, new[] { "damage", "cooldown", "radius", "stunSec", "castRange" } },
             { EHeroSkill.Exorcism, new[] { "triggerDebuffCount", "healPercent", "cooldown" } },
             { EHeroSkill.TalismanBarrier, new[] { "durationSec", "damageTakenMul", "radius", "monsterSpeedMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
+            { EHeroSkill.LanternEmber, new[] { "damage", "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "targetSearchRadius", "travelSec" } },
+            { EHeroSkill.LanternTrail, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "cooldown", "triggerRadius", "leapDistance", "leapDurationSec", "lineHalfWidth" } },
+            { EHeroSkill.GuidingLanterns, new[] { "damage", "cooldown", "targetSearchRadius", "nearDistance", "farDistance", "lineHalfWidth", "warningSec" } },
         };
 
         //# 정수로 읽히는 paramKey — 이 키의 값은 정수여야 한다(스킬 SO 의 int 필드와 같은 집합).

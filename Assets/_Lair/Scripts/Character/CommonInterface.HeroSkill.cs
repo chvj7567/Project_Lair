@@ -54,6 +54,15 @@ namespace Lair.Character
         void BeginLeap(Vector3 destination, float duration);
     }
 
+    public interface ILanternkeeperSkillContext : IArcherSkillContext
+    {
+        bool IsHeroActive { get; }
+        bool IsHeroLeaping { get; }
+        bool TryFindNearestLanternTarget(float radius, out ISkillTarget target);
+        bool DamageMonster(IHealth target, int amount);
+        int DamageMonstersInCapsule(Vector3 start, Vector3 end, float radius, int amount);
+    }
+
     //# 암살자 스킬 3종이 추가로 쓰는 월드 기능 (chapter-3-hero §4). IArcherSkillContext 와 같은 이유로 확장 인터페이스로 분리 — 기존 소비자·테스트 더블 무영향.
     //# 실구현 HeroSkillContext 가 구현 — 스킬 런타임은 ctx as IAssassinSkillContext 로 확인(없으면 LogError 후 보류).
     public interface IAssassinSkillContext : IHeroSkillContext
