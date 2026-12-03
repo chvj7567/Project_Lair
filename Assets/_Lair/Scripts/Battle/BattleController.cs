@@ -2079,6 +2079,11 @@ namespace Lair.Battle
             _pause?.SetTargetScale(1f);
             //# 스테이지 규칙 전원 비활성 — 부수효과 원복 + FX 풀 반환(E-6). 결과 확정(_vm.EndBattle) 전 동기 실행.
             _ruleRunner?.Shutdown();
+            //# 영웅 스킬이 남긴 표식·지대·버프 해제.
+            if (_skillRunner != null)
+            {
+                _skillRunner.Shutdown();
+            }
 
             //# Slice C — 한 판 결과 기록 (생존 몬스터 수 집계)
             int aliveMonsters = 0;
@@ -3155,46 +3160,23 @@ namespace Lair.Battle
                 CHMPool.Instance.CreatePool(heroPrefab, count: 1);
             }
 
-            if (warmHero == EHero.Archer)
+            //# 영웅 스킬의 지대·예고 원 — 직접 반환하는 FX 라 미리 풀이 있어야 한다.
+            await WarmVisual(EVisual.HeroSanctuaryFx, warmHero == EHero.Archer ? 40 : 24);
+
+            if (warmHero == EHero.Archer || warmHero == EHero.Singung)
             {
                 await WarmVisual(EVisual.ArcherArrowFx, 4);
-                await WarmVisual(EVisual.HeroSanctuaryFx, 8);
-                await WarmVisual(EVisual.HeroCrushingLeapFx, 20);
             }
 
-            if (warmHero == EHero.Singung)
-            {
-                await WarmVisual(EVisual.ArcherArrowFx, 4);
-                await WarmVisual(EVisual.HeroPiercingShotFx, 2);
-                await WarmVisual(EVisual.HeroArrowVolleyFx, 2);
-                await WarmVisual(EVisual.HeroEvadeFx, 2);
-            }
-
-            //# 암살자 전용 FX(기본 베기는 매 공격, 슬립·스킬 FX 는 동시 표시 적음).
             if (warmHero == EHero.Assassin || warmHero == EHero.Jagaek)
             {
                 await WarmVisual(EVisual.AssassinSlashFx, 3);
                 await WarmVisual(EVisual.HeroSlipFx, 2);
-                await WarmVisual(EVisual.HeroShadowStrikeFx, 2);
-                await WarmVisual(EVisual.HeroBladeWhirlFx, 2);
-                await WarmVisual(EVisual.HeroSmokeBombFx, 1);
             }
 
-            //# 성기사 전용 FX(망치는 6초 주기 1회 재생, 정화·성역은 동시 1개).
-            if (warmHero == EHero.Paladin || warmHero == EHero.Toemaseung)
-            {
-                await WarmVisual(EVisual.HeroJudgmentHammerFx, 2);
-                await WarmVisual(EVisual.HeroPurifyingLightFx, 1);
-                await WarmVisual(EVisual.HeroSanctuaryFx, 1);
-            }
-
-            //# 광전사 전용 FX(범위 베기는 매 공격, 스킬 FX 는 동시 표시 적음, 광란 오라는 영웅 부착 1개).
             if (warmHero == EHero.Berserker || warmHero == EHero.Jangsa)
             {
                 await WarmVisual(EVisual.BerserkerSlashFx, 3);
-                await WarmVisual(EVisual.HeroCrushingLeapFx, 2);
-                await WarmVisual(EVisual.HeroChainPullFx, 2);
-                await WarmVisual(EVisual.HeroBloodFrenzyFx, 1);
             }
 
             if (this == null)
@@ -3253,8 +3235,8 @@ namespace Lair.Battle
                 CHMPool.Instance.CreatePool(fearSkullFx, count: 2);
             }
 
-            //# 영웅 스킬 FX (2026-06-04) — 동시 표시 적음. count 4 (궤도 2 + 돌진/노바 순간).
-            foreach (EVisual key in new[] { EVisual.HeroDashConeFx, EVisual.HeroOrbitBladeFx, EVisual.HeroNovaFx })
+            //# 영웅 스킬의 부채꼴·원 FX — 동시 표시 적음.
+            foreach (EVisual key in new[] { EVisual.HeroDashConeFx, EVisual.HeroNovaFx })
             {
                 GameObject fx = await CHMResource.Instance.LoadAsync<GameObject>(key);
                 if (fx != null)

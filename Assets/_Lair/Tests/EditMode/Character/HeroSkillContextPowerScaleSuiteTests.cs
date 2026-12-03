@@ -199,21 +199,18 @@ namespace Lair.Tests.Character
         //# ===== 5. 3 스킬 funnel — Ring/Cone/Spheres 동일 스케일 =====
 
         [Test]
-        public void Ring_Cone_Spheres_세_스킬_모두_동일_스케일()
+        public void Ring_Cone_두_판정_모두_동일_스케일()
         {
             _attacker.PowerScale = 0.75f;
             HeroSkillContext ctx = NewContext();
 
-            //# 몬스터 (2,0,0). Ring: 반경 3 포함. Cone: +X 방향 length 5·halfAngle 45 포함. Sphere: 중심 (2,0,0) 반경 1 포함.
+            //# 몬스터 (2,0,0). Ring: 반경 3 포함. Cone: +X 방향 length 5·halfAngle 45 포함.
             ctx.DamageMonstersInRing(0f, 3f, 100, 0f);
             Assert.AreEqual(75, _health.LastDamage, "Ring 75");
 
             ctx.DamageMonstersInCone(Vector3.right, 5f, 45f, 100, 0f);
             Assert.AreEqual(75, _health.LastDamage, "Cone 75");
 
-            List<Vector3> centers = new List<Vector3> { new Vector3(2f, 0f, 0f) };
-            ctx.DamageMonstersInSpheres(centers, 1f, 100, 0f);
-            Assert.AreEqual(75, _health.LastDamage, "Spheres 75");
         }
 
         [Test]
@@ -225,24 +222,6 @@ namespace Lair.Tests.Character
             //# 10 × 0.25 = 2.5 → 2. Cone funnel 도 Ring 과 동일 라운딩.
             ctx.DamageMonstersInCone(Vector3.right, 5f, 45f, 10, 0f);
             Assert.AreEqual(2, _health.LastDamage, "Cone funnel banker's rounding 2");
-        }
-
-        [Test]
-        public void Spheres_union_dedup_도_스케일_1회()
-        {
-            _attacker.PowerScale = 0.5f;
-            HeroSkillContext ctx = NewContext();
-
-            //# 한 몬스터가 두 구에 동시 진입 — union dedup 으로 1회만 데미지(스케일된).
-            List<Vector3> centers = new List<Vector3>
-            {
-                new Vector3(2f, 0f, 0f),
-                new Vector3(2.3f, 0f, 0f),
-            };
-            int hit = ctx.DamageMonstersInSpheres(centers, 1f, 80, 0f);
-            Assert.AreEqual(1, hit, "두 구 동시 진입 — dedup 1 hit");
-            Assert.AreEqual(1, _health.DamageCallCount, "TakeDamage 1회만");
-            Assert.AreEqual(40, _health.LastDamage, "80 × 0.5 = 40, 중복 적용 없음");
         }
 
         //# ===== 6. 디버프 연동 end-to-end (핵심) =====

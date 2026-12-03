@@ -20,21 +20,19 @@
         Toemaseung,
     }
 
-    //# 영웅 스킬 종류 (so-to-json-migration §12.1) — 값명 = HeroSkill.json skillId = 스킬 SO 클래스 이름에서 접미사 SkillData 를 뗀 것.
+    //# 영웅 스킬 종류 (so-to-json-migration §12.1) — 값명 = HeroSkill.json skillId. 영웅 순서대로 해금 구간 1~3.
     public enum EHeroSkill
     {
-        DashStrike, AoeNova, OrbitingBlade,
-        PiercingShot, ArrowVolley, Evade,
-        ShadowStrike, BladeWhirl, SmokeBomb,
-        CrushingLeap, ChainPull, BloodFrenzy,
-        JudgmentHammer, PurifyingLight, Sanctuary,
-        //# 챕터 6~10 영웅 스킬 변형 (chapters-6-10 §2) — 기존 클래스 재사용, 팩토리 case 로 매핑
-        ShieldRush, GuardFormation, MilitaryCommand,
-        PenetratingArrow, ArrowBarrage, WindStep,
-        MoonlitBlink, DaggerDance, FogBomb,
-        GroundSlam, RopePull, DrunkenFury,
-        StaffStrike, Exorcism, TalismanBarrier,
-        LanternEmber, LanternTrail, GuidingLanterns,
+        BellSmash, EarRinging, GreatToll,
+        LanternEmber, LanternTrail, LanternIgnition,
+        NeedleThrow, ThreadRide, KnotPull,
+        CoffinSweep, CoffinDrop, CoffinBulwark,
+        CorrosiveFlask, CoagulantFlask, ChainReaction,
+        ShieldCharge, ShieldStance, Riposte,
+        PiercingLine, StepBackShot, ThousandPace,
+        ShadowCut, KnifeScatter, FinishingStrike,
+        RopeHook, Throw, Whirlwind,
+        StaffWave, SealTalisman, GreatRite,
     }
 
     //# 카드 효과 종류 (so-to-json-migration §12.1) — 값명 = Card.json effectKind = 효과 클래스 이름에서 접미사 Effect 를 뗀 것(카드 id 와 다를 수 있다).

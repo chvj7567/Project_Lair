@@ -220,7 +220,14 @@ namespace Lair.Character
             int before = target.Current;
             float damage = _power * PowerScale * mul;
             damage = _basicDamageModifier?.Invoke(target, distance, damage) ?? damage;
-            target.TakeDamage(Mathf.RoundToInt(damage));
+            if (target is Health health && health.HasDirectionalGuard)
+            {
+                health.TakeDamageFrom(Mathf.RoundToInt(damage), transform.position);
+            }
+            else
+            {
+                target.TakeDamage(Mathf.RoundToInt(damage));
+            }
             //# 실제로 깎인 HP (받는 피해 배율·회피·무적 반영).
             int dealt = Mathf.Max(0, before - target.Current);
             OnDamageDealt?.Invoke(target, dealt);

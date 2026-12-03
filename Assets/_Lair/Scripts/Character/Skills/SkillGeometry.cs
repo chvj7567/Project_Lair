@@ -71,5 +71,87 @@ namespace Lair.Character
             float along = lengthSquared > 0f ? Mathf.Clamp01(Vector3.Dot(p - start, axis) / lengthSquared) : 0f;
             return InSphere(p, start + axis * along, radius);
         }
+
+        //# search 안(호출자가 거른 targets)에서 clusterRadius 안에 가장 많이 모인 무리의 무게중심. 동률이면 origin 에 가까운 쪽.
+        public static bool TryDensePoint(System.Collections.Generic.IReadOnlyList<ISkillTarget> targets, Vector3 origin, float clusterRadius, ISkillTarget exclude, out Vector3 point)
+        {
+            point = origin;
+            int bestCount = 0;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < targets.Count; ++i)
+            {
+                if (targets[i].Equals(exclude))
+                    continue;
+                Vector3 candidate = targets[i].Position;
+                int count = 0;
+                Vector3 sum = Vector3.zero;
+                for (int j = 0; j < targets.Count; ++j)
+                {
+                    if (targets[j].Equals(exclude) == false && InSphere(targets[j].Position, candidate, clusterRadius))
+                    {
+                        ++count;
+                        sum += targets[j].Position;
+                    }
+                }
+                float distance = (candidate - origin).sqrMagnitude;
+                if (count > bestCount || (count == bestCount && distance < bestDistance))
+                {
+                    bestCount = count;
+                    bestDistance = distance;
+                    point = sum / count;
+                }
+            }
+            return bestCount > 0;
+        }
+
+        //# 후퇴 방향 = 위협의 반대(XZ). 위협이 영웅 위치와 거의 같으면(대칭 포위) 원점 쪽으로.
+        public static Vector3 LeapDirection(Vector3 heroPosition, Vector3 threatCentroid)
+        {
+            Vector3 away = heroPosition - threatCentroid;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.0001f)
+            {
+                away = new Vector3(-heroPosition.x, 0f, -heroPosition.z);
+            }
+            if (away.sqrMagnitude < 0.0001f)
+            {
+                away = Vector3.back;
+            }
+            return away.normalized;
+        }
+
+        //# 클램프 뒤 실이동이 leapDistance 의 이 비율 미만이면(가장자리에서 바깥으로 도약) 원점 쪽 방향을 섞어 재계산한다.
+        public const float MinLeapFraction = 0.5f;
+
+        //# 후퇴 목적지 — 위협 반대 방향 + 클램프, 실이동이 부족하면 원점 방향을 섞어 더 멀리 가는 쪽.
+        public static Vector3 LeapDestination(Vector3 origin, Vector3 threatCentroid, float leapDistance, System.Func<Vector3, Vector3> clamp)
+        {
+            Vector3 dir = LeapDirection(origin, threatCentroid);
+            Vector3 destination = clamp(origin + dir * leapDistance);
+            if (PlanarDistance(destination, origin) >= leapDistance * MinLeapFraction)
+                return destination;
+
+            Vector3 toOrigin = new Vector3(-origin.x, 0f, -origin.z);
+            if (toOrigin.sqrMagnitude < 0.0001f)
+                return destination;
+            toOrigin.Normalize();
+            Vector3 blended = dir + toOrigin;
+            Vector3 dir2 = blended.sqrMagnitude > 0.0001f ? blended.normalized : toOrigin;
+            Vector3 destination2 = clamp(origin + dir2 * leapDistance);
+            return PlanarDistance(destination2, origin) > PlanarDistance(destination, origin) ? destination2 : destination;
+        }
+
+        public static float PlanarDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        //# 대상 곁 도착점 — 대상에서 출발지 쪽으로 offset. offset 이 음수면 대상 너머(등 뒤).
+        public static Vector3 Arrival(Vector3 origin, Vector3 target, float offset)
+        {
+            return target + LeapDirection(origin, target) * offset;
+        }
     }
 }

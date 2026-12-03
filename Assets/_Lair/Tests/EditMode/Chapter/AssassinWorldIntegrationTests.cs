@@ -490,78 +490,6 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 최상위_위협은_사거리_안에서_점수가_가장_높은_교전_몬스터다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            AddMonster(new Vector3(3f, 0f, 0f), 10, 1f, 100);
-            GameObject danger = AddMonster(new Vector3(5f, 0f, 0f), 12, 1f, 100);
-            AddMonster(new Vector3(12f, 0f, 0f), 99, 1f, 100);
-            AddMonster(new Vector3(2f, 0f, 0f), 99, 1f, 100, engaging: false);
-
-            bool found = ctx.TryFindTopThreat(9f, out Vector3 position, out IHealth health);
-
-            Assert.IsTrue(found);
-            Assert.AreEqual(danger.transform.position, position);
-            Assert.AreSame(danger.GetComponent<Health>(), health);
-        }
-
-        [Test]
-        public void 최상위_위협은_점수가_같으면_가까운_쪽이고_없으면_false다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            Assert.IsFalse(ctx.TryFindTopThreat(9f, out Vector3 none, out IHealth noneHealth));
-            Assert.IsNull(noneHealth);
-
-            AddMonster(new Vector3(6f, 0f, 0f), 10, 1f, 100);
-            GameObject near = AddMonster(new Vector3(4f, 0f, 0f), 10, 1f, 100);
-
-            ctx.TryFindTopThreat(9f, out Vector3 position, out IHealth health);
-
-            Assert.AreEqual(near.transform.position, position);
-        }
-
-        [Test]
-        public void 최상위_위협은_사거리_경계를_포함한다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            AddMonster(new Vector3(9f, 0f, 0f), 10, 1f, 100);
-
-            Assert.IsTrue(ctx.TryFindTopThreat(9f, out Vector3 p1, out IHealth h1));
-            Assert.IsFalse(ctx.TryFindTopThreat(8.99f, out Vector3 p2, out IHealth h2));
-        }
-
-        [Test]
-        public void 몬스터_피해는_영웅_공격_배율을_곱하고_처치하면_true를_돌려준다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            hero.GetComponent<MeleeAttacker>().PowerScale = 2f;
-            GameObject monster = AddMonster(new Vector3(3f, 0f, 0f), 10, 1f, 100);
-            Health health = monster.GetComponent<Health>();
-
-            bool killed = ctx.DamageMonster(health, 30);
-            Assert.IsFalse(killed);
-            Assert.AreEqual(40, health.Current, "30 x 2");
-
-            Assert.IsTrue(ctx.DamageMonster(health, 30), "남은 40 이 60 에 처치");
-            Assert.AreEqual(0, health.Current);
-        }
-
-        [Test]
-        public void 몬스터_피해는_null이거나_이미_죽은_표적에는_false이고_레지스트리에_없는_표적은_피해_없이_false다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            GameObject dead = AddMonster(new Vector3(3f, 0f, 0f), 10, 1f, 100);
-            dead.GetComponent<Health>().TakeDamage(1000);
-            Health stranger = Spawn("Stranger", Vector3.zero).AddComponent<Health>();
-            stranger.SetMax(50, true);
-
-            Assert.IsFalse(ctx.DamageMonster(null, 10));
-            Assert.IsFalse(ctx.DamageMonster(dead.GetComponent<Health>(), 10));
-            Assert.IsFalse(ctx.DamageMonster(stranger, 10));
-            Assert.AreEqual(50, stranger.Current);
-        }
-
-        [Test]
         public void 영웅_무적_부여와_받는_피해_배율_곱은_영웅_Health에_반영된다()
         {
             HeroSkillContext ctx = NewHeroContext(out GameObject hero);
@@ -592,93 +520,6 @@ namespace Lair.Tests.EditMode
 
             Assert.AreEqual(new Vector3(3f, 1f, 4f), aiHero.transform.position, "높이는 영웅 높이 유지");
             Assert.IsFalse(ai.IsLeaping);
-        }
-
-        [Test]
-        public void 연막_지대는_안의_몬스터만_감속하고_사거리를_줄이며_밖으로_나가면_즉시_복구한다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            GameObject inside = AddMonster(new Vector3(1f, 0f, 0f), 10, 1f, 100);
-            GameObject outside = AddMonster(new Vector3(6f, 0f, 0f), 10, 1f, 100);
-
-            ctx.ApplyMonsterSlowZone(Vector3.zero, 3f, 0.6f, 0.5f, 0.8f);
-
-            Assert.AreEqual(0.6f, inside.GetComponent<SimpleMover>().SkillSpeedScale, 0.0001f);
-            Assert.AreEqual(1.0f, inside.GetComponent<MeleeAttacker>().Range, 0.0001f, "2.0 x 0.5, 하한 0.8");
-            Assert.AreEqual(1f, outside.GetComponent<SimpleMover>().SkillSpeedScale, 0.0001f);
-            Assert.AreEqual(2f, outside.GetComponent<MeleeAttacker>().Range, 0.0001f);
-
-            inside.transform.position = new Vector3(6f, 0f, 0f);
-            ctx.ApplyMonsterSlowZone(Vector3.zero, 3f, 0.6f, 0.5f, 0.8f);
-
-            Assert.AreEqual(1f, inside.GetComponent<SimpleMover>().SkillSpeedScale, 0.0001f);
-            Assert.AreEqual(2f, inside.GetComponent<MeleeAttacker>().Range, 0.0001f);
-        }
-
-        [Test]
-        public void 연막_사거리_하한은_충돌_거리가_크면_충돌_거리_더하기_0_1이다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            GameObject monster = AddMonster(new Vector3(1f, 0f, 0f), 10, 1f, 100);
-            CapsuleCollider capsule = monster.AddComponent<CapsuleCollider>();
-            capsule.radius = 1f;
-
-            ctx.ApplyMonsterSlowZone(Vector3.zero, 3f, 0.6f, 0.5f, 0.8f);
-
-            Assert.AreEqual(1.1f, monster.GetComponent<MeleeAttacker>().Range, 0.001f, "max(0.8, 영웅 0 + 몬스터 1.0 + 0.1) = 1.1, 2.0 x 0.5 = 1.0 -> 1.1");
-        }
-
-        [Test]
-        public void 연막_해제는_영향받던_몬스터를_전원_복구하고_규칙_감속은_건드리지_않는다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            GameObject a = AddMonster(new Vector3(1f, 0f, 0f), 10, 1f, 100);
-            GameObject b = AddMonster(new Vector3(-1f, 0f, 1f), 10, 1f, 100);
-            a.GetComponent<SimpleMover>().RuleSpeedScale = 0.5f;
-            ctx.ApplyMonsterSlowZone(Vector3.zero, 3f, 0.6f, 0.5f, 0.8f);
-
-            ctx.ClearMonsterSlowZone();
-
-            foreach (GameObject monster in new[] { a, b })
-            {
-                Assert.AreEqual(1f, monster.GetComponent<SimpleMover>().SkillSpeedScale, 0.0001f);
-                Assert.AreEqual(2f, monster.GetComponent<MeleeAttacker>().Range, 0.0001f);
-            }
-            Assert.AreEqual(0.5f, a.GetComponent<SimpleMover>().RuleSpeedScale, 0.0001f, "DenseFog/HunterTraps 채널 불변");
-        }
-
-        [Test]
-        public void 연막_지대는_죽은_몬스터를_건드리지_않고_연속_호출에도_안전하다()
-        {
-            HeroSkillContext ctx = NewHeroContext(out GameObject hero);
-            GameObject dead = AddMonster(new Vector3(1f, 0f, 0f), 10, 1f, 100);
-            dead.GetComponent<Health>().TakeDamage(1000);
-
-            Assert.DoesNotThrow(() =>
-            {
-                for (int i = 0; i < 5; ++i)
-                {
-                    ctx.ApplyMonsterSlowZone(Vector3.zero, 3f, 0.6f, 0.5f, 0.8f);
-                }
-                ctx.ClearMonsterSlowZone();
-            });
-            Assert.AreEqual(1f, dead.GetComponent<SimpleMover>().SkillSpeedScale, 0.0001f);
-        }
-
-        [Test]
-        public void 슬립_요청은_AI가_없으면_무동작이고_습격_AI에는_강제_슬립으로_전달된다()
-        {
-            HeroSkillContext noAi = NewHeroContext(out GameObject plainHero);
-            Assert.DoesNotThrow(() => noAi.RequestHeroSlip());
-
-            HeroSkillContext withAi = NewHeroContext(out GameObject hero, withAi: true);
-            AutoCombatAI ai = hero.GetComponent<AutoCombatAI>();
-            ai.ConfigureSkirmish(new SkirmishSettings(9f, 1.5f, 2.8f, 3, 2f, 3.5f, 0.2f, 0.2f, 5f, 0.4f, 7f));
-
-            withAi.RequestHeroSlip();
-
-            SkirmishBehavior behavior = (SkirmishBehavior)GetPrivate(ai, "_skirmish");
-            Assert.IsTrue(behavior.Update(1f, new SkirmishInput { HasTarget = false }), "강제 슬립 요청이 소비됨");
         }
 
         //# ===== AutoCombatAI 습격 구성 =====
@@ -747,9 +588,9 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 영웅별_스킬_구간은_영웅_이름의_HeroArchetype_Skill_행을_따른다()
         {
-            Assert.AreEqual(EHeroSkill.DashStrike, SkillPhasesOf(EHero.Knight)[0].Skill);
+            Assert.AreEqual(EHeroSkill.BellSmash, SkillPhasesOf(EHero.Knight)[0].Skill);
             Assert.AreEqual(EHeroSkill.LanternEmber, SkillPhasesOf(EHero.Archer)[0].Skill);
-            Assert.AreEqual(EHeroSkill.ShadowStrike, SkillPhasesOf(EHero.Assassin)[0].Skill);
+            Assert.AreEqual(EHeroSkill.NeedleThrow, SkillPhasesOf(EHero.Assassin)[0].Skill);
         }
 
         [Test]
@@ -761,7 +602,7 @@ namespace Lair.Tests.EditMode
             IReadOnlyList<HeroSkillPhaseEntry> phases = SkillPhasesOf((EHero)99);
 
             Assert.AreEqual(3, phases.Count);
-            Assert.AreEqual(EHeroSkill.DashStrike, phases[0].Skill);
+            Assert.AreEqual(EHeroSkill.BellSmash, phases[0].Skill);
         }
 
         //# ===== 기사 / 궁수 경로 불변 =====

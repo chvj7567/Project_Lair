@@ -149,10 +149,10 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 회피_도약_방향은_위협_중심의_반대이고_대칭이면_원점_쪽이다()
         {
-            Vector3 away = EvadeRuntime.ComputeLeapDirection(new Vector3(2f, 0f, 0f), new Vector3(3f, 0f, 0f));
+            Vector3 away = SkillGeometry.LeapDirection(new Vector3(2f, 0f, 0f), new Vector3(3f, 0f, 0f));
             Assert.AreEqual(-1f, away.x, 0.001f);
 
-            Vector3 towardOrigin = EvadeRuntime.ComputeLeapDirection(new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 0f));
+            Vector3 towardOrigin = SkillGeometry.LeapDirection(new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 0f));
             Assert.AreEqual(-1f, towardOrigin.x, 0.001f);
         }
     }

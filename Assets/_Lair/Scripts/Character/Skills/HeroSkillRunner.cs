@@ -47,13 +47,27 @@ namespace Lair.Character
             ResetActive();
         }
 
+        //# 전투 종료 — 활성 스킬을 모두 해제하고 더는 해금하지 않는다.
+        public void Shutdown()
+        {
+            ResetActive();
+            _phases = null;
+            _gate = null;
+        }
+
         private void OnEnable() => _gate?.Reset();
 
         private void OnDisable() => ResetActive();
 
         private void Update()
         {
-            if (_phases == null || _gate == null || _health == null || _health.IsAlive == false)
+            if (_health != null && _health.IsAlive == false)
+            {
+                //# 영웅 사망 — 남긴 표식·지대·버프를 바로 걷는다.
+                ResetActive();
+                return;
+            }
+            if (_phases == null || _gate == null || _health == null)
                 return;
 
             _gate.Poll(_health.Ratio, _newly);

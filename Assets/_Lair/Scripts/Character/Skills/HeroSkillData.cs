@@ -20,47 +20,64 @@ namespace Lair.Character
         //# 활성화 시 1회 호출. 이 스킬의 가변 상태 런타임 생성.
         public abstract IHeroSkillRuntime CreateRuntime();
 
-        //# EHeroSkill → 구상 클래스 (so-to-json-migration §7.3). 새 스킬은 여기 한 줄 + 클래스(수치 필드명 = paramKey).
+        //# EHeroSkill → 런타임. 새 스킬은 여기 한 줄 + 런타임 클래스. 우선순위는 해금 순서(3번 스킬이 이동 기회를 먼저 갖는다).
         public static HeroSkillData Create(HeroSkillEntry entry)
         {
             switch (entry.Id)
             {
-                case EHeroSkill.DashStrike: return new DashStrikeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.AoeNova: return new AoeNovaSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.OrbitingBlade: return new OrbitingBladeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.PiercingShot: return new PiercingShotSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.ArrowVolley: return new ArrowVolleySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.Evade: return new EvadeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.ShadowStrike: return new ShadowStrikeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.BladeWhirl: return new BladeWhirlSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.SmokeBomb: return new SmokeBombSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.CrushingLeap: return new CrushingLeapSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.ChainPull: return new ChainPullSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.BloodFrenzy: return new BloodFrenzySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.JudgmentHammer: return new JudgmentHammerSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.PurifyingLight: return new PurifyingLightSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.Sanctuary: return new SanctuarySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.ShieldRush: return new DashStrikeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.GuardFormation: return new SanctuarySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.MilitaryCommand: return new BloodFrenzySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.PenetratingArrow: return new PiercingShotSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.ArrowBarrage: return new ArrowVolleySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.WindStep: return new EvadeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.MoonlitBlink: return new ShadowStrikeSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.DaggerDance: return new BladeWhirlSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.FogBomb: return new SmokeBombSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.GroundSlam: return new CrushingLeapSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.RopePull: return new ChainPullSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.DrunkenFury: return new BloodFrenzySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.StaffStrike: return new JudgmentHammerSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.Exorcism: return new PurifyingLightSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.TalismanBarrier: return new SanctuarySkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.LanternEmber: return new LanternEmberSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.LanternTrail: return new LanternTrailSkillData(entry.DisplayName, entry.Params);
-                case EHeroSkill.GuidingLanterns: return new GuidingLanternsSkillData(entry.DisplayName, entry.Params);
+                case EHeroSkill.BellSmash: return new CombatSkillData(entry, p => new BellSmashRuntime(p), 0);
+                case EHeroSkill.EarRinging: return new CombatSkillData(entry, p => new EarRingingRuntime(p), 1);
+                case EHeroSkill.GreatToll: return new CombatSkillData(entry, p => new GreatTollRuntime(p), 2);
+                case EHeroSkill.LanternEmber: return new CombatSkillData(entry, p => new LanternEmberRuntime(p), 0);
+                case EHeroSkill.LanternTrail: return new CombatSkillData(entry, p => new LanternTrailRuntime(p), 1);
+                case EHeroSkill.LanternIgnition: return new CombatSkillData(entry, p => new DetonateZonesRuntime(p), 2);
+                case EHeroSkill.NeedleThrow: return new CombatSkillData(entry, p => new NeedleThrowRuntime(p), 0);
+                case EHeroSkill.ThreadRide: return new CombatSkillData(entry, p => new ThreadRideRuntime(p), 1);
+                case EHeroSkill.KnotPull: return new CombatSkillData(entry, p => new KnotPullRuntime(p), 2);
+                case EHeroSkill.CoffinSweep: return new CombatSkillData(entry, p => new CoffinSweepRuntime(p), 0);
+                case EHeroSkill.CoffinDrop: return new CombatSkillData(entry, p => new CoffinDropRuntime(p), 1);
+                case EHeroSkill.CoffinBulwark: return new CombatSkillData(entry, p => new CoffinBulwarkRuntime(p), 2);
+                case EHeroSkill.CorrosiveFlask: return new CombatSkillData(entry, p => new CorrosiveFlaskRuntime(p), 0);
+                case EHeroSkill.CoagulantFlask: return new CombatSkillData(entry, p => new CoagulantFlaskRuntime(p), 1);
+                case EHeroSkill.ChainReaction: return new CombatSkillData(entry, p => new DetonateZonesRuntime(p), 2);
+                case EHeroSkill.ShieldCharge: return new CombatSkillData(entry, p => new ShieldChargeRuntime(p), 0);
+                case EHeroSkill.ShieldStance: return new CombatSkillData(entry, p => new ShieldStanceRuntime(p), 1);
+                case EHeroSkill.Riposte: return new CombatSkillData(entry, p => new RiposteRuntime(p), 2);
+                case EHeroSkill.PiercingLine: return new CombatSkillData(entry, p => new PiercingLineRuntime(p), 0);
+                case EHeroSkill.StepBackShot: return new CombatSkillData(entry, p => new StepBackShotRuntime(p), 1);
+                case EHeroSkill.ThousandPace: return new CombatSkillData(entry, p => new ThousandPaceRuntime(p), 2);
+                case EHeroSkill.ShadowCut: return new CombatSkillData(entry, p => new ShadowCutRuntime(p), 0);
+                case EHeroSkill.KnifeScatter: return new CombatSkillData(entry, p => new KnifeScatterRuntime(p), 1);
+                case EHeroSkill.FinishingStrike: return new CombatSkillData(entry, p => new FinishingStrikeRuntime(p), 2);
+                case EHeroSkill.RopeHook: return new CombatSkillData(entry, p => new RopeHookRuntime(p), 0);
+                case EHeroSkill.Throw: return new CombatSkillData(entry, p => new ThrowRuntime(p), 1);
+                case EHeroSkill.Whirlwind: return new CombatSkillData(entry, p => new WhirlwindRuntime(p), 2);
+                case EHeroSkill.StaffWave: return new CombatSkillData(entry, p => new StaffWaveRuntime(p), 0);
+                case EHeroSkill.SealTalisman: return new CombatSkillData(entry, p => new SealTalismanRuntime(p), 1);
+                case EHeroSkill.GreatRite: return new CombatSkillData(entry, p => new GreatRiteRuntime(p), 2);
                 default: throw new ArgumentOutOfRangeException(nameof(entry), entry.Id, "HeroSkillData.Create 에 없는 스킬");
             }
         }
+    }
+
+    //# JSON 수치 묶음 + 런타임 생성기.
+    public sealed class CombatSkillData : HeroSkillData
+    {
+        private readonly Func<HeroSkillParams, IHeroSkillRuntime> _factory;
+        private readonly int _priority;
+
+        public CombatSkillData(HeroSkillEntry entry, Func<HeroSkillParams, IHeroSkillRuntime> factory, int priority) : base(entry.DisplayName)
+        {
+            Id = entry.Id;
+            Params = entry.Params;
+            _factory = factory;
+            _priority = priority;
+        }
+
+        public EHeroSkill Id { get; }
+        public HeroSkillParams Params { get; }
+        public override int CastPriority => _priority;
+        public override IHeroSkillRuntime CreateRuntime() => _factory(Params);
     }
 
     //# 영웅 HP 구간 하나가 여는 스킬 — HeroSkillRunner.Bind 입력 (HeroArchetype_Skill 한 행을 스킬 인스턴스로 푼 것).

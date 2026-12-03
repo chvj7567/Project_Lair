@@ -153,23 +153,6 @@ namespace Lair.Tests.PlayMode
 
         //# ── per-sphere union dedup (형태 변경 핵심) ────────────────────────
 
-        [Test]
-        public void DamageMonstersInSpheres_여러구_겹침_몬스터1회만_데미지()
-        {
-            //# 몬스터가 두 구에 동시에 들어가도(union) 데미지 1회만 → union dedup 검증.
-            GameObject mon = MakeMonster("Overlap", new Vector3(0f, 0f, 0f));
-            HeroSkillContext ctx = new HeroSkillContext(_hero.transform);
-
-            //# 두 구 중심 모두 몬스터(원점) 반경 0.9 안 → 둘 다 포함하지만 1회.
-            Vector3[] centers = { new Vector3(0.3f, 0f, 0f), new Vector3(-0.3f, 0f, 0f) };
-            int hit = ctx.DamageMonstersInSpheres(centers, 0.9f, 100, 0f);
-
-            Assert.AreEqual(1, hit, "두 구 동시 진입 → 고유 1마리");
-            Assert.AreEqual(900, mon.GetComponent<Health>().Current, "데미지 1회만(중복 없음)");
-
-            Object.DestroyImmediate(mon);
-        }
-
         //# ── Gap 1: MonsterCentroid 필터 (살아있음 + Engaging) ────────────
 
         [Test]
@@ -313,25 +296,6 @@ namespace Lair.Tests.PlayMode
             Object.DestroyImmediate(b);
         }
 
-        [Test]
-        public void DamageMonstersInSpheres_데미지로_여러마리_동시사망_예외없이_언레지스터()
-        {
-            //# 두 구 각각 안 2마리 모두 HP10 → 동시 사망. 구 경로도 동일 스냅샷 분리 검증.
-            GameObject a = MakeDespawningMonster("SphereDyingA", new Vector3(1f, 0f, 0f), 10);
-            GameObject b = MakeDespawningMonster("SphereDyingB", new Vector3(-1f, 0f, 0f), 10);
-            HeroSkillContext ctx = new HeroSkillContext(_hero.transform);
-
-            Vector3[] centers = { new Vector3(1f, 0f, 0f), new Vector3(-1f, 0f, 0f) };
-            int hit = 0;
-            Assert.DoesNotThrow(() => hit = ctx.DamageMonstersInSpheres(centers, 0.9f, 100, 0f),
-                "구 열거 중 사망으로 레지스트리가 수정돼도 예외 없이 완료");
-            Assert.AreEqual(2, hit, "두 구 안 2마리 모두 데미지 적용");
-            Assert.AreEqual(0, CharacterRegistry.Monsters.Count, "사망 2마리 모두 언레지스터");
-
-            Object.DestroyImmediate(a);
-            Object.DestroyImmediate(b);
-        }
-
         //# ── 회귀(버그): 스킬 데미지가 데미지색(흰색)을 스탬프 ─────────────────
         //# 미수정 시 Apply 가 StampDamageColor 를 안 불러 CallCount==0 → 데미지 숫자/임팩트 누락.
 
@@ -363,19 +327,5 @@ namespace Lair.Tests.PlayMode
             Object.DestroyImmediate(mon);
         }
 
-        [Test]
-        public void DamageMonstersInSpheres_피격대상에_흰색_데미지색_스탬프()
-        {
-            GameObject mon = MakeMonsterWithSpy("SphereHit", new Vector3(1f, 0f, 0f), out DamageColorSinkSpy spy);
-            HeroSkillContext ctx = new HeroSkillContext(_hero.transform);
-
-            Vector3[] centers = { new Vector3(1f, 0f, 0f) };
-            ctx.DamageMonstersInSpheres(centers, 0.9f, 100, 0f);
-
-            Assert.AreEqual(1, spy.CallCount, "구 경로도 데미지색을 1회 스탬프");
-            Assert.AreEqual(Color.white, spy.LastColor, "영웅 공격 → 흰색");
-
-            Object.DestroyImmediate(mon);
-        }
     }
 }

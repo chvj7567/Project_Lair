@@ -195,7 +195,7 @@ namespace Lair.Character
         public static Vector3 ComputeSlipDestination(Vector3 position, bool hasCentroid, Vector3 centroid, float distance, System.Func<Vector3, Vector3> clamp)
         {
             Vector3 threat = hasCentroid ? centroid : position;
-            return EvadeRuntime.ComputeLeapDestination(position, threat, distance, clamp);
+            return SkillGeometry.LeapDestination(position, threat, distance, clamp);
         }
 
         //# 위협 점수 = 몬스터 DPS ÷ max(1, 현재 HP). DPS = 공격력 x PowerScale ÷ 실효 쿨다운(버프 반영). 공격자 없으면 0.

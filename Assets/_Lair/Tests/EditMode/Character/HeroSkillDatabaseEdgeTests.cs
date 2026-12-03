@@ -9,34 +9,57 @@ namespace Lair.Tests.EditMode
     //# HeroSkillDatabase.Build 검증 경계·조회 API (so-to-json-migration §3.9·§6.3·§10 SJ3~SJ5). 출하 JSON 행을 한 곳씩 비틀어 위반을 만든다.
     public class HeroSkillDatabaseEdgeTests
     {
-        //# 스킬별 필수 paramKey — 기획서 §3.9 표를 production 표와 독립으로 다시 적은 기대값(검산 97).
+        //# 스킬별 필수 paramKey — hero-skill-sets.md 표의 기대값.
         public static readonly Dictionary<EHeroSkill, string[]> RequiredKeys = new Dictionary<EHeroSkill, string[]>
         {
-            { EHeroSkill.DashStrike, new[] { "damage", "cooldown", "dashLength", "coneHalfAngle", "knockbackStrength", "centroidRadius" } },
-            { EHeroSkill.AoeNova, new[] { "damage", "cooldown", "radius", "knockbackStrength" } },
-            { EHeroSkill.OrbitingBlade, new[] { "damage", "hitInterval", "orbitRadius", "bladeSphereRadius", "bladeCount", "rotationSpeedDeg" } },
-            { EHeroSkill.PiercingShot, new[] { "damage", "cooldown", "lineLength", "lineHalfWidth", "knockbackStrength", "centroidRadius" } },
-            { EHeroSkill.ArrowVolley, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "targetSearchRadius" } },
-            { EHeroSkill.Evade, new[] { "damage", "cooldown", "leapDistance", "leapDurationSec", "blastRadius", "knockbackStrength", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.ShadowStrike, new[] { "damage", "cooldown", "blinkRange", "minBlinkDistance", "arriveOffset", "invulnerableSec", "killRefundFraction" } },
-            { EHeroSkill.BladeWhirl, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "damageTakenMul", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.SmokeBomb, new[] { "radius", "durationSec", "monsterSpeedMul", "monsterRangeMul", "monsterMinRange", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.CrushingLeap, new[] { "damage", "cooldown", "leapRange", "minLeapDistance", "leapDurationSec", "invulnerableSec", "slamRadius", "knockbackStrength", "clusterRadius" } },
-            { EHeroSkill.ChainPull, new[] { "damage", "cooldown", "pullRadius", "maxTargets", "pullToDistance", "pullDurationSec", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.BloodFrenzy, new[] { "durationSec", "attackCooldownMul", "damageTakenMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.JudgmentHammer, new[] { "damage", "cooldown", "radius", "stunSec", "castRange" } },
-            { EHeroSkill.PurifyingLight, new[] { "triggerDebuffCount", "healPercent", "cooldown" } },
-            { EHeroSkill.Sanctuary, new[] { "durationSec", "damageTakenMul", "radius", "monsterSpeedMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
+            { EHeroSkill.BellSmash, new[] { "cooldown", "damage", "range", "halfAngleDeg", "knockback" } },
+            { EHeroSkill.EarRinging, new[] { "cooldown", "damage", "radius", "markSec", "triggerMonsterCount" } },
+            { EHeroSkill.GreatToll, new[] { "cooldown", "damage", "radius", "chargeSec", "markedMul", "stunSec" } },
+            { EHeroSkill.LanternEmber, new[] { "cooldown", "damage", "damagePerTick", "radius", "durationSec", "tickIntervalSec", "travelSec", "targetSearchRadius" } },
+            { EHeroSkill.LanternTrail, new[] { "cooldown", "damagePerTick", "leapDistance", "leapDurationSec", "lineHalfWidth", "durationSec", "tickIntervalSec", "triggerRadius" } },
+            { EHeroSkill.LanternIgnition, new[] { "cooldown", "damage", "widthMul", "warningSec" } },
+            { EHeroSkill.NeedleThrow, new[] { "cooldown", "damage", "targetSearchRadius", "threadSec" } },
+            { EHeroSkill.ThreadRide, new[] { "cooldown", "damage", "arriveOffset", "invulnerableSec" } },
+            { EHeroSkill.KnotPull, new[] { "cooldown", "damage", "maxTargets", "targetSearchRadius", "warningSec", "pullDurationSec" } },
+            { EHeroSkill.CoffinSweep, new[] { "cooldown", "damage", "range", "halfAngleDeg", "knockback" } },
+            { EHeroSkill.CoffinDrop, new[] { "cooldown", "damage", "targetSearchRadius", "radius", "knockback", "leapDurationSec", "recoverySec" } },
+            { EHeroSkill.CoffinBulwark, new[] { "cooldown", "damage", "radius", "knockback", "durationSec", "damageTakenMul", "triggerMonsterCount" } },
+            { EHeroSkill.CorrosiveFlask, new[] { "cooldown", "damagePerTick", "radius", "durationSec", "tickIntervalSec", "targetSearchRadius" } },
+            { EHeroSkill.CoagulantFlask, new[] { "cooldown", "radius", "durationSec", "monsterSpeedMul", "targetSearchRadius" } },
+            { EHeroSkill.ChainReaction, new[] { "cooldown", "damage", "warningSec", "widthMul" } },
+            { EHeroSkill.ShieldCharge, new[] { "cooldown", "damage", "dashLength", "lineHalfWidth", "knockback", "leapDurationSec" } },
+            { EHeroSkill.ShieldStance, new[] { "cooldown", "durationSec", "damageTakenMul", "range", "maxStack" } },
+            { EHeroSkill.Riposte, new[] { "cooldown", "damage", "damagePerStack", "range", "halfAngleDeg", "knockback" } },
+            { EHeroSkill.PiercingLine, new[] { "cooldown", "damage", "lineLength", "lineHalfWidth", "warningSec" } },
+            { EHeroSkill.StepBackShot, new[] { "cooldown", "damage", "range", "halfAngleDeg", "knockback", "leapDistance", "leapDurationSec", "triggerRadius" } },
+            { EHeroSkill.ThousandPace, new[] { "cooldown", "damage", "targetSearchRadius", "lineHalfWidth", "aimSec" } },
+            { EHeroSkill.ShadowCut, new[] { "cooldown", "damage", "blinkRange", "arriveOffset", "invulnerableSec" } },
+            { EHeroSkill.KnifeScatter, new[] { "cooldown", "damage", "radius", "leapDistance", "leapDurationSec", "triggerMonsterCount" } },
+            { EHeroSkill.FinishingStrike, new[] { "cooldown", "damage", "blinkRange", "maxChain", "chainIntervalSec", "arriveOffset" } },
+            { EHeroSkill.RopeHook, new[] { "cooldown", "damage", "range", "halfAngleDeg", "pullToDistance", "pullDurationSec" } },
+            { EHeroSkill.Throw, new[] { "cooldown", "damage", "grabRadius", "targetSearchRadius", "radius", "throwDurationSec" } },
+            { EHeroSkill.Whirlwind, new[] { "cooldown", "damage", "radius", "pullToDistance", "pullDurationSec", "warningSec", "knockback", "triggerMonsterCount" } },
+            { EHeroSkill.StaffWave, new[] { "cooldown", "damage", "radius", "knockback" } },
+            { EHeroSkill.SealTalisman, new[] { "cooldown", "damage", "stunSec", "targetSearchRadius" } },
+            { EHeroSkill.GreatRite, new[] { "cooldown", "damage", "damagePerDebuff", "healPercentPerDebuff", "maxCount", "radius", "warningSec" } },
         };
 
-        //# 영웅 → 구간별 스킬 (§4.7). 구간 HP 비율은 모든 영웅이 0.85 · 0.65 · 0.45.
+        //# EasternChapterDataTests 가 참조한다. 재사용 짝이 없어졌으므로 자기 자신.
+        public static EHeroSkill BaseSkillOf(EHeroSkill id) => id;
+
+        //# 영웅 → 구간별 스킬. 구간 HP 비율은 모든 영웅이 0.85 · 0.65 · 0.45.
         private static readonly Dictionary<string, EHeroSkill[]> HeroLoadouts = new Dictionary<string, EHeroSkill[]>
         {
-            { "Knight", new[] { EHeroSkill.DashStrike, EHeroSkill.AoeNova, EHeroSkill.OrbitingBlade } },
-            { "Archer", new[] { EHeroSkill.PiercingShot, EHeroSkill.ArrowVolley, EHeroSkill.Evade } },
-            { "Assassin", new[] { EHeroSkill.ShadowStrike, EHeroSkill.BladeWhirl, EHeroSkill.SmokeBomb } },
-            { "Berserker", new[] { EHeroSkill.CrushingLeap, EHeroSkill.ChainPull, EHeroSkill.BloodFrenzy } },
-            { "Paladin", new[] { EHeroSkill.JudgmentHammer, EHeroSkill.PurifyingLight, EHeroSkill.Sanctuary } },
+            { "Knight", new[] { EHeroSkill.BellSmash, EHeroSkill.EarRinging, EHeroSkill.GreatToll } },
+            { "Archer", new[] { EHeroSkill.LanternEmber, EHeroSkill.LanternTrail, EHeroSkill.LanternIgnition } },
+            { "Assassin", new[] { EHeroSkill.NeedleThrow, EHeroSkill.ThreadRide, EHeroSkill.KnotPull } },
+            { "Berserker", new[] { EHeroSkill.CoffinSweep, EHeroSkill.CoffinDrop, EHeroSkill.CoffinBulwark } },
+            { "Paladin", new[] { EHeroSkill.CorrosiveFlask, EHeroSkill.CoagulantFlask, EHeroSkill.ChainReaction } },
+            { "Byeolgun", new[] { EHeroSkill.ShieldCharge, EHeroSkill.ShieldStance, EHeroSkill.Riposte } },
+            { "Singung", new[] { EHeroSkill.PiercingLine, EHeroSkill.StepBackShot, EHeroSkill.ThousandPace } },
+            { "Jagaek", new[] { EHeroSkill.ShadowCut, EHeroSkill.KnifeScatter, EHeroSkill.FinishingStrike } },
+            { "Jangsa", new[] { EHeroSkill.RopeHook, EHeroSkill.Throw, EHeroSkill.Whirlwind } },
+            { "Toemaseung", new[] { EHeroSkill.StaffWave, EHeroSkill.SealTalisman, EHeroSkill.GreatRite } },
         };
 
         private static readonly float[] PhaseFractions = { 0.85f, 0.65f, 0.45f };
@@ -72,8 +95,6 @@ namespace Lair.Tests.EditMode
             }
         }
 
-        private static string Pascal(string key) => char.ToUpperInvariant(key[0]) + key.Substring(1);
-
         private static void RemoveParam(HeroSkillDataSet data, EHeroSkill skill, string key)
         {
             List<HeroSkill_ParamRow> rows = new List<HeroSkill_ParamRow>(data.Params);
@@ -108,17 +129,17 @@ namespace Lair.Tests.EditMode
         //# --- 출하 데이터 구조 ---
 
         [Test]
-        public void 필수_수치_표_합계는_97이고_EHeroSkill_15종_전부를_덮는다()
+        public void 필수_수치_표_합계는_171이고_EHeroSkill_30종_전부를_덮는다()
         {
             int total = 0;
             foreach (EHeroSkill id in AllSkills())
             {
-                Assert.IsTrue(RequiredKeys.ContainsKey(id), id.ToString());
                 total += RequiredKeys[id].Length;
             }
 
-            Assert.AreEqual(15, RequiredKeys.Count);
-            Assert.AreEqual(97, total);
+            Assert.AreEqual(30, Enum.GetValues(typeof(EHeroSkill)).Length, "EHeroSkill 값 수");
+            Assert.AreEqual(30, RequiredKeys.Count);
+            Assert.AreEqual(171, total);
         }
 
         [TestCaseSource(nameof(AllSkills))]
@@ -130,7 +151,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 출하_영웅_5명의_구간은_기획서_표_스킬과_HP_비율_순서다()
+        public void 출하_영웅_10명의_구간은_기획서_표_스킬과_HP_비율_순서다()
         {
             CollectionAssert.AreEquivalent(HeroLoadouts.Keys, _chapters.HeroIds);
             foreach (KeyValuePair<string, EHeroSkill[]> pair in HeroLoadouts)
@@ -150,11 +171,12 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 출하_스킬_이름은_Strings_문구와_같다()
         {
-            for (int i = 0; i < 15; i++)
+            foreach (EHeroSkill id in AllSkills())
             {
-                EHeroSkill id = (EHeroSkill)i;
+                int i = (int)id;
+                int nameKey = i < 3 ? 1617 + i : i < 6 ? 2158 + (i - 3) : i < 15 ? 1623 + (i - 6) : 1700 + (i - 15);
 
-                Assert.AreEqual(WorldMapTestSupport.Text(1617 + i), _shipped.GetSkill(id).DisplayName, id.ToString());
+                Assert.AreEqual(WorldMapTestSupport.Text(nameKey), _shipped.GetSkill(id).DisplayName, id.ToString());
             }
         }
 
@@ -169,7 +191,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 세_표가_모두_null이면_스킬_15종과_영웅_5명_누락을_한꺼번에_보고한다()
+        public void 세_표가_모두_null이면_스킬_30종과_영웅_10명_누락을_한꺼번에_보고한다()
         {
             ChapterDataException e = BuildEdgeTestKit.Fails(() => Build(new HeroSkillDataSet()));
 
@@ -181,7 +203,7 @@ namespace Lair.Tests.EditMode
             {
                 StringAssert.Contains("영웅 " + heroId + " 의 행이 없음", e.Message);
             }
-            Assert.AreEqual(20, BuildEdgeTestKit.Violations(e).Length, e.Message);
+            Assert.AreEqual(40, BuildEdgeTestKit.Violations(e).Length, e.Message);
         }
 
         [Test]
@@ -191,7 +213,7 @@ namespace Lair.Tests.EditMode
 
             ChapterDataException e = BuildEdgeTestKit.Fails(() => Build(data));
 
-            Assert.AreEqual(20, BuildEdgeTestKit.Violations(e).Length, e.Message);
+            Assert.AreEqual(40, BuildEdgeTestKit.Violations(e).Length, e.Message);
         }
 
         //# --- HeroSkill ---
@@ -200,13 +222,13 @@ namespace Lair.Tests.EditMode
         [TestCase("")]
         [TestCase(null)]
         [TestCase("0")]
-        [TestCase("dashstrike")]
+        [TestCase("bellsmash")]
         public void 스킬_id가_EHeroSkill_값명이_아니면_위반이고_원래_스킬은_누락으로_보고한다(string skillId)
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             data.Skills[0].skillId = skillId;
 
-            AssertFails(data, "HeroSkill.json skillId '" + skillId + "' 가 EHeroSkill 에 없음", "HeroSkill.json 에 DashStrike 행이 없음");
+            AssertFails(data, "HeroSkill.json skillId '" + skillId + "' 가 EHeroSkill 에 없음", "HeroSkill.json 에 BellSmash 행이 없음");
         }
 
         [Test]
@@ -215,16 +237,16 @@ namespace Lair.Tests.EditMode
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             data.Skills[3] = null;
 
-            AssertFails(data, "HeroSkill.json skillId '' 가 EHeroSkill 에 없음", "HeroSkill.json 에 PiercingShot 행이 없음");
+            AssertFails(data, "HeroSkill.json skillId '' 가 EHeroSkill 에 없음", "HeroSkill.json 에 LanternEmber 행이 없음");
         }
 
         [Test]
         public void 스킬_id가_중복이면_오류다()
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-            data.Skills[1].skillId = "DashStrike";
+            data.Skills[1].skillId = "BellSmash";
 
-            AssertFails(data, "HeroSkill.json skillId DashStrike 중복", "HeroSkill.json 에 AoeNova 행이 없음");
+            AssertFails(data, "HeroSkill.json skillId BellSmash 중복", "HeroSkill.json 에 EarRinging 행이 없음");
         }
 
         [TestCase(0)]
@@ -236,7 +258,7 @@ namespace Lair.Tests.EditMode
             data.Skills[2].nameKey = nameKey;
             Func<int, bool> exists = id => id != 99999 && Exists(id);
 
-            BuildEdgeTestKit.AssertFails(() => Build(data, exists), "HeroSkill[OrbitingBlade].nameKey " + nameKey + " 가 Strings_Ko 에 없음");
+            BuildEdgeTestKit.AssertFails(() => Build(data, exists), "HeroSkill[GreatToll].nameKey " + nameKey + " 가 Strings_Ko 에 없음");
         }
 
         [Test]
@@ -244,7 +266,7 @@ namespace Lair.Tests.EditMode
         {
             HeroSkillDatabase db = HeroSkillDatabase.Build(WorldMapTestSupport.ShippedHeroSkillData(), _chapters, id => true, id => null);
 
-            Assert.AreEqual(string.Empty, db.GetSkill(EHeroSkill.DashStrike).DisplayName);
+            Assert.AreEqual(string.Empty, db.GetSkill(EHeroSkill.BellSmash).DisplayName);
         }
 
         [Test]
@@ -252,6 +274,12 @@ namespace Lair.Tests.EditMode
         {
             Assert.IsNull(_shipped.GetSkill((EHeroSkill)999));
             Assert.IsNull(_shipped.GetSkill((EHeroSkill)(-1)));
+        }
+
+        [TestCaseSource(nameof(AllSkills))]
+        public void 출하_스킬은_팩토리에서_런타임까지_만들어진다(EHeroSkill id)
+        {
+            Assert.IsNotNull(HeroSkillData.Create(_shipped.GetSkill(id)).CreateRuntime(), id.ToString());
         }
 
         //# --- HeroSkill_Param ---
@@ -295,36 +323,13 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(RequiredKeys[id].Length, BuildEdgeTestKit.Violations(e).Length, e.Message);
         }
 
-        //# 정수 키 집합의 독립 기준 — 스킬 클래스가 int 로 읽는 프로퍼티(int)가 곧 정수 키다. 검증의 IntParams 표가 이와 어긋나면 여기서 잡힌다.
-        [TestCaseSource(nameof(AllSkills))]
-        public void 클래스가_int로_읽는_키는_소수_값이_위반이고_float_키는_소수가_통과한다(EHeroSkill id)
-        {
-            HeroSkillData skill = HeroSkillData.Create(_shipped.GetSkill(id));
-            foreach (string key in RequiredKeys[id])
-            {
-                System.Reflection.PropertyInfo prop = skill.GetType().GetProperty(Pascal(key));
-                Assert.IsNotNull(prop, id + "." + Pascal(key));
-                HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-                FindParam(data, id, key).value += 0.5f;
-
-                if (prop.PropertyType == typeof(int))
-                {
-                    ChapterDataException e = BuildEdgeTestKit.Fails(() => Build(data));
-                    StringAssert.Contains("HeroSkill_Param[" + id + "/" + key + "]", e.Message, key);
-                    StringAssert.Contains("는 정수여야 함", e.Message, key);
-                    continue;
-                }
-                Assert.DoesNotThrow(() => Build(data), id + "/" + key);
-            }
-        }
-
         [Test]
         public void 수치_행의_복합키가_중복이면_오류다()
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-            AddParam(data, "AoeNova", "radius", 9f);
+            AddParam(data, "EarRinging", "radius", 9f);
 
-            AssertFails(data, "복합키 중복: AoeNova/radius");
+            AssertFails(data, "복합키 중복: EarRinging/radius");
         }
 
         [Test]
@@ -332,8 +337,8 @@ namespace Lair.Tests.EditMode
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
 
-            Assert.IsNotNull(FindParam(data, EHeroSkill.DashStrike, "damage"));
-            Assert.IsNotNull(FindParam(data, EHeroSkill.AoeNova, "damage"));
+            Assert.IsNotNull(FindParam(data, EHeroSkill.BellSmash, "damage"));
+            Assert.IsNotNull(FindParam(data, EHeroSkill.EarRinging, "damage"));
             Assert.DoesNotThrow(() => Build(data));
         }
 
@@ -355,7 +360,7 @@ namespace Lair.Tests.EditMode
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             data.Params[0] = null;
 
-            AssertFails(data, "HeroSkill_Param.json skillId '' 가 HeroSkill.json 에 없음", "HeroSkill_Param.json 에 DashStrike/damage 가 없음");
+            AssertFails(data, "HeroSkill_Param.json skillId '' 가 HeroSkill.json 에 없음", "HeroSkill_Param.json 에 BellSmash/cooldown 가 없음");
         }
 
         [TestCase("")]
@@ -363,9 +368,9 @@ namespace Lair.Tests.EditMode
         public void 수치_행의_paramKey가_비어_있으면_위반이다(string paramKey)
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-            AddParam(data, "AoeNova", paramKey, 1f);
+            AddParam(data, "EarRinging", paramKey, 1f);
 
-            AssertFails(data, "HeroSkill_Param.json AoeNova 의 paramKey 가 비어 있음");
+            AssertFails(data, "HeroSkill_Param.json EarRinging 의 paramKey 가 비어 있음");
         }
 
         [TestCase(0f)]
@@ -375,30 +380,30 @@ namespace Lair.Tests.EditMode
         public void 수치_값이_0_이하이거나_NaN이면_위반이다(float value)
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-            FindParam(data, EHeroSkill.AoeNova, "cooldown").value = value;
+            FindParam(data, EHeroSkill.EarRinging, "cooldown").value = value;
 
-            AssertFails(data, "HeroSkill_Param[AoeNova/cooldown].value");
+            AssertFails(data, "HeroSkill_Param[EarRinging/cooldown].value");
         }
 
         [Test]
         public void 수치_값이_0에_가까운_양수면_통과한다()
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-            FindParam(data, EHeroSkill.AoeNova, "cooldown").value = 0.0001f;
+            FindParam(data, EHeroSkill.EarRinging, "cooldown").value = 0.0001f;
 
-            Assert.AreEqual(0.0001f, Build(data).GetSkill(EHeroSkill.AoeNova).Params.Get("cooldown"), 0f);
+            Assert.AreEqual(0.0001f, Build(data).GetSkill(EHeroSkill.EarRinging).Params.Get("cooldown"), 0f);
         }
 
         [Test]
         public void 정수_키에_정수_값이면_통과하고_소수_값이면_위반이다()
         {
             HeroSkillDataSet whole = WorldMapTestSupport.ShippedHeroSkillData();
-            FindParam(whole, EHeroSkill.AoeNova, "damage").value = 101f;
+            FindParam(whole, EHeroSkill.EarRinging, "damage").value = 101f;
             HeroSkillDataSet fraction = WorldMapTestSupport.ShippedHeroSkillData();
-            FindParam(fraction, EHeroSkill.AoeNova, "damage").value = 100.4f;
+            FindParam(fraction, EHeroSkill.EarRinging, "damage").value = 100.4f;
 
-            Assert.AreEqual(101, Build(whole).GetSkill(EHeroSkill.AoeNova).Params.GetInt("damage"));
-            AssertFails(fraction, "HeroSkill_Param[AoeNova/damage].value 100.4 는 정수여야 함");
+            Assert.AreEqual(101, Build(whole).GetSkill(EHeroSkill.EarRinging).Params.GetInt("damage"));
+            AssertFails(fraction, "HeroSkill_Param[EarRinging/damage].value 100.4 는 정수여야 함");
         }
 
         //# --- HeroArchetype_Skill ---
@@ -451,7 +456,7 @@ namespace Lair.Tests.EditMode
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             List<HeroArchetype_SkillRow> rows = new List<HeroArchetype_SkillRow>(data.Phases);
-            rows.Add(new HeroArchetype_SkillRow { heroId = "Knight", phaseIndex = 2, hpFraction = 0.5f, skillId = "DashStrike" });
+            rows.Add(new HeroArchetype_SkillRow { heroId = "Knight", phaseIndex = 2, hpFraction = 0.5f, skillId = "BellSmash" });
             data.Phases = rows.ToArray();
 
             AssertFails(data, "복합키 중복: Knight/2");
@@ -537,13 +542,13 @@ namespace Lair.Tests.EditMode
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             List<HeroArchetype_SkillRow> rows = new List<HeroArchetype_SkillRow>(data.Phases);
-            rows.Add(new HeroArchetype_SkillRow { heroId = "Knight", phaseIndex = 4, hpFraction = 0.25f, skillId = "Sanctuary" });
+            rows.Add(new HeroArchetype_SkillRow { heroId = "Knight", phaseIndex = 4, hpFraction = 0.25f, skillId = "GreatRite" });
             data.Phases = rows.ToArray();
 
             IReadOnlyList<HeroSkillPhaseEntry> phases = Build(data).GetPhases("Knight");
 
             Assert.AreEqual(4, phases.Count);
-            Assert.AreEqual(EHeroSkill.Sanctuary, phases[3].Skill);
+            Assert.AreEqual(EHeroSkill.GreatRite, phases[3].Skill);
             Assert.AreEqual(0.25f, phases[3].HpFraction, 0f);
         }
 
@@ -625,7 +630,7 @@ namespace Lair.Tests.EditMode
             float[] gates = HeroSkillDatabase.GateFractionsOf(WorldMapTestSupport.ShippedHeroSkillData());
 
             CollectionAssert.AreEquivalent(PhaseFractions, gates);
-            Assert.AreEqual(3, gates.Length, "영웅 5명 x 구간 3 = 15행이 3종으로 중복 제거");
+            Assert.AreEqual(3, gates.Length, "영웅 10명 x 구간 3 = 30행이 3종으로 중복 제거");
         }
 
         //# --- 위반 수집 ---
@@ -635,17 +640,17 @@ namespace Lair.Tests.EditMode
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             data.Skills[0].nameKey = 0;
-            RemoveParam(data, EHeroSkill.AoeNova, "radius");
-            AddParam(data, "Sanctuary", "bogus", 1f);
+            RemoveParam(data, EHeroSkill.EarRinging, "radius");
+            AddParam(data, "GreatRite", "bogus", 1f);
             FindPhase(data, "Knight", 2).hpFraction = 0.95f;
             FindPhase(data, "Archer", 1).skillId = "Bogus";
             RemovePhases(data, row => row.heroId == "Paladin");
 
             ChapterDataException e = BuildEdgeTestKit.Fails(() => Build(data));
 
-            StringAssert.Contains("HeroSkill[DashStrike].nameKey 0", e.Message);
-            StringAssert.Contains("AoeNova/radius 가 없음", e.Message);
-            StringAssert.Contains("Sanctuary/bogus", e.Message);
+            StringAssert.Contains("HeroSkill[BellSmash].nameKey 0", e.Message);
+            StringAssert.Contains("EarRinging/radius 가 없음", e.Message);
+            StringAssert.Contains("GreatRite/bogus", e.Message);
             StringAssert.Contains("HeroArchetype_Skill[Knight/2].hpFraction", e.Message);
             StringAssert.Contains("HeroArchetype_Skill[Archer/1].skillId 'Bogus'", e.Message);
             StringAssert.Contains("영웅 Paladin 의 행이 없음", e.Message);

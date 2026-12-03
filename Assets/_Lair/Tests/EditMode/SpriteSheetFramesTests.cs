@@ -215,29 +215,5 @@ namespace Lair.Tests.EditMode
             }
         }
 
-        [Test]
-        public void 궤도_공전각도별_프레임은_기획서_표와_일치한다()
-        {
-            //# 기획서 §10 — 시트는 시계 방향이라 위상 반전(1 − frac). 0→0, 90→18, 180→12, 270→6.
-            Assert.AreEqual(0, OrbitFrame(0f));
-            Assert.AreEqual(18, OrbitFrame(90f));
-            Assert.AreEqual(12, OrbitFrame(180f));
-            Assert.AreEqual(6, OrbitFrame(270f));
-            Assert.AreEqual(0, OrbitFrame(360f));
-        }
-
-        [Test]
-        public void 궤도_음수각도도_범위내이며_양의_등가각과_같다()
-        {
-            int f = OrbitFrame(-90f);
-            Assert.GreaterOrEqual(f, 0);
-            Assert.Less(f, 24);
-            Assert.AreEqual(OrbitFrame(270f), f);
-        }
-
-        private static int OrbitFrame(float angleDeg)
-        {
-            return SpriteSheetFrames.PhaseFrame(1f - OrbitingBladeRuntime.OrbitPhase(angleDeg), 24);
-        }
     }
 }

@@ -1,991 +1,91 @@
 [
   {
     "_skillId": "영웅 스킬 ID",
-    "skillId": "DashStrike",
-    "_paramKey": "스킬 파라미터 이름",
-    "paramKey": "damage",
-    "_value": "정수 의미 값(damage·tickCount 등)도 float 로 저장하고 읽을 때 반올림",
-    "value": 80
-  },
-  {
-    "skillId": "DashStrike",
+    "skillId": "BellSmash",
+    "_paramKey": "스킬 수치 이름 (hero-skill-sets.md 의 paramKey)",
     "paramKey": "cooldown",
-    "value": 3
-  },
-  {
-    "skillId": "DashStrike",
-    "paramKey": "dashLength",
-    "value": 3
-  },
-  {
-    "skillId": "DashStrike",
-    "paramKey": "coneHalfAngle",
-    "value": 180
-  },
-  {
-    "skillId": "DashStrike",
-    "paramKey": "knockbackStrength",
-    "value": 1
-  },
-  {
-    "skillId": "DashStrike",
-    "paramKey": "centroidRadius",
-    "value": 5
-  },
-  {
-    "skillId": "AoeNova",
-    "paramKey": "damage",
-    "value": 100
-  },
-  {
-    "skillId": "AoeNova",
-    "paramKey": "cooldown",
-    "value": 5
-  },
-  {
-    "skillId": "AoeNova",
-    "paramKey": "radius",
-    "value": 3.5
-  },
-  {
-    "skillId": "AoeNova",
-    "paramKey": "knockbackStrength",
-    "value": 3
-  },
-  {
-    "skillId": "OrbitingBlade",
-    "paramKey": "damage",
-    "value": 30
-  },
-  {
-    "skillId": "OrbitingBlade",
-    "paramKey": "hitInterval",
-    "value": 0.3
-  },
-  {
-    "skillId": "OrbitingBlade",
-    "paramKey": "orbitRadius",
-    "value": 1.4
-  },
-  {
-    "skillId": "OrbitingBlade",
-    "paramKey": "bladeSphereRadius",
-    "value": 0.9
-  },
-  {
-    "skillId": "OrbitingBlade",
-    "paramKey": "bladeCount",
-    "value": 3
-  },
-  {
-    "skillId": "OrbitingBlade",
-    "paramKey": "rotationSpeedDeg",
-    "value": 180
-  },
-  {
-    "skillId": "PiercingShot",
-    "paramKey": "damage",
-    "value": 70
-  },
-  {
-    "skillId": "PiercingShot",
-    "paramKey": "cooldown",
+    "_value": "수치. 단위는 paramKey 별 — Sec 초, damage 피해, Mul 배율, Deg 도, Percent 비율(0~1), 그 밖의 거리는 유닛. damage·max·count 류는 정수",
     "value": 4
   },
   {
-    "skillId": "PiercingShot",
-    "paramKey": "lineLength",
-    "value": 9
-  },
-  {
-    "skillId": "PiercingShot",
-    "paramKey": "lineHalfWidth",
-    "value": 0.6
-  },
-  {
-    "skillId": "PiercingShot",
-    "paramKey": "knockbackStrength",
-    "value": 0.5
-  },
-  {
-    "skillId": "PiercingShot",
-    "paramKey": "centroidRadius",
-    "value": 8
-  },
-  {
-    "skillId": "ArrowVolley",
-    "paramKey": "damagePerTick",
-    "value": 40
-  },
-  {
-    "skillId": "ArrowVolley",
-    "paramKey": "tickCount",
-    "value": 3
-  },
-  {
-    "skillId": "ArrowVolley",
-    "paramKey": "tickIntervalSec",
-    "value": 0.5
-  },
-  {
-    "skillId": "ArrowVolley",
-    "paramKey": "radius",
-    "value": 2.8
-  },
-  {
-    "skillId": "ArrowVolley",
-    "paramKey": "cooldown",
-    "value": 8
-  },
-  {
-    "skillId": "ArrowVolley",
-    "paramKey": "targetSearchRadius",
-    "value": 7
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "damage",
-    "value": 30
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "cooldown",
-    "value": 10
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "leapDistance",
-    "value": 4.5
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "leapDurationSec",
-    "value": 0.25
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "blastRadius",
-    "value": 2
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "knockbackStrength",
-    "value": 2.5
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "Evade",
-    "paramKey": "triggerRadius",
-    "value": 2
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "damage",
-    "value": 120
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "cooldown",
-    "value": 6
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "blinkRange",
-    "value": 9
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "minBlinkDistance",
-    "value": 2.5
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "arriveOffset",
-    "value": 1.2
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "invulnerableSec",
-    "value": 0.3
-  },
-  {
-    "skillId": "ShadowStrike",
-    "paramKey": "killRefundFraction",
-    "value": 0.5
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "damagePerTick",
-    "value": 35
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "tickCount",
-    "value": 4
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "tickIntervalSec",
-    "value": 0.3
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "radius",
-    "value": 2.4
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "cooldown",
-    "value": 9
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "damageTakenMul",
-    "value": 0.7
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "triggerMonsterCount",
-    "value": 2
-  },
-  {
-    "skillId": "BladeWhirl",
-    "paramKey": "triggerRadius",
-    "value": 2.4
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "radius",
-    "value": 3
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "durationSec",
-    "value": 3
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "monsterSpeedMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "monsterRangeMul",
-    "value": 0.5
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "monsterMinRange",
-    "value": 0.8
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "cooldown",
-    "value": 12
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "triggerMonsterCount",
-    "value": 4
-  },
-  {
-    "skillId": "SmokeBomb",
-    "paramKey": "triggerRadius",
-    "value": 2.4
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "damage",
-    "value": 90
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "cooldown",
-    "value": 7
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "leapRange",
-    "value": 8
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "minLeapDistance",
-    "value": 3
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "leapDurationSec",
-    "value": 0.3
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "invulnerableSec",
-    "value": 0.3
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "slamRadius",
-    "value": 2.6
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "knockbackStrength",
-    "value": 1.5
-  },
-  {
-    "skillId": "CrushingLeap",
-    "paramKey": "clusterRadius",
-    "value": 2.2
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "damage",
-    "value": 40
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "cooldown",
-    "value": 10
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "pullRadius",
-    "value": 5
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "maxTargets",
-    "value": 6
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "pullToDistance",
-    "value": 1.5
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "pullDurationSec",
-    "value": 0.4
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "triggerMonsterCount",
-    "value": 4
-  },
-  {
-    "skillId": "ChainPull",
-    "paramKey": "triggerRadius",
-    "value": 5
-  },
-  {
-    "skillId": "BloodFrenzy",
-    "paramKey": "durationSec",
-    "value": 6
-  },
-  {
-    "skillId": "BloodFrenzy",
-    "paramKey": "attackCooldownMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "BloodFrenzy",
-    "paramKey": "damageTakenMul",
-    "value": 1.2
-  },
-  {
-    "skillId": "BloodFrenzy",
-    "paramKey": "cooldown",
-    "value": 18
-  },
-  {
-    "skillId": "BloodFrenzy",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "BloodFrenzy",
-    "paramKey": "triggerRadius",
-    "value": 2.2
-  },
-  {
-    "skillId": "JudgmentHammer",
-    "paramKey": "damage",
-    "value": 110
-  },
-  {
-    "skillId": "JudgmentHammer",
-    "paramKey": "cooldown",
-    "value": 6
-  },
-  {
-    "skillId": "JudgmentHammer",
-    "paramKey": "radius",
-    "value": 2.4
-  },
-  {
-    "skillId": "JudgmentHammer",
-    "paramKey": "stunSec",
-    "value": 0.6
-  },
-  {
-    "skillId": "JudgmentHammer",
-    "paramKey": "castRange",
-    "value": 5
-  },
-  {
-    "skillId": "PurifyingLight",
-    "paramKey": "triggerDebuffCount",
-    "value": 2
-  },
-  {
-    "skillId": "PurifyingLight",
-    "paramKey": "healPercent",
-    "value": 0.08
-  },
-  {
-    "skillId": "PurifyingLight",
-    "paramKey": "cooldown",
-    "value": 12
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "durationSec",
-    "value": 6
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "damageTakenMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "radius",
-    "value": 2.6
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "monsterSpeedMul",
-    "value": 0.7
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "cooldown",
-    "value": 18
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "Sanctuary",
-    "paramKey": "triggerRadius",
-    "value": 2.6
-  },
-  {
-    "skillId": "ShieldRush",
+    "skillId": "BellSmash",
     "paramKey": "damage",
     "value": 60
   },
   {
-    "skillId": "ShieldRush",
-    "paramKey": "cooldown",
-    "value": 4
-  },
-  {
-    "skillId": "ShieldRush",
-    "paramKey": "dashLength",
+    "skillId": "BellSmash",
+    "paramKey": "range",
     "value": 3
   },
   {
-    "skillId": "ShieldRush",
-    "paramKey": "coneHalfAngle",
-    "value": 90
+    "skillId": "BellSmash",
+    "paramKey": "halfAngleDeg",
+    "value": 55
   },
   {
-    "skillId": "ShieldRush",
-    "paramKey": "knockbackStrength",
-    "value": 2.5
-  },
-  {
-    "skillId": "ShieldRush",
-    "paramKey": "centroidRadius",
-    "value": 5
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "durationSec",
-    "value": 5
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "damageTakenMul",
-    "value": 0.7
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "radius",
-    "value": 2.2
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "monsterSpeedMul",
-    "value": 0.85
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "cooldown",
-    "value": 16
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "GuardFormation",
-    "paramKey": "triggerRadius",
-    "value": 2.2
-  },
-  {
-    "skillId": "MilitaryCommand",
-    "paramKey": "durationSec",
-    "value": 6
-  },
-  {
-    "skillId": "MilitaryCommand",
-    "paramKey": "attackCooldownMul",
-    "value": 0.7
-  },
-  {
-    "skillId": "MilitaryCommand",
-    "paramKey": "damageTakenMul",
-    "value": 1.1
-  },
-  {
-    "skillId": "MilitaryCommand",
-    "paramKey": "cooldown",
-    "value": 20
-  },
-  {
-    "skillId": "MilitaryCommand",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "MilitaryCommand",
-    "paramKey": "triggerRadius",
-    "value": 2.2
-  },
-  {
-    "skillId": "PenetratingArrow",
-    "paramKey": "damage",
-    "value": 75
-  },
-  {
-    "skillId": "PenetratingArrow",
-    "paramKey": "cooldown",
-    "value": 4
-  },
-  {
-    "skillId": "PenetratingArrow",
-    "paramKey": "lineLength",
-    "value": 11
-  },
-  {
-    "skillId": "PenetratingArrow",
-    "paramKey": "lineHalfWidth",
-    "value": 0.6
-  },
-  {
-    "skillId": "PenetratingArrow",
-    "paramKey": "knockbackStrength",
-    "value": 0.5
-  },
-  {
-    "skillId": "PenetratingArrow",
-    "paramKey": "centroidRadius",
-    "value": 10
-  },
-  {
-    "skillId": "ArrowBarrage",
-    "paramKey": "damagePerTick",
-    "value": 40
-  },
-  {
-    "skillId": "ArrowBarrage",
-    "paramKey": "tickCount",
-    "value": 5
-  },
-  {
-    "skillId": "ArrowBarrage",
-    "paramKey": "tickIntervalSec",
-    "value": 0.4
-  },
-  {
-    "skillId": "ArrowBarrage",
-    "paramKey": "radius",
-    "value": 2.8
-  },
-  {
-    "skillId": "ArrowBarrage",
-    "paramKey": "cooldown",
-    "value": 9
-  },
-  {
-    "skillId": "ArrowBarrage",
-    "paramKey": "targetSearchRadius",
-    "value": 8
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "damage",
-    "value": 30
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "cooldown",
-    "value": 10
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "leapDistance",
-    "value": 5
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "leapDurationSec",
-    "value": 0.25
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "blastRadius",
-    "value": 2
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "knockbackStrength",
-    "value": 2.5
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "WindStep",
-    "paramKey": "triggerRadius",
-    "value": 2
-  },
-  {
-    "skillId": "MoonlitBlink",
-    "paramKey": "damage",
-    "value": 120
-  },
-  {
-    "skillId": "MoonlitBlink",
-    "paramKey": "cooldown",
-    "value": 6
-  },
-  {
-    "skillId": "MoonlitBlink",
-    "paramKey": "blinkRange",
-    "value": 10
-  },
-  {
-    "skillId": "MoonlitBlink",
-    "paramKey": "minBlinkDistance",
-    "value": 2.5
-  },
-  {
-    "skillId": "MoonlitBlink",
-    "paramKey": "arriveOffset",
+    "skillId": "BellSmash",
+    "paramKey": "knockback",
     "value": 1.2
   },
   {
-    "skillId": "MoonlitBlink",
-    "paramKey": "invulnerableSec",
-    "value": 0.3
+    "skillId": "EarRinging",
+    "paramKey": "cooldown",
+    "value": 8
   },
   {
-    "skillId": "MoonlitBlink",
-    "paramKey": "killRefundFraction",
-    "value": 0.7
-  },
-  {
-    "skillId": "DaggerDance",
-    "paramKey": "damagePerTick",
+    "skillId": "EarRinging",
+    "paramKey": "damage",
     "value": 35
   },
   {
-    "skillId": "DaggerDance",
-    "paramKey": "tickCount",
+    "skillId": "EarRinging",
+    "paramKey": "radius",
+    "value": 3.5
+  },
+  {
+    "skillId": "EarRinging",
+    "paramKey": "markSec",
     "value": 5
   },
   {
-    "skillId": "DaggerDance",
-    "paramKey": "tickIntervalSec",
-    "value": 0.25
-  },
-  {
-    "skillId": "DaggerDance",
-    "paramKey": "radius",
-    "value": 2.4
-  },
-  {
-    "skillId": "DaggerDance",
-    "paramKey": "cooldown",
-    "value": 9
-  },
-  {
-    "skillId": "DaggerDance",
-    "paramKey": "damageTakenMul",
-    "value": 0.7
-  },
-  {
-    "skillId": "DaggerDance",
+    "skillId": "EarRinging",
     "paramKey": "triggerMonsterCount",
     "value": 2
   },
   {
-    "skillId": "DaggerDance",
-    "paramKey": "triggerRadius",
-    "value": 2.4
-  },
-  {
-    "skillId": "FogBomb",
-    "paramKey": "radius",
-    "value": 3
-  },
-  {
-    "skillId": "FogBomb",
-    "paramKey": "durationSec",
-    "value": 3
-  },
-  {
-    "skillId": "FogBomb",
-    "paramKey": "monsterSpeedMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "FogBomb",
-    "paramKey": "monsterRangeMul",
-    "value": 0.5
-  },
-  {
-    "skillId": "FogBomb",
-    "paramKey": "monsterMinRange",
-    "value": 0.8
-  },
-  {
-    "skillId": "FogBomb",
+    "skillId": "GreatToll",
     "paramKey": "cooldown",
-    "value": 12
+    "value": 11
   },
   {
-    "skillId": "FogBomb",
-    "paramKey": "triggerMonsterCount",
-    "value": 4
-  },
-  {
-    "skillId": "FogBomb",
-    "paramKey": "triggerRadius",
-    "value": 2.4
-  },
-  {
-    "skillId": "GroundSlam",
+    "skillId": "GreatToll",
     "paramKey": "damage",
-    "value": 95
+    "value": 55
   },
   {
-    "skillId": "GroundSlam",
-    "paramKey": "cooldown",
-    "value": 7
+    "skillId": "GreatToll",
+    "paramKey": "radius",
+    "value": 5
   },
   {
-    "skillId": "GroundSlam",
-    "paramKey": "leapRange",
-    "value": 8
-  },
-  {
-    "skillId": "GroundSlam",
-    "paramKey": "minLeapDistance",
-    "value": 3
-  },
-  {
-    "skillId": "GroundSlam",
-    "paramKey": "leapDurationSec",
-    "value": 0.3
-  },
-  {
-    "skillId": "GroundSlam",
-    "paramKey": "invulnerableSec",
-    "value": 0.3
-  },
-  {
-    "skillId": "GroundSlam",
-    "paramKey": "slamRadius",
-    "value": 2.8
-  },
-  {
-    "skillId": "GroundSlam",
-    "paramKey": "knockbackStrength",
+    "skillId": "GreatToll",
+    "paramKey": "chargeSec",
     "value": 1.5
   },
   {
-    "skillId": "GroundSlam",
-    "paramKey": "clusterRadius",
-    "value": 2.4
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "damage",
-    "value": 40
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "cooldown",
-    "value": 10
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "pullRadius",
-    "value": 5
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "maxTargets",
-    "value": 6
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "pullToDistance",
-    "value": 1.6
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "pullDurationSec",
-    "value": 0.4
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "triggerMonsterCount",
-    "value": 4
-  },
-  {
-    "skillId": "RopePull",
-    "paramKey": "triggerRadius",
-    "value": 5
-  },
-  {
-    "skillId": "DrunkenFury",
-    "paramKey": "durationSec",
-    "value": 6
-  },
-  {
-    "skillId": "DrunkenFury",
-    "paramKey": "attackCooldownMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "DrunkenFury",
-    "paramKey": "damageTakenMul",
-    "value": 1.2
-  },
-  {
-    "skillId": "DrunkenFury",
-    "paramKey": "cooldown",
-    "value": 18
-  },
-  {
-    "skillId": "DrunkenFury",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "DrunkenFury",
-    "paramKey": "triggerRadius",
-    "value": 2.2
-  },
-  {
-    "skillId": "StaffStrike",
-    "paramKey": "damage",
-    "value": 100
-  },
-  {
-    "skillId": "StaffStrike",
-    "paramKey": "cooldown",
-    "value": 6
-  },
-  {
-    "skillId": "StaffStrike",
-    "paramKey": "radius",
-    "value": 2.6
-  },
-  {
-    "skillId": "StaffStrike",
-    "paramKey": "stunSec",
-    "value": 0.8
-  },
-  {
-    "skillId": "StaffStrike",
-    "paramKey": "castRange",
-    "value": 5
-  },
-  {
-    "skillId": "Exorcism",
-    "paramKey": "triggerDebuffCount",
+    "skillId": "GreatToll",
+    "paramKey": "markedMul",
     "value": 2
   },
   {
-    "skillId": "Exorcism",
-    "paramKey": "healPercent",
-    "value": 0.08
+    "skillId": "GreatToll",
+    "paramKey": "stunSec",
+    "value": 1
   },
   {
-    "skillId": "Exorcism",
+    "skillId": "LanternEmber",
     "paramKey": "cooldown",
-    "value": 12
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "durationSec",
-    "value": 6
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "damageTakenMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "radius",
-    "value": 2.8
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "monsterSpeedMul",
-    "value": 0.6
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "cooldown",
-    "value": 18
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "triggerMonsterCount",
-    "value": 3
-  },
-  {
-    "skillId": "TalismanBarrier",
-    "paramKey": "triggerRadius",
-    "value": 2.8
+    "value": 4
   },
   {
     "skillId": "LanternEmber",
@@ -999,28 +99,18 @@
   },
   {
     "skillId": "LanternEmber",
-    "paramKey": "tickCount",
-    "value": 2
-  },
-  {
-    "skillId": "LanternEmber",
-    "paramKey": "tickIntervalSec",
-    "value": 0.5
-  },
-  {
-    "skillId": "LanternEmber",
     "paramKey": "radius",
     "value": 1.1
   },
   {
     "skillId": "LanternEmber",
-    "paramKey": "cooldown",
+    "paramKey": "durationSec",
     "value": 4
   },
   {
     "skillId": "LanternEmber",
-    "paramKey": "targetSearchRadius",
-    "value": 8
+    "paramKey": "tickIntervalSec",
+    "value": 0.5
   },
   {
     "skillId": "LanternEmber",
@@ -1028,19 +118,9 @@
     "value": 0.25
   },
   {
-    "skillId": "LanternTrail",
-    "paramKey": "damagePerTick",
-    "value": 20
-  },
-  {
-    "skillId": "LanternTrail",
-    "paramKey": "tickCount",
-    "value": 3
-  },
-  {
-    "skillId": "LanternTrail",
-    "paramKey": "tickIntervalSec",
-    "value": 0.5
+    "skillId": "LanternEmber",
+    "paramKey": "targetSearchRadius",
+    "value": 8
   },
   {
     "skillId": "LanternTrail",
@@ -1049,8 +129,8 @@
   },
   {
     "skillId": "LanternTrail",
-    "paramKey": "triggerRadius",
-    "value": 2.5
+    "paramKey": "damagePerTick",
+    "value": 18
   },
   {
     "skillId": "LanternTrail",
@@ -1068,38 +148,713 @@
     "value": 0.65
   },
   {
-    "skillId": "GuidingLanterns",
+    "skillId": "LanternTrail",
+    "paramKey": "durationSec",
+    "value": 2
+  },
+  {
+    "skillId": "LanternTrail",
+    "paramKey": "tickIntervalSec",
+    "value": 0.5
+  },
+  {
+    "skillId": "LanternTrail",
+    "paramKey": "triggerRadius",
+    "value": 2.5
+  },
+  {
+    "skillId": "LanternIgnition",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "LanternIgnition",
     "paramKey": "damage",
     "value": 80
   },
   {
-    "skillId": "GuidingLanterns",
-    "paramKey": "cooldown",
-    "value": 10
+    "skillId": "LanternIgnition",
+    "paramKey": "widthMul",
+    "value": 1.6
   },
   {
-    "skillId": "GuidingLanterns",
+    "skillId": "LanternIgnition",
+    "paramKey": "warningSec",
+    "value": 0.7
+  },
+  {
+    "skillId": "NeedleThrow",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "NeedleThrow",
+    "paramKey": "damage",
+    "value": 45
+  },
+  {
+    "skillId": "NeedleThrow",
     "paramKey": "targetSearchRadius",
     "value": 7
   },
   {
-    "skillId": "GuidingLanterns",
-    "paramKey": "nearDistance",
+    "skillId": "NeedleThrow",
+    "paramKey": "threadSec",
+    "value": 6
+  },
+  {
+    "skillId": "ThreadRide",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "ThreadRide",
+    "paramKey": "damage",
+    "value": 75
+  },
+  {
+    "skillId": "ThreadRide",
+    "paramKey": "arriveOffset",
+    "value": 0.8
+  },
+  {
+    "skillId": "ThreadRide",
+    "paramKey": "invulnerableSec",
+    "value": 0.3
+  },
+  {
+    "skillId": "KnotPull",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "KnotPull",
+    "paramKey": "damage",
+    "value": 70
+  },
+  {
+    "skillId": "KnotPull",
+    "paramKey": "maxTargets",
+    "value": 4
+  },
+  {
+    "skillId": "KnotPull",
+    "paramKey": "targetSearchRadius",
+    "value": 6
+  },
+  {
+    "skillId": "KnotPull",
+    "paramKey": "warningSec",
+    "value": 0.8
+  },
+  {
+    "skillId": "KnotPull",
+    "paramKey": "pullDurationSec",
+    "value": 0.35
+  },
+  {
+    "skillId": "CoffinSweep",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "CoffinSweep",
+    "paramKey": "damage",
+    "value": 60
+  },
+  {
+    "skillId": "CoffinSweep",
+    "paramKey": "range",
+    "value": 3
+  },
+  {
+    "skillId": "CoffinSweep",
+    "paramKey": "halfAngleDeg",
+    "value": 65
+  },
+  {
+    "skillId": "CoffinSweep",
+    "paramKey": "knockback",
+    "value": 1.5
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "damage",
+    "value": 75
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "targetSearchRadius",
+    "value": 6
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "radius",
+    "value": 2.1
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "knockback",
+    "value": 1.5
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "leapDurationSec",
+    "value": 0.35
+  },
+  {
+    "skillId": "CoffinDrop",
+    "paramKey": "recoverySec",
+    "value": 0.8
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "damage",
+    "value": 90
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "radius",
+    "value": 2.8
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "knockback",
+    "value": 2
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "durationSec",
+    "value": 2
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "damageTakenMul",
+    "value": 0.4
+  },
+  {
+    "skillId": "CoffinBulwark",
+    "paramKey": "triggerMonsterCount",
+    "value": 3
+  },
+  {
+    "skillId": "CorrosiveFlask",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "CorrosiveFlask",
+    "paramKey": "damagePerTick",
+    "value": 14
+  },
+  {
+    "skillId": "CorrosiveFlask",
+    "paramKey": "radius",
+    "value": 1.4
+  },
+  {
+    "skillId": "CorrosiveFlask",
+    "paramKey": "durationSec",
+    "value": 5
+  },
+  {
+    "skillId": "CorrosiveFlask",
+    "paramKey": "tickIntervalSec",
     "value": 0.5
   },
   {
-    "skillId": "GuidingLanterns",
-    "paramKey": "farDistance",
-    "value": 6.5
+    "skillId": "CorrosiveFlask",
+    "paramKey": "targetSearchRadius",
+    "value": 7
   },
   {
-    "skillId": "GuidingLanterns",
-    "paramKey": "lineHalfWidth",
-    "value": 0.65
+    "skillId": "CoagulantFlask",
+    "paramKey": "cooldown",
+    "value": 8
   },
   {
-    "skillId": "GuidingLanterns",
+    "skillId": "CoagulantFlask",
+    "paramKey": "radius",
+    "value": 2.2
+  },
+  {
+    "skillId": "CoagulantFlask",
+    "paramKey": "durationSec",
+    "value": 4
+  },
+  {
+    "skillId": "CoagulantFlask",
+    "paramKey": "monsterSpeedMul",
+    "value": 0.6
+  },
+  {
+    "skillId": "CoagulantFlask",
+    "paramKey": "targetSearchRadius",
+    "value": 7
+  },
+  {
+    "skillId": "ChainReaction",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "ChainReaction",
+    "paramKey": "damage",
+    "value": 90
+  },
+  {
+    "skillId": "ChainReaction",
     "paramKey": "warningSec",
-    "value": 0.7
+    "value": 1
+  },
+  {
+    "skillId": "ChainReaction",
+    "paramKey": "widthMul",
+    "value": 1.3
+  },
+  {
+    "skillId": "ShieldCharge",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "ShieldCharge",
+    "paramKey": "damage",
+    "value": 55
+  },
+  {
+    "skillId": "ShieldCharge",
+    "paramKey": "dashLength",
+    "value": 3
+  },
+  {
+    "skillId": "ShieldCharge",
+    "paramKey": "lineHalfWidth",
+    "value": 0.8
+  },
+  {
+    "skillId": "ShieldCharge",
+    "paramKey": "knockback",
+    "value": 1.8
+  },
+  {
+    "skillId": "ShieldCharge",
+    "paramKey": "leapDurationSec",
+    "value": 0.27
+  },
+  {
+    "skillId": "ShieldStance",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "ShieldStance",
+    "paramKey": "durationSec",
+    "value": 3
+  },
+  {
+    "skillId": "ShieldStance",
+    "paramKey": "damageTakenMul",
+    "value": 0.35
+  },
+  {
+    "skillId": "ShieldStance",
+    "paramKey": "range",
+    "value": 3
+  },
+  {
+    "skillId": "ShieldStance",
+    "paramKey": "maxStack",
+    "value": 8
+  },
+  {
+    "skillId": "Riposte",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "Riposte",
+    "paramKey": "damage",
+    "value": 60
+  },
+  {
+    "skillId": "Riposte",
+    "paramKey": "damagePerStack",
+    "value": 10
+  },
+  {
+    "skillId": "Riposte",
+    "paramKey": "range",
+    "value": 3.6
+  },
+  {
+    "skillId": "Riposte",
+    "paramKey": "halfAngleDeg",
+    "value": 65
+  },
+  {
+    "skillId": "Riposte",
+    "paramKey": "knockback",
+    "value": 0.8
+  },
+  {
+    "skillId": "PiercingLine",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "PiercingLine",
+    "paramKey": "damage",
+    "value": 60
+  },
+  {
+    "skillId": "PiercingLine",
+    "paramKey": "lineLength",
+    "value": 8
+  },
+  {
+    "skillId": "PiercingLine",
+    "paramKey": "lineHalfWidth",
+    "value": 0.45
+  },
+  {
+    "skillId": "PiercingLine",
+    "paramKey": "warningSec",
+    "value": 0.4
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "damage",
+    "value": 40
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "range",
+    "value": 2.5
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "halfAngleDeg",
+    "value": 50
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "knockback",
+    "value": 2
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "leapDistance",
+    "value": 3
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "leapDurationSec",
+    "value": 0.25
+  },
+  {
+    "skillId": "StepBackShot",
+    "paramKey": "triggerRadius",
+    "value": 2.5
+  },
+  {
+    "skillId": "ThousandPace",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "ThousandPace",
+    "paramKey": "damage",
+    "value": 130
+  },
+  {
+    "skillId": "ThousandPace",
+    "paramKey": "targetSearchRadius",
+    "value": 10
+  },
+  {
+    "skillId": "ThousandPace",
+    "paramKey": "lineHalfWidth",
+    "value": 0.5
+  },
+  {
+    "skillId": "ThousandPace",
+    "paramKey": "aimSec",
+    "value": 1.3
+  },
+  {
+    "skillId": "ShadowCut",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "ShadowCut",
+    "paramKey": "damage",
+    "value": 60
+  },
+  {
+    "skillId": "ShadowCut",
+    "paramKey": "blinkRange",
+    "value": 7
+  },
+  {
+    "skillId": "ShadowCut",
+    "paramKey": "arriveOffset",
+    "value": 0.8
+  },
+  {
+    "skillId": "ShadowCut",
+    "paramKey": "invulnerableSec",
+    "value": 0.25
+  },
+  {
+    "skillId": "KnifeScatter",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "KnifeScatter",
+    "paramKey": "damage",
+    "value": 40
+  },
+  {
+    "skillId": "KnifeScatter",
+    "paramKey": "radius",
+    "value": 2.5
+  },
+  {
+    "skillId": "KnifeScatter",
+    "paramKey": "leapDistance",
+    "value": 2.5
+  },
+  {
+    "skillId": "KnifeScatter",
+    "paramKey": "leapDurationSec",
+    "value": 0.2
+  },
+  {
+    "skillId": "KnifeScatter",
+    "paramKey": "triggerMonsterCount",
+    "value": 2
+  },
+  {
+    "skillId": "FinishingStrike",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "FinishingStrike",
+    "paramKey": "damage",
+    "value": 90
+  },
+  {
+    "skillId": "FinishingStrike",
+    "paramKey": "blinkRange",
+    "value": 6
+  },
+  {
+    "skillId": "FinishingStrike",
+    "paramKey": "maxChain",
+    "value": 3
+  },
+  {
+    "skillId": "FinishingStrike",
+    "paramKey": "chainIntervalSec",
+    "value": 0.25
+  },
+  {
+    "skillId": "FinishingStrike",
+    "paramKey": "arriveOffset",
+    "value": 0.8
+  },
+  {
+    "skillId": "RopeHook",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "RopeHook",
+    "paramKey": "damage",
+    "value": 35
+  },
+  {
+    "skillId": "RopeHook",
+    "paramKey": "range",
+    "value": 5
+  },
+  {
+    "skillId": "RopeHook",
+    "paramKey": "halfAngleDeg",
+    "value": 40
+  },
+  {
+    "skillId": "RopeHook",
+    "paramKey": "pullToDistance",
+    "value": 1.5
+  },
+  {
+    "skillId": "RopeHook",
+    "paramKey": "pullDurationSec",
+    "value": 0.35
+  },
+  {
+    "skillId": "Throw",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "Throw",
+    "paramKey": "damage",
+    "value": 80
+  },
+  {
+    "skillId": "Throw",
+    "paramKey": "grabRadius",
+    "value": 3
+  },
+  {
+    "skillId": "Throw",
+    "paramKey": "targetSearchRadius",
+    "value": 6
+  },
+  {
+    "skillId": "Throw",
+    "paramKey": "radius",
+    "value": 1.8
+  },
+  {
+    "skillId": "Throw",
+    "paramKey": "throwDurationSec",
+    "value": 0.4
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "damage",
+    "value": 95
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "radius",
+    "value": 4
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "pullToDistance",
+    "value": 1.5
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "pullDurationSec",
+    "value": 0.4
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "warningSec",
+    "value": 0.5
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "knockback",
+    "value": 2.5
+  },
+  {
+    "skillId": "Whirlwind",
+    "paramKey": "triggerMonsterCount",
+    "value": 3
+  },
+  {
+    "skillId": "StaffWave",
+    "paramKey": "cooldown",
+    "value": 4
+  },
+  {
+    "skillId": "StaffWave",
+    "paramKey": "damage",
+    "value": 55
+  },
+  {
+    "skillId": "StaffWave",
+    "paramKey": "radius",
+    "value": 2.5
+  },
+  {
+    "skillId": "StaffWave",
+    "paramKey": "knockback",
+    "value": 1.5
+  },
+  {
+    "skillId": "SealTalisman",
+    "paramKey": "cooldown",
+    "value": 8
+  },
+  {
+    "skillId": "SealTalisman",
+    "paramKey": "damage",
+    "value": 50
+  },
+  {
+    "skillId": "SealTalisman",
+    "paramKey": "stunSec",
+    "value": 2
+  },
+  {
+    "skillId": "SealTalisman",
+    "paramKey": "targetSearchRadius",
+    "value": 7
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "cooldown",
+    "value": 11
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "damage",
+    "value": 50
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "damagePerDebuff",
+    "value": 20
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "healPercentPerDebuff",
+    "value": 0.02
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "maxCount",
+    "value": 4
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "radius",
+    "value": 3.5
+  },
+  {
+    "skillId": "GreatRite",
+    "paramKey": "warningSec",
+    "value": 0.8
   }
 ]

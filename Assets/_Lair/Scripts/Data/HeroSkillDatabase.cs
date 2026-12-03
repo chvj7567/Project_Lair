@@ -43,48 +43,45 @@ namespace Lair.Data
         //# 로드·검증 성공 시에만 채워진다. null 이면 영웅 스킬 미로드 — 전투 진입 불가(§6.4).
         public static HeroSkillDatabase Current { get; set; }
 
-        //# 스킬별 필수 paramKey 집합 (§3.9) — 누락·초과 모두 오류. 값은 스킬 SO 의 [SerializeField] 필드명(앞 '_' 제외)과 같다.
+        //# 스킬별 필수 paramKey 집합 (§3.9) — 누락·초과 모두 오류. 값은 스킬 런타임이 읽는 paramKey 와 같다.
         private static readonly Dictionary<EHeroSkill, string[]> RequiredParams = new Dictionary<EHeroSkill, string[]>
         {
-            { EHeroSkill.DashStrike, new[] { "damage", "cooldown", "dashLength", "coneHalfAngle", "knockbackStrength", "centroidRadius" } },
-            { EHeroSkill.AoeNova, new[] { "damage", "cooldown", "radius", "knockbackStrength" } },
-            { EHeroSkill.OrbitingBlade, new[] { "damage", "hitInterval", "orbitRadius", "bladeSphereRadius", "bladeCount", "rotationSpeedDeg" } },
-            { EHeroSkill.PiercingShot, new[] { "damage", "cooldown", "lineLength", "lineHalfWidth", "knockbackStrength", "centroidRadius" } },
-            { EHeroSkill.ArrowVolley, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "targetSearchRadius" } },
-            { EHeroSkill.Evade, new[] { "damage", "cooldown", "leapDistance", "leapDurationSec", "blastRadius", "knockbackStrength", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.ShadowStrike, new[] { "damage", "cooldown", "blinkRange", "minBlinkDistance", "arriveOffset", "invulnerableSec", "killRefundFraction" } },
-            { EHeroSkill.BladeWhirl, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "damageTakenMul", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.SmokeBomb, new[] { "radius", "durationSec", "monsterSpeedMul", "monsterRangeMul", "monsterMinRange", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.CrushingLeap, new[] { "damage", "cooldown", "leapRange", "minLeapDistance", "leapDurationSec", "invulnerableSec", "slamRadius", "knockbackStrength", "clusterRadius" } },
-            { EHeroSkill.ChainPull, new[] { "damage", "cooldown", "pullRadius", "maxTargets", "pullToDistance", "pullDurationSec", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.BloodFrenzy, new[] { "durationSec", "attackCooldownMul", "damageTakenMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.JudgmentHammer, new[] { "damage", "cooldown", "radius", "stunSec", "castRange" } },
-            { EHeroSkill.PurifyingLight, new[] { "triggerDebuffCount", "healPercent", "cooldown" } },
-            { EHeroSkill.Sanctuary, new[] { "durationSec", "damageTakenMul", "radius", "monsterSpeedMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.ShieldRush, new[] { "damage", "cooldown", "dashLength", "coneHalfAngle", "knockbackStrength", "centroidRadius" } },
-            { EHeroSkill.GuardFormation, new[] { "durationSec", "damageTakenMul", "radius", "monsterSpeedMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.MilitaryCommand, new[] { "durationSec", "attackCooldownMul", "damageTakenMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.PenetratingArrow, new[] { "damage", "cooldown", "lineLength", "lineHalfWidth", "knockbackStrength", "centroidRadius" } },
-            { EHeroSkill.ArrowBarrage, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "targetSearchRadius" } },
-            { EHeroSkill.WindStep, new[] { "damage", "cooldown", "leapDistance", "leapDurationSec", "blastRadius", "knockbackStrength", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.MoonlitBlink, new[] { "damage", "cooldown", "blinkRange", "minBlinkDistance", "arriveOffset", "invulnerableSec", "killRefundFraction" } },
-            { EHeroSkill.DaggerDance, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "damageTakenMul", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.FogBomb, new[] { "radius", "durationSec", "monsterSpeedMul", "monsterRangeMul", "monsterMinRange", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.GroundSlam, new[] { "damage", "cooldown", "leapRange", "minLeapDistance", "leapDurationSec", "invulnerableSec", "slamRadius", "knockbackStrength", "clusterRadius" } },
-            { EHeroSkill.RopePull, new[] { "damage", "cooldown", "pullRadius", "maxTargets", "pullToDistance", "pullDurationSec", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.DrunkenFury, new[] { "durationSec", "attackCooldownMul", "damageTakenMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.StaffStrike, new[] { "damage", "cooldown", "radius", "stunSec", "castRange" } },
-            { EHeroSkill.Exorcism, new[] { "triggerDebuffCount", "healPercent", "cooldown" } },
-            { EHeroSkill.TalismanBarrier, new[] { "durationSec", "damageTakenMul", "radius", "monsterSpeedMul", "cooldown", "triggerMonsterCount", "triggerRadius" } },
-            { EHeroSkill.LanternEmber, new[] { "damage", "damagePerTick", "tickCount", "tickIntervalSec", "radius", "cooldown", "targetSearchRadius", "travelSec" } },
-            { EHeroSkill.LanternTrail, new[] { "damagePerTick", "tickCount", "tickIntervalSec", "cooldown", "triggerRadius", "leapDistance", "leapDurationSec", "lineHalfWidth" } },
-            { EHeroSkill.GuidingLanterns, new[] { "damage", "cooldown", "targetSearchRadius", "nearDistance", "farDistance", "lineHalfWidth", "warningSec" } },
+            { EHeroSkill.BellSmash, new[] { "cooldown", "damage", "range", "halfAngleDeg", "knockback" } },
+            { EHeroSkill.EarRinging, new[] { "cooldown", "damage", "radius", "markSec", "triggerMonsterCount" } },
+            { EHeroSkill.GreatToll, new[] { "cooldown", "damage", "radius", "chargeSec", "markedMul", "stunSec" } },
+            { EHeroSkill.LanternEmber, new[] { "cooldown", "damage", "damagePerTick", "radius", "durationSec", "tickIntervalSec", "travelSec", "targetSearchRadius" } },
+            { EHeroSkill.LanternTrail, new[] { "cooldown", "damagePerTick", "leapDistance", "leapDurationSec", "lineHalfWidth", "durationSec", "tickIntervalSec", "triggerRadius" } },
+            { EHeroSkill.LanternIgnition, new[] { "cooldown", "damage", "widthMul", "warningSec" } },
+            { EHeroSkill.NeedleThrow, new[] { "cooldown", "damage", "targetSearchRadius", "threadSec" } },
+            { EHeroSkill.ThreadRide, new[] { "cooldown", "damage", "arriveOffset", "invulnerableSec" } },
+            { EHeroSkill.KnotPull, new[] { "cooldown", "damage", "maxTargets", "targetSearchRadius", "warningSec", "pullDurationSec" } },
+            { EHeroSkill.CoffinSweep, new[] { "cooldown", "damage", "range", "halfAngleDeg", "knockback" } },
+            { EHeroSkill.CoffinDrop, new[] { "cooldown", "damage", "targetSearchRadius", "radius", "knockback", "leapDurationSec", "recoverySec" } },
+            { EHeroSkill.CoffinBulwark, new[] { "cooldown", "damage", "radius", "knockback", "durationSec", "damageTakenMul", "triggerMonsterCount" } },
+            { EHeroSkill.CorrosiveFlask, new[] { "cooldown", "damagePerTick", "radius", "durationSec", "tickIntervalSec", "targetSearchRadius" } },
+            { EHeroSkill.CoagulantFlask, new[] { "cooldown", "radius", "durationSec", "monsterSpeedMul", "targetSearchRadius" } },
+            { EHeroSkill.ChainReaction, new[] { "cooldown", "damage", "warningSec", "widthMul" } },
+            { EHeroSkill.ShieldCharge, new[] { "cooldown", "damage", "dashLength", "lineHalfWidth", "knockback", "leapDurationSec" } },
+            { EHeroSkill.ShieldStance, new[] { "cooldown", "durationSec", "damageTakenMul", "range", "maxStack" } },
+            { EHeroSkill.Riposte, new[] { "cooldown", "damage", "damagePerStack", "range", "halfAngleDeg", "knockback" } },
+            { EHeroSkill.PiercingLine, new[] { "cooldown", "damage", "lineLength", "lineHalfWidth", "warningSec" } },
+            { EHeroSkill.StepBackShot, new[] { "cooldown", "damage", "range", "halfAngleDeg", "knockback", "leapDistance", "leapDurationSec", "triggerRadius" } },
+            { EHeroSkill.ThousandPace, new[] { "cooldown", "damage", "targetSearchRadius", "lineHalfWidth", "aimSec" } },
+            { EHeroSkill.ShadowCut, new[] { "cooldown", "damage", "blinkRange", "arriveOffset", "invulnerableSec" } },
+            { EHeroSkill.KnifeScatter, new[] { "cooldown", "damage", "radius", "leapDistance", "leapDurationSec", "triggerMonsterCount" } },
+            { EHeroSkill.FinishingStrike, new[] { "cooldown", "damage", "blinkRange", "maxChain", "chainIntervalSec", "arriveOffset" } },
+            { EHeroSkill.RopeHook, new[] { "cooldown", "damage", "range", "halfAngleDeg", "pullToDistance", "pullDurationSec" } },
+            { EHeroSkill.Throw, new[] { "cooldown", "damage", "grabRadius", "targetSearchRadius", "radius", "throwDurationSec" } },
+            { EHeroSkill.Whirlwind, new[] { "cooldown", "damage", "radius", "pullToDistance", "pullDurationSec", "warningSec", "knockback", "triggerMonsterCount" } },
+            { EHeroSkill.StaffWave, new[] { "cooldown", "damage", "radius", "knockback" } },
+            { EHeroSkill.SealTalisman, new[] { "cooldown", "damage", "stunSec", "targetSearchRadius" } },
+            { EHeroSkill.GreatRite, new[] { "cooldown", "damage", "damagePerDebuff", "healPercentPerDebuff", "maxCount", "radius", "warningSec" } },
         };
 
-        //# 정수로 읽히는 paramKey — 이 키의 값은 정수여야 한다(스킬 SO 의 int 필드와 같은 집합).
+        //# 정수로 읽히는 paramKey — 이 키의 값은 정수여야 한다(런타임이 GetInt 로 읽는 집합).
         private static readonly HashSet<string> IntParams = new HashSet<string>
         {
-            "bladeCount", "damage", "damagePerTick", "maxTargets", "tickCount", "triggerDebuffCount", "triggerMonsterCount",
+            "damage", "damagePerDebuff", "damagePerStack", "damagePerTick", "maxChain", "maxCount", "maxStack", "maxTargets", "triggerMonsterCount",
         };
 
         private readonly Dictionary<EHeroSkill, HeroSkillEntry> _skills = new Dictionary<EHeroSkill, HeroSkillEntry>();

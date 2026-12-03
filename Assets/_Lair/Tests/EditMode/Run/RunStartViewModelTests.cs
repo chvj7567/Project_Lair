@@ -215,7 +215,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(3, info.Skills.Count);
             string[] percents = { "85", "65", "45" };
             int[] descKeys = { 1968, 1969, 1970 };
-            EHeroSkill[] skills = { EHeroSkill.DashStrike, EHeroSkill.AoeNova, EHeroSkill.OrbitingBlade };
+            EHeroSkill[] skills = { EHeroSkill.BellSmash, EHeroSkill.EarRinging, EHeroSkill.GreatToll };
             for (int i = 0; i < 3; ++i)
             {
                 Assert.AreEqual(_heroSkills.GetSkill(skills[i]).DisplayName, info.Skills[i].NameText);

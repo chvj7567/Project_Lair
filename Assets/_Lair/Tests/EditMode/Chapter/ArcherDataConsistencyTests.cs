@@ -11,33 +11,6 @@ namespace Lair.Tests.EditMode
     //# 스킬 에셋·hero_skills.json 동기 사본이 사라져 에셋 ↔ JSON 일치 검증은 없다(so-to-json-migration §8.1). 실제 프로젝트 파일은 수정하지 않는다.
     public class ArcherDataConsistencyTests : ChapterStaticStateTestBase
     {
-        //# --- 스킬 수치 ---
-
-        [Test]
-        public void 궁수_스킬_수치는_기획서_5_4_표와_같다()
-        {
-            PiercingShotSkillData pierce = WorldMapTestSupport.ShippedSkill<PiercingShotSkillData>();
-            ArrowVolleySkillData volley = WorldMapTestSupport.ShippedSkill<ArrowVolleySkillData>();
-            EvadeSkillData evade = WorldMapTestSupport.ShippedSkill<EvadeSkillData>();
-
-            Assert.AreEqual(70, pierce.Damage);
-            Assert.AreEqual(4f, pierce.Cooldown, 0.0001f);
-            Assert.AreEqual(9f, pierce.LineLength, 0.0001f);
-            Assert.AreEqual(0.6f, pierce.LineHalfWidth, 0.0001f);
-            Assert.AreEqual(40, volley.DamagePerTick);
-            Assert.AreEqual(3, volley.TickCount);
-            Assert.AreEqual(0.5f, volley.TickIntervalSec, 0.0001f);
-            Assert.AreEqual(2.8f, volley.Radius, 0.0001f);
-            Assert.AreEqual(8f, volley.Cooldown, 0.0001f);
-            Assert.AreEqual(30, evade.Damage);
-            Assert.AreEqual(10f, evade.Cooldown, 0.0001f);
-            Assert.AreEqual(4.5f, evade.LeapDistance, 0.0001f);
-            Assert.AreEqual(0.25f, evade.LeapDurationSec, 0.0001f);
-            Assert.AreEqual(2f, evade.BlastRadius, 0.0001f);
-            Assert.AreEqual(3, evade.TriggerMonsterCount);
-            Assert.AreEqual(2f, evade.TriggerRadius, 0.0001f);
-        }
-
         //# --- 영웅별 스킬 구간 ---
 
         [Test]
@@ -64,11 +37,11 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 묘등지기_구간은_HP_85_65_45_내림차순이고_스킬_순서가_불씨_발자국_인도등이다()
+        public void 묘등지기_구간은_HP_85_65_45_내림차순이고_스킬_순서가_불씨_발자국_점화다()
         {
             IReadOnlyList<HeroSkillPhaseEntry> archer = WorldMapTestSupport.ShippedHeroSkills().GetPhases("Archer");
             float[] expected = { 0.85f, 0.65f, 0.45f };
-            EHeroSkill[] skills = { EHeroSkill.LanternEmber, EHeroSkill.LanternTrail, EHeroSkill.GuidingLanterns };
+            EHeroSkill[] skills = { EHeroSkill.LanternEmber, EHeroSkill.LanternTrail, EHeroSkill.LanternIgnition };
 
             Assert.AreEqual(3, archer.Count);
             for (int i = 0; i < 3; ++i)

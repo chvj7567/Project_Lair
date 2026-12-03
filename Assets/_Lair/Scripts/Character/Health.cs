@@ -81,6 +81,35 @@ namespace Lair.Character
         private float _invulnerableUntil = float.NegativeInfinity;
         public bool IsInvulnerable => Time.time < _invulnerableUntil;
 
+        //# 정면 방패(별군관 방패 세우기) — 지정 방향에서 온 공격만 감소시키고 정면 피격 횟수를 센다.
+        private Vector3 _guardDirection;
+        private float _guardDamageMul = 1f;
+        private int _guardHits;
+
+        public bool HasDirectionalGuard => _guardDirection != Vector3.zero;
+
+        public void SetDirectionalGuard(Vector3 direction, float damageMul)
+        {
+            direction.y = 0f;
+            _guardDirection = direction.normalized;
+            _guardDamageMul = damageMul;
+            _guardHits = 0;
+        }
+
+        public int ConsumeDirectionalGuardHits()
+        {
+            int hits = _guardHits;
+            _guardHits = 0;
+            return hits;
+        }
+
+        public void ClearDirectionalGuard()
+        {
+            _guardDirection = Vector3.zero;
+            _guardDamageMul = 1f;
+            _guardHits = 0;
+        }
+
         public event Action<int, int> OnChanged;
         public event Action OnDied;
 
@@ -111,9 +140,15 @@ namespace Lair.Character
             _dodgeCharges = 0;
             _hpMaxScale = 1f;
             _invulnerableUntil = float.NegativeInfinity;
+            ClearDirectionalGuard();
         }
 
-        public void TakeDamage(int amount)
+        public void TakeDamage(int amount) => ApplyDamage(amount, null);
+
+        //# 공격자 위치를 아는 피해 — 정면 방패 판정에 쓴다.
+        public void TakeDamageFrom(int amount, Vector3 attackerPosition) => ApplyDamage(amount, attackerPosition);
+
+        private void ApplyDamage(int amount, Vector3? attackerPosition)
         {
             if (IsAlive == false) return;
             if (IsInvulnerable)
@@ -124,6 +159,16 @@ namespace Lair.Character
                 _dodgeCharges--;
                 OnDodged?.Invoke();
                 return;
+            }
+            if (amount > 0 && HasDirectionalGuard && attackerPosition.HasValue)
+            {
+                Vector3 toAttacker = attackerPosition.Value - transform.position;
+                toAttacker.y = 0f;
+                if (Vector3.Dot(_guardDirection, toAttacker) > 0f)
+                {
+                    amount = Mathf.RoundToInt(amount * _guardDamageMul);
+                    _guardHits++;
+                }
             }
             //# B3 — 받는 데미지 배율 적용 (버프 오버레이 x 각성 x 스폰 보호)
             amount = Mathf.RoundToInt(amount * EffectiveDamageTakenMul);

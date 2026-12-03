@@ -38,16 +38,16 @@ namespace Lair.Tests.EditMode
         public void M1_가장자리에서_바깥으로_도약하면_클램프로_제자리가_되므로_원점_쪽으로_재계산한다()
         {
             //# 영웅 (7,0,0) = 소프트 반경 끝, 위협은 안쪽(6,0,0) → 순진한 도약은 +X 로 클램프되어 이동 0.
-            Vector3 destination = EvadeRuntime.ComputeLeapDestination(new Vector3(7f, 0f, 0f), new Vector3(6f, 0f, 0f), 4.5f, Clamp7);
+            Vector3 destination = SkillGeometry.LeapDestination(new Vector3(7f, 0f, 0f), new Vector3(6f, 0f, 0f), 4.5f, Clamp7);
 
             Assert.AreEqual(2.5f, destination.x, 0.001f, "원점 쪽으로 4.5 이동");
-            Assert.GreaterOrEqual(Vector3.Distance(destination, new Vector3(7f, 0f, 0f)), 4.5f * EvadeRuntime.MinLeapFraction);
+            Assert.GreaterOrEqual(Vector3.Distance(destination, new Vector3(7f, 0f, 0f)), 4.5f * SkillGeometry.MinLeapFraction);
         }
 
         [Test]
         public void M1_가장자리가_아니면_기존처럼_위협_반대로_도약한다()
         {
-            Vector3 destination = EvadeRuntime.ComputeLeapDestination(new Vector3(2f, 0f, 0f), new Vector3(1f, 0f, 0f), 4.5f, Clamp7);
+            Vector3 destination = SkillGeometry.LeapDestination(new Vector3(2f, 0f, 0f), new Vector3(1f, 0f, 0f), 4.5f, Clamp7);
 
             Assert.AreEqual(6.5f, destination.x, 0.001f);
         }
