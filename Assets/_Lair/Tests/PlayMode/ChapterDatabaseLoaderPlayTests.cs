@@ -137,7 +137,7 @@ namespace Lair.Tests.PlayMode
 
         //# 로더가 RunConfig_StageCap 을 런 DB 에 넘기지 않으면 상한이 조용히 풀린다(run-roguelike-build §6.1).
         [UnityTest]
-        public IEnumerator 로드하면_런_데이터에_출하_스테이지_상한_1_3이_적용된다()
+        public IEnumerator 로드하면_런_데이터에_출하_스테이지_상한_2_1이_적용된다()
         {
             yield return EnsureCHMReady();
             RunDatabase.Current = null;
@@ -147,9 +147,10 @@ namespace Lair.Tests.PlayMode
 
             Assert.IsNotNull(task.Result, "로드 실패 — Console 의 [ChapterDatabaseLoader] 오류 확인");
             Assert.IsNotNull(RunDatabase.Current, "런 데이터 로드 실패 — Console 의 [ChapterDatabaseLoader] 오류 확인");
-            Assert.AreEqual(3, RunDatabase.Current.LastStageLinear);
-            Assert.IsTrue(RunShopFlow.HasNextStage(task.Result, RunDatabase.Current, 2));
-            Assert.IsFalse(RunShopFlow.HasNextStage(task.Result, RunDatabase.Current, 3));
+            Assert.AreEqual(6, RunDatabase.Current.LastStageLinear);
+            Assert.IsTrue(RunShopFlow.HasNextStage(task.Result, RunDatabase.Current, 5));
+            Assert.AreEqual("Archer", task.Result.GetHeroOfLinear(6)?.heroId);
+            Assert.IsFalse(RunShopFlow.HasNextStage(task.Result, RunDatabase.Current, 6));
         }
 
         [UnityTest]

@@ -90,16 +90,17 @@ namespace Lair.Tests.EditMode
         //# ---------- HasNextStage ----------
 
         [Test]
-        public void 출하_상한은_3이다()
+        public void 출하_상한은_묘등지기가_등장하는_2_1이다()
         {
-            Assert.AreEqual(3, _shipped.LastStageLinear);
+            Assert.AreEqual(6, _shipped.LastStageLinear);
+            Assert.AreEqual("Archer", _chapters.GetHeroOfLinear(6)?.heroId);
         }
 
-        [TestCase(1, true)]
-        [TestCase(2, true)]
-        [TestCase(3, false)]
-        [TestCase(4, false)]
-        public void RB18_상한_3에서_다음_스테이지는_1과_2에만_있다(int stage, bool expected)
+        [TestCase(3, true)]
+        [TestCase(5, true)]
+        [TestCase(6, false)]
+        [TestCase(7, false)]
+        public void RB18_상한_6의_이전_스테이지만_다음_스테이지가_있다(int stage, bool expected)
         {
             Assert.IsNotNull(_chapters.GetStageByLinear(stage + 1), "전제 - 다음 번호의 데이터는 있다");
 
@@ -176,6 +177,7 @@ namespace Lair.Tests.EditMode
         {
             RunTestData data = RunTestData.Shipped();
             data.Config.startStageLinear = 3;
+            data.StageCap[0].lastStageLinear = 3;
 
             RunDatabase db = Build(data, _chapters);
 
@@ -251,7 +253,7 @@ namespace Lair.Tests.EditMode
         public void RB18_상한_스테이지_승리는_엽전_없이_상점_진입점이_null이고_런_클리어다()
         {
             RunShopFlow.Presenter = new FakeShopPresenter();
-            RunSession session = SessionAt(3);
+            RunSession session = SessionAt(6);
             session.AddCoins(77);
             BattleController controller = Controller(session);
 
@@ -261,11 +263,13 @@ namespace Lair.Tests.EditMode
             Assert.IsNull(entry);
             Assert.AreEqual(77, session.Coins);
             Assert.IsTrue(result.IsRunCleared);
-            Assert.AreEqual("1-3", result.StageText);
+            Assert.AreEqual("2-1", result.StageText);
         }
 
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(5)]
         public void 상한_전_스테이지_승리는_엽전을_지급하고_진입점이_있으며_클리어가_아니다(int stage)
         {
             RunShopFlow.Presenter = new FakeShopPresenter();
@@ -297,7 +301,7 @@ namespace Lair.Tests.EditMode
         }
 
         [TestCase(1)]
-        [TestCase(3)]
+        [TestCase(6)]
         public void 패배는_상한_스테이지여도_클리어가_아니고_엽전이_없다(int stage)
         {
             RunShopFlow.Presenter = new FakeShopPresenter();
