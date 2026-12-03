@@ -44,9 +44,6 @@ namespace Lair.Tests.EditMode
             { EHeroSkill.GreatRite, new[] { "cooldown", "damage", "damagePerDebuff", "healPercentPerDebuff", "maxCount", "radius", "warningSec" } },
         };
 
-        //# EasternChapterDataTests 가 참조한다. 재사용 짝이 없어졌으므로 자기 자신.
-        public static EHeroSkill BaseSkillOf(EHeroSkill id) => id;
-
         //# 영웅 → 구간별 스킬. 구간 HP 비율은 모든 영웅이 0.85 · 0.65 · 0.45.
         private static readonly Dictionary<string, EHeroSkill[]> HeroLoadouts = new Dictionary<string, EHeroSkill[]>
         {
@@ -321,6 +318,29 @@ namespace Lair.Tests.EditMode
             ChapterDataException e = BuildEdgeTestKit.Fails(() => Build(data));
 
             Assert.AreEqual(RequiredKeys[id].Length, BuildEdgeTestKit.Violations(e).Length, e.Message);
+        }
+
+        //# 런타임이 GetInt 로 읽는 키의 독립 기대값 — production IntParams 와 어긋나면 여기서 잡힌다.
+        private static readonly string[] IntegerKeys =
+        {
+            "damage", "damagePerDebuff", "damagePerStack", "damagePerTick", "maxChain", "maxCount", "maxStack", "maxTargets", "triggerMonsterCount",
+        };
+
+        [TestCaseSource(nameof(AllSkills))]
+        public void 정수_키는_소수_값이_위반이고_나머지_키는_소수가_통과한다(EHeroSkill id)
+        {
+            foreach (string key in RequiredKeys[id])
+            {
+                HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
+                FindParam(data, id, key).value += 0.5f;
+
+                if (Array.IndexOf(IntegerKeys, key) >= 0)
+                {
+                    AssertFails(data, "HeroSkill_Param[" + id + "/" + key + "]", "는 정수여야 함");
+                    continue;
+                }
+                Assert.DoesNotThrow(() => Build(data), id + "/" + key);
+            }
         }
 
         [Test]

@@ -35,7 +35,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(6, db.NestMap.Count, "둥지 수 = RunConfig_Nest 행 수");
             Assert.AreEqual(6, data.Nests.Count);
             Assert.AreEqual(1, data.Hints.Count);
-            Assert.AreEqual(3, data.SkillDescs.Count);
+            Assert.AreEqual(30, data.SkillDescs.Count);
             Assert.AreEqual(1, db.Config.startStageLinear);
             Assert.AreEqual(6, data.Races.Count);
             Assert.AreEqual(3, data.SpeciesBonus.Count);
@@ -232,17 +232,16 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void HeroSkill_Desc는_기사_스킬_3개만_있고_행이_없으면_false다()
+        public void HeroSkill_Desc는_영웅_스킬_30종_모두_있고_행이_없으면_false다()
         {
             RunDatabase db = RunTestKit.ShippedDb();
 
-            Assert.IsTrue(db.TryGetSkillDescKey("DashStrike", out int dash));
-            Assert.AreEqual(1968, dash);
-            Assert.IsTrue(db.TryGetSkillDescKey("AoeNova", out int nova));
-            Assert.AreEqual(1969, nova);
-            Assert.IsTrue(db.TryGetSkillDescKey("OrbitingBlade", out int blade));
-            Assert.AreEqual(1970, blade);
-            Assert.IsFalse(db.TryGetSkillDescKey("PiercingShot", out int none));
+            foreach (string skillId in System.Enum.GetNames(typeof(EHeroSkill)))
+            {
+                Assert.IsTrue(db.TryGetSkillDescKey(skillId, out int key), skillId);
+                Assert.IsNotEmpty(WorldMapTestSupport.Text(key), skillId);
+            }
+            Assert.IsFalse(db.TryGetSkillDescKey("NoSuchSkill", out int none));
             Assert.AreEqual(0, none);
             Assert.IsFalse(db.TryGetSkillDescKey(null, out int _));
         }
@@ -257,7 +256,7 @@ namespace Lair.Tests.EditMode
             RunDatabase db = data.Build();
 
             Assert.IsNull(db.HintOf("Knight"));
-            Assert.IsFalse(db.TryGetSkillDescKey("DashStrike", out int _));
+            Assert.IsFalse(db.TryGetSkillDescKey("BellSmash", out int _));
 
             RunDataSet set = RunTestData.Shipped().ToSet();
             set.Hints = null;
@@ -297,8 +296,8 @@ namespace Lair.Tests.EditMode
             AssertBuildFails(key, "descKey 987654");
 
             RunTestData dup = RunTestData.Shipped();
-            dup.SkillDescs.Add(new HeroSkill_DescRow { skillId = "DashStrike", descKey = 1968 });
-            AssertBuildFails(dup, "skillId DashStrike 중복");
+            dup.SkillDescs.Add(new HeroSkill_DescRow { skillId = "BellSmash", descKey = 1968 });
+            AssertBuildFails(dup, "skillId BellSmash 중복");
         }
 
         [Test]

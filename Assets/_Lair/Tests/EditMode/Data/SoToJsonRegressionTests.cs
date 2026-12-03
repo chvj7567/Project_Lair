@@ -284,7 +284,7 @@ namespace Lair.Tests.EditMode
         //# --- Strings_Ko 1541~1687 ---
 
         [Test]
-        public void Strings_Ko_1541에서_1687은_각_id가_정확히_한_행이다()
+        public void Strings_Ko_1541에서_1687은_폐기_1620에서_1622를_빼고_각_id가_정확히_한_행이다()
         {
             Dictionary<int, int> counts = new Dictionary<int, int>();
             foreach (StringEntry entry in Rows<StringEntry>("Strings_Ko"))
@@ -295,9 +295,11 @@ namespace Lair.Tests.EditMode
                 }
             }
 
-            Assert.AreEqual(147, counts.Count);
+            Assert.AreEqual(144, counts.Count);
             for (int id = 1541; id <= 1687; id++)
             {
+                if (id >= 1620 && id <= 1622)
+                    continue;
                 Assert.IsTrue(counts.ContainsKey(id), "id " + id + " 없음");
                 Assert.AreEqual(1, counts[id], "id " + id + " 중복");
             }
@@ -308,9 +310,9 @@ namespace Lair.Tests.EditMode
             uses[id] = uses.TryGetValue(id, out int count) ? count + 1 : 1;
         }
 
-        //# 신규 147개가 전부 쓰이고(고아 문구 없음) 같은 id 를 두 곳이 쓰는 것은 체급 설명 6행의 1579 하나뿐이다(§5.3).
+        //# 신규 144개가 전부 쓰이고(고아 문구 없음) 같은 id 를 두 곳이 쓰는 것은 체급 설명 6행의 1579 하나뿐이다(§5.3).
         [Test]
-        public void 신규_문구_147개는_모두_JSON에서_참조되고_공유는_1579_하나뿐이다()
+        public void 신규_문구_144개는_모두_JSON에서_참조되고_공유는_1579_하나뿐이다()
         {
             Dictionary<int, int> uses = new Dictionary<int, int>();
             foreach (ShopItemRow row in Rows<ShopItemRow>("ShopItem"))
@@ -332,7 +334,11 @@ namespace Lair.Tests.EditMode
             }
             foreach (HeroSkillRow row in Rows<HeroSkillRow>("HeroSkill"))
             {
-                CountUse(uses, row.nameKey);
+                //# 묘등지기·동방 스킬 문구는 이 블록(1541~1687) 밖이라 제외한다.
+                if (row.nameKey <= 1687)
+                {
+                    CountUse(uses, row.nameKey);
+                }
             }
             foreach (CardRow row in Rows<CardRow>("Card"))
             {
@@ -340,9 +346,11 @@ namespace Lair.Tests.EditMode
                 CountUse(uses, row.descKey);
             }
 
-            Assert.AreEqual(147, uses.Count, "참조된 서로 다른 id 수");
+            Assert.AreEqual(144, uses.Count, "참조된 서로 다른 id 수");
             for (int id = 1541; id <= 1687; id++)
             {
+                if (id >= 1620 && id <= 1622)
+                    continue;
                 Assert.IsTrue(uses.ContainsKey(id), "id " + id + " 를 참조하는 JSON 이 없음");
                 Assert.AreEqual(id == 1579 ? 6 : 1, uses[id], "id " + id + " 사용 횟수");
             }
@@ -387,7 +395,8 @@ namespace Lair.Tests.EditMode
             HeroSkillRow[] skills = Rows<HeroSkillRow>("HeroSkill");
             for (int i = 0; i < skills.Length; i++)
             {
-                Assert.AreEqual(1617 + i, skills[i].nameKey, "스킬 이름 " + skills[i].skillId);
+                int expectedKey = i < 3 ? 1617 + i : i < 6 ? 2158 + (i - 3) : i < 15 ? 1623 + (i - 6) : 1700 + (i - 15);
+                Assert.AreEqual(expectedKey, skills[i].nameKey, "스킬 이름 " + skills[i].skillId);
             }
             CardRow[] cards = Rows<CardRow>("Card");
             for (int i = 0; i < cards.Length; i++)

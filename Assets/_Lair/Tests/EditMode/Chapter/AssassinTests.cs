@@ -473,7 +473,7 @@ namespace Lair.Tests.EditMode
             }
             Assert.IsTrue(System.Enum.IsDefined(typeof(EHero), "Assassin"));
             Assert.IsTrue(System.Enum.IsDefined(typeof(EHeroAi), "Skirmisher"));
-            Assert.IsTrue(System.Enum.IsDefined(typeof(EHeroSkill), "ShadowStrike"));
+            Assert.IsTrue(System.Enum.IsDefined(typeof(EHeroSkill), "NeedleThrow"));
         }
     }
 }

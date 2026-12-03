@@ -17,20 +17,13 @@ namespace Lair.Tests.EditMode
         public void 출하_영웅_스킬_JSON은_검증을_통과하고_행_수가_기획서와_같다()
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
-            Assert.AreEqual(15, data.Skills.Length, "HeroSkill");
-            Assert.AreEqual(97, data.Params.Length, "HeroSkill_Param");
-            Assert.AreEqual(15, data.Phases.Length, "HeroArchetype_Skill");
+            Assert.AreEqual(30, data.Skills.Length, "HeroSkill");
+            Assert.AreEqual(171, data.Params.Length, "HeroSkill_Param");
+            Assert.AreEqual(30, data.Phases.Length, "HeroArchetype_Skill — 영웅 10 x 구간 3");
 
             HeroSkillDatabase db = WorldMapTestSupport.BuildHeroSkills(data);
 
-            int params97 = 0;
-            foreach (EHeroSkill id in System.Enum.GetValues(typeof(EHeroSkill)))
-            {
-                HeroSkillEntry entry = db.GetSkill(id);
-                Assert.IsNotNull(entry, id.ToString());
-                params97 += entry.Params.Values.Count;
-            }
-            Assert.AreEqual(97, params97);
+            Assert.AreEqual(10, WorldMapTestSupport.FullDb().HeroIds.Count, "영웅 10명");
             foreach (string heroId in WorldMapTestSupport.FullDb().HeroIds)
             {
                 Assert.AreEqual(3, db.GetPhases(heroId).Count, heroId);
@@ -38,13 +31,17 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void Strings_Ko_1617에서_1631은_15개가_연속_존재하고_비어있지_않다()
+        public void 영웅_스킬_이름_문구는_30종_모두_있고_서로_다르다()
         {
-            for (int id = 1617; id <= 1631; id++)
+            HeroSkillDatabase db = WorldMapTestSupport.ShippedHeroSkills();
+            HashSet<string> names = new HashSet<string>();
+            foreach (EHeroSkill id in System.Enum.GetValues(typeof(EHeroSkill)))
             {
-                Assert.IsTrue(WorldMapTestSupport.Strings().ContainsKey(id), $"id {id} 없음");
-                Assert.IsNotEmpty(WorldMapTestSupport.Text(id), $"id {id} 비어 있음");
+                string name = db.GetSkill(id).DisplayName;
+                Assert.IsNotEmpty(name, id.ToString());
+                Assert.IsTrue(names.Add(name), $"{id} 이름 중복: {name}");
             }
+            Assert.AreEqual(30, names.Count);
         }
 
         //# 구간 HP 비율의 종류는 보스 규칙 트리거가 피해야 하는 스킬 게이트의 이전 하드코딩 값(0.85·0.65·0.45)과 같다 —
@@ -73,19 +70,19 @@ namespace Lair.Tests.EditMode
         {
             HeroSkillDataSet data = WorldMapTestSupport.ShippedHeroSkillData();
             List<HeroSkill_ParamRow> rows = new List<HeroSkill_ParamRow>(data.Params);
-            rows.RemoveAll(row => row.skillId == "DashStrike" && row.paramKey == "damage");
-            rows.Add(new HeroSkill_ParamRow { skillId = "AoeNova", paramKey = "bogus", value = 1f });
-            rows.Find(row => row.skillId == "OrbitingBlade" && row.paramKey == "bladeCount").value = 2.5f;
+            rows.RemoveAll(row => row.skillId == "BellSmash" && row.paramKey == "damage");
+            rows.Add(new HeroSkill_ParamRow { skillId = "EarRinging", paramKey = "bogus", value = 1f });
+            rows.Find(row => row.skillId == "ShieldStance" && row.paramKey == "maxStack").value = 2.5f;
             data.Params = rows.ToArray();
             data.Skills[0].nameKey = 0;
             data.Phases[0].hpFraction = 0f;
 
             ChapterDataException e = Assert.Throws<ChapterDataException>(() => WorldMapTestSupport.BuildHeroSkills(data));
 
-            StringAssert.Contains("DashStrike/damage 가 없음", e.Message);
-            StringAssert.Contains("AoeNova/bogus 는 AoeNova 의 수치가 아님", e.Message);
-            StringAssert.Contains("OrbitingBlade/bladeCount", e.Message);
-            StringAssert.Contains("HeroSkill[DashStrike].nameKey 0", e.Message);
+            StringAssert.Contains("BellSmash/damage 가 없음", e.Message);
+            StringAssert.Contains("EarRinging/bogus 는 EarRinging 의 수치가 아님", e.Message);
+            StringAssert.Contains("ShieldStance/maxStack", e.Message);
+            StringAssert.Contains("HeroSkill[BellSmash].nameKey 0", e.Message);
             StringAssert.Contains("Knight/1].hpFraction", e.Message);
         }
 
@@ -96,7 +93,7 @@ namespace Lair.Tests.EditMode
             List<HeroArchetype_SkillRow> rows = new List<HeroArchetype_SkillRow>(data.Phases);
             rows.RemoveAll(row => row.heroId == "Paladin" && row.phaseIndex == 2);
             rows.RemoveAll(row => row.heroId == "Berserker");
-            rows.Add(new HeroArchetype_SkillRow { heroId = "Ghost", phaseIndex = 1, hpFraction = 0.5f, skillId = "DashStrike" });
+            rows.Add(new HeroArchetype_SkillRow { heroId = "Ghost", phaseIndex = 1, hpFraction = 0.5f, skillId = "BellSmash" });
             data.Phases = rows.ToArray();
 
             ChapterDataException e = Assert.Throws<ChapterDataException>(() => WorldMapTestSupport.BuildHeroSkills(data));
