@@ -445,7 +445,7 @@ namespace Lair.Tests.EditMode
             RelicViewModel vm = Vm(new MetaProfile(), id => "<" + id + ">");
             vm.Select("WrathSpirit");
 
-            Assert.AreEqual("드랍 영웅: <Archer>, <Assassin>, <Berserker>", vm.BuildDetail().DropHeroText);
+            Assert.AreEqual("드랍 영웅: <Archer>, <Assassin>, <Berserker>, <Singung>, <Jagaek>, <Jangsa>", vm.BuildDetail().DropHeroText);
         }
 
         [Test]
