@@ -29,6 +29,7 @@ namespace Lair.EditorTools
         private const double SkillHeroLimitSec = 180;
         private const float SkillScale = 2f;
         private const float SkillHealFloor = 0.3f;
+        private const float ShotPeakSec = 0.25f;   //# 0.6초 one-shot 이펙트의 정점 부근(게임 초)
         private static readonly float[] SkillStageRatios = { 0.84f, 0.64f, 0.44f };
         //# 첫 두 구간은 새 스킬 1회, 마지막 구간은 셋 모두 2회가 목표 — 값은 구간별 게임 시간 상한(초).
         private static readonly float[] SkillStageSeconds = { 25f, 25f, 80f };
@@ -46,7 +47,7 @@ namespace Lair.EditorTools
             public float UnlockAt = -1f;
             public float FirstCastAt = -1f;
             public int Casts;
-            public float SecondShotDelay;
+            public float ImpactDelay;   //# 0 = 즉발
             public bool Shot;
         }
 
@@ -304,7 +305,10 @@ namespace Lair.EditorTools
             {
                 CombatSkillData data = (CombatSkillData)phase.Skill;
                 float delay = SkillDelayKeys.Where(data.Params.Values.ContainsKey).Select(data.Params.Get).FirstOrDefault();
-                SkillStat stat = new SkillStat { Id = data.Id, SecondShotDelay = delay + 0.2f };
+                //# 회오리는 당김이 끝난 뒤에 예고 시간이 흐른다.
+                if (data.Id == EHeroSkill.Whirlwind)
+                    delay += data.Params.Get("pullDurationSec");
+                SkillStat stat = new SkillStat { Id = data.Id, ImpactDelay = delay };
                 SkillStats.Add(stat);
                 SkillByType[data.CreateRuntime().GetType()] = stat;
             }
@@ -345,11 +349,15 @@ namespace Lair.EditorTools
                     if (health.Ratio < SkillHealFloor)
                         health.Heal(health.Max / 10);
 
-                    //# 정지(컷인)는 건드리지 않는다. 캡처 대기 중에는 1배속으로 시점을 맞춘다.
-                    if (Time.timeScale > 0f)
-                        Time.timeScale = SkillShots.Count > 0 ? 1f : SkillScale;
-
                     SampleSkills(runner, heroId);
+
+                    //# 정지(컷인)는 건드리지 않는다. 캡처 대기 중에는 1배속 + 프레임당 게임 시간 고정 —
+                    //# PNG 쓰기로 프레임이 길어져도 다음 캡처 시점(과 0.6초 이펙트)이 지나가 버리지 않는다.
+                    bool capturing = SkillShots.Count > 0;
+                    if (Time.timeScale > 0f)
+                        Time.timeScale = capturing ? 1f : SkillScale;
+                    Time.captureDeltaTime = capturing ? 1f / 60f : 0f;
+
                     TakeSkillShots();
                     int monsters = CharacterRegistry.Monsters.Count;
                     minMonsters = Mathf.Min(minMonsters, monsters);
@@ -403,13 +411,17 @@ namespace Lair.EditorTools
                     if (stat.FirstCastAt < 0f)
                         stat.FirstCastAt = Time.timeSinceLevelLoad;
 
-                    //# 스킬당 한 번 — 시전 직후와 예고·이동이 끝날 즈음 두 장. 정지 중이면 다음 시전에 찍는다.
+                    //# 스킬당 한 번 — cast+0.25(이펙트 정점), 지연형은 착탄+0.25 를 _2 로 한 장 더. 정지 중이면 다음 시전에 찍는다.
                     if (stat.Shot == false && Time.timeScale > 0f)
                     {
                         stat.Shot = true;
                         string basePath = $"{SkillShotDir}/{hero}_{stat.Id}";
-                        SkillShots.Add(new SkillShot { At = Time.time + 0.1f, Path = basePath + ".png" });
-                        SkillShots.Add(new SkillShot { At = Time.time + stat.SecondShotDelay, Path = basePath + "_2.png" });
+                        //# 이전 실행의 그림이 남아 이번 것으로 보이지 않게 지운다.
+                        File.Delete(basePath + ".png");
+                        File.Delete(basePath + "_2.png");
+                        SkillShots.Add(new SkillShot { At = Time.time + ShotPeakSec, Path = basePath + ".png" });
+                        if (stat.ImpactDelay > 0f)
+                            SkillShots.Add(new SkillShot { At = Time.time + stat.ImpactDelay + ShotPeakSec, Path = basePath + "_2.png" });
                     }
                 }
 
@@ -470,6 +482,7 @@ namespace Lair.EditorTools
             SkillByType.Clear();
             SkillCooldowns.Clear();
             SkillShots.Clear();
+            Time.captureDeltaTime = 0f;
         }
 
         private static void SkillLine(string line)
