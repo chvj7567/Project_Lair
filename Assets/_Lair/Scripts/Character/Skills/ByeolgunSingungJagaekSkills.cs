@@ -10,8 +10,9 @@ namespace Lair.Character
     //# 방패 돌진 — 돌진 선분 반폭 안 전원 1회.
     public sealed class ShieldChargeRuntime : CombatSkillRuntime
     {
-        //# 돌진 부채꼴 그림의 scale 1 최대 반폭 — 판정(캡슐) 반폭에 맞춰 폭만 따로 늘린다.
-        private const float ArtHalfWidth = 0.587f;
+        //# 돌진 띠 그림의 scale 1 월드 크기 — 폭은 판정(캡슐) 지름, 길이는 실제 돌진 거리에 맞춘다.
+        private const float ArtWidth = 0.317f;
+        private const float ArtLength = 0.96f;
 
         public ShieldChargeRuntime(HeroSkillParams p) : base(p) { }
 
@@ -33,8 +34,8 @@ namespace Lair.Character
                 Ctx.Damage(target, P.GetInt("damage"));
                 Ctx.Push(target, forward * P.Get("knockback"));
             }
-            SkillFx.Stretch(EVisual.SkillShieldChargeFx, origin, forward, P.Get("lineHalfWidth") / ArtHalfWidth,
-                SkillGeometry.PlanarDistance(origin, destination));
+            SkillFx.Stretch(EVisual.SkillShieldChargeFx, origin, forward, P.Get("lineHalfWidth") * 2f / ArtWidth,
+                SkillGeometry.PlanarDistance(origin, destination) / ArtLength);
             Ctx.BeginLeap(destination, P.Get("leapDurationSec"));
             return true;
         }
