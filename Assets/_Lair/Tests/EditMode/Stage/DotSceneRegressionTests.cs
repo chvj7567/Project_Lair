@@ -128,35 +128,66 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual("Default", group.sortingLayerName, name);
         }
 
+        //# 바닥 장판 — 맵보다 위, 영웅보다 아래. 여기 없는 FX 는 몬스터보다 위.
+        private static readonly HashSet<string> FloorFx = new HashSet<string>
+        {
+            "SkillBellSmashFx", "SkillEarRingingFx", "SkillGreatTollFx", "SkillLanternEmberFx", "SkillLanternTrailFx",
+            "SkillLanternIgnitionFx", "SkillKnotPullFx", "SkillCoffinSweepFx", "SkillCoffinDropFx", "SkillCoffinBulwarkFx",
+            "SkillCorrosiveFlaskFx", "SkillCoagulantFlaskFx", "SkillChainReactionFx", "SkillRiposteFx", "SkillShadowCutFx",
+            "SkillRopeHookFx", "SkillThrowFx", "SkillWhirlwindFx", "SkillStaffWaveFx",
+            "SkillSealTalismanFx", "SkillGreatRiteFx", "SkillZoneFireFx", "SkillZoneCorrosiveFx", "SkillZoneCoagulantFx",
+            "SkillTelegraphFx", "StageSpringFx", "StageTrapFx", "StageArrowRainFx",
+        };
+
         [Test]
-        public void 전투_그리기_순서는_맵_영웅_몬스터_FX다()
+        public void 전투_그리기_순서는_맵_장판_영웅_몬스터_FX다()
         {
             int hero = GroupOrder("Knight");
             int monster = GroupOrder("Wisp");
             Assert.Less(hero, monster);
+            foreach (Lair.Data.EHero key in System.Enum.GetValues(typeof(Lair.Data.EHero)))
+            {
+                //# 몸 프리팹이 아직 없는 영웅은 건너뛴다.
+                if (AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/Characters/" + key + ".prefab") != null)
+                {
+                    Assert.AreEqual(hero, GroupOrder(key.ToString()), key.ToString());
+                }
+            }
             foreach (string name in new[] { "Wraith", "Reaper", "Hex", "Plague", "Phantom" })
             {
                 Assert.AreEqual(monster, GroupOrder(name), name);
             }
+            int mapTop = int.MinValue;
             GameObject altar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/Characters/SpawnerAltar2D.prefab");
             foreach (SpriteRenderer sr in altar.GetComponentsInChildren<SpriteRenderer>(true))
             {
                 if (sr.sortingLayerName == "Default")
                 {
-                    Assert.Less(sr.sortingOrder, hero, sr.name);
+                    mapTop = Mathf.Max(mapTop, sr.sortingOrder);
                 }
             }
+            int floorFound = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Lair/Art/FX" }))
             {
                 GameObject fx = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                bool floor = FloorFx.Contains(fx.name);
+                floorFound += floor ? 1 : 0;
                 foreach (Renderer r in fx.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r.sortingLayerName == "Default")
+                    if (r.sortingLayerName != "Default")
+                        continue;
+                    if (floor)
+                    {
+                        Assert.Greater(r.sortingOrder, mapTop, fx.name);
+                        Assert.Less(r.sortingOrder, hero, fx.name);
+                    }
+                    else
                     {
                         Assert.Greater(r.sortingOrder, monster, fx.name + "/" + r.name);
                     }
                 }
             }
+            Assert.AreEqual(FloorFx.Count, floorFound, "장판 FX 프리팹 누락");
             GameObject skull = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/FX/FearSkull.prefab");
             UnityEngine.Rendering.SortingGroup skullGroup = skull.GetComponent<UnityEngine.Rendering.SortingGroup>();
             Assert.IsNotNull(skullGroup);
