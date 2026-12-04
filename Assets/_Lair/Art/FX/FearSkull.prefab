@@ -98,6 +98,7 @@ GameObject:
   - component: {fileID: 4904293725118931021}
   - component: {fileID: 4649487097865336366}
   - component: {fileID: 2787198184395247092}
+  - component: {fileID: 6714256383563421177}
   m_Layer: 0
   m_Name: FearSkull
   m_TagString: Untagged
@@ -168,4 +169,17 @@ MonoBehaviour:
   _billboard: 1
   _autoPlay: 1
   _returnToPoolOnFinish: 1
+  _startTimeOffset: 0
   _poolable: {fileID: 4649487097865336366}
+--- !u!210 &6714256383563421177
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5500138844772654354}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 10
+  m_SortAtRoot: 1

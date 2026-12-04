@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Lair.Character
 {
@@ -14,9 +15,16 @@ namespace Lair.Character
 
         private Material[] _originalMaterials;
         private Color[] _originalColors;
+        private SortingGroup _group;
+        private int _prefabOrder;
 
         private void Awake()
         {
+            _group = GetComponent<SortingGroup>();
+            if (_group != null)
+            {
+                _prefabOrder = _group.sortingOrder;
+            }
             CacheOriginals();
         }
 
@@ -28,6 +36,11 @@ namespace Lair.Character
 
         public void SetHologram(bool on)
         {
+            //# 프리팹 order 는 전투용(몬스터·FX 뒤) — 마을 홀로그램은 바닥 그림자 위(0)로 올린다.
+            if (_group != null)
+            {
+                _group.sortingOrder = on ? 0 : _prefabOrder;
+            }
             if (_renderers == null)
                 return;
             if (_originalMaterials == null)

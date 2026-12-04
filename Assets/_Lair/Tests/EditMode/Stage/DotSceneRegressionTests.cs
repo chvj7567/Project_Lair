@@ -129,6 +129,47 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
+        public void 전투_그리기_순서는_맵_영웅_몬스터_FX다()
+        {
+            int hero = GroupOrder("Knight");
+            int monster = GroupOrder("Wisp");
+            Assert.Less(hero, monster);
+            foreach (string name in new[] { "Wraith", "Reaper", "Hex", "Plague", "Phantom" })
+            {
+                Assert.AreEqual(monster, GroupOrder(name), name);
+            }
+            GameObject altar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/Characters/SpawnerAltar2D.prefab");
+            foreach (SpriteRenderer sr in altar.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.sortingLayerName == "Default")
+                {
+                    Assert.Less(sr.sortingOrder, hero, sr.name);
+                }
+            }
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Lair/Art/FX" }))
+            {
+                GameObject fx = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (Renderer r in fx.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.sortingLayerName == "Default")
+                    {
+                        Assert.Greater(r.sortingOrder, monster, fx.name + "/" + r.name);
+                    }
+                }
+            }
+            GameObject skull = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/FX/FearSkull.prefab");
+            UnityEngine.Rendering.SortingGroup skullGroup = skull.GetComponent<UnityEngine.Rendering.SortingGroup>();
+            Assert.IsNotNull(skullGroup);
+            Assert.IsTrue(skullGroup.sortAtRoot);
+        }
+
+        private static int GroupOrder(string name)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/Characters/" + name + ".prefab");
+            return prefab.GetComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder;
+        }
+
+        [Test]
         public void 제단_프리팹은_SpawnerAltar2D_루트_파사드를_가진다()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Lair/Art/Characters/SpawnerAltar2D.prefab");

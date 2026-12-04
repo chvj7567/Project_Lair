@@ -459,14 +459,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1bc64ae5cdcd15439eaefda7acb9743, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderers:
-  - {fileID: 7375604632241028957}
-  _emissionByLevel:
-  - 0.3
-  - 0.4
-  - 0.5
-  - 0.6
-  - 0.7
   _tierOverlay: {fileID: 0}
   _hpBar: {fileID: 1257442147313007233}
   _visual2D: {fileID: 3638059821761311844}
@@ -502,7 +494,7 @@ SortingGroup:
   m_Enabled: 1
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -11
   m_SortAtRoot: 0
 --- !u!114 &2824450079407874627
 MonoBehaviour:
