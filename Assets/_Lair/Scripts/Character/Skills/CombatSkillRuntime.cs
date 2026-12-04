@@ -246,12 +246,14 @@ namespace Lair.Character
             return Loop(EVisual.SkillTelegraphFx, OnGround(center), Vector3.one * radius, Quaternion.identity);
         }
 
-        //# 예고 선(캡슐) — 점이면 원, 선이면 원 하나를 길게 늘인다.
+        //# 예고 선(캡슐) — 반폭 이하 간격으로 원을 겹쳐 깐다. 양 끝에 1개씩, 점이면 1개.
         public static void Telegraph(List<CHPoolable> into, Vector3 start, Vector3 end, float halfWidth)
         {
-            float length = SkillGeometry.PlanarDistance(start, end);
-            Vector3 scale = new Vector3(halfWidth, 1f, length * 0.5f + halfWidth);
-            into.Add(Loop(EVisual.SkillTelegraphFx, OnGround((start + end) * 0.5f), scale, Facing(end - start)));
+            int segments = Mathf.CeilToInt(SkillGeometry.PlanarDistance(start, end) / halfWidth);
+            for (int i = 0; i <= segments; i++)
+            {
+                into.Add(Circle(Vector3.Lerp(start, end, segments > 0 ? i / (float)segments : 0f), halfWidth));
+            }
         }
 
         //# 선(캡슐) 지대 — 원을 이어 깐다.
@@ -308,6 +310,14 @@ namespace Lair.Character
             Want(into, EVisual.SkillTelegraphFx, 8);
             switch (skill)
             {
+                //# 선 예고는 원 여러 개 — 직선 사격 최대 19+21개, 매듭 실은 대상 4체 합산.
+                case EHeroSkill.PiercingLine:
+                case EHeroSkill.ThousandPace:
+                    Want(into, EVisual.SkillTelegraphFx, 40);
+                    break;
+                case EHeroSkill.KnotPull:
+                    Want(into, EVisual.SkillTelegraphFx, 64);
+                    break;
                 case EHeroSkill.LanternEmber:
                     Want(into, EVisual.SkillEmberFx, 1);
                     Want(into, EVisual.SkillZoneFireFx, 24);
