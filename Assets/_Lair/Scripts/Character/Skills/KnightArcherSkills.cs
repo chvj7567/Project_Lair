@@ -19,7 +19,7 @@ namespace Lair.Character
                 return false;
             Vector3 direction = DirectionTo(target.Position);
             HeroSkillFx.PlaySound(EAudio.P1Skill);
-            SkillFx.Cone(Ctx.HeroPosition, direction, P.Get("range"));
+            SkillFx.Cone(EVisual.SkillBellSmashFx, Ctx.HeroPosition, direction, P.Get("range"));
             Ctx.DamageMonstersInCone(direction, P.Get("range"), P.Get("halfAngleDeg"), P.GetInt("damage"), P.Get("knockback"));
             return true;
         }
@@ -37,7 +37,7 @@ namespace Lair.Character
             if (Within(P.Get("radius")) < P.GetInt("triggerMonsterCount"))
                 return false;
             HeroSkillFx.PlaySound(EAudio.P2Skill);
-            HeroSkillFx.SpawnAt(EVisual.HeroNovaFx, Ctx.HeroPosition, P.Get("radius") * 2f);
+            SkillFx.Burst(EVisual.SkillEarRingingFx, Ctx.HeroPosition, P.Get("radius"));
             foreach (ISkillTarget target in Targets)
             {
                 Ctx.Damage(target, P.GetInt("damage"));
@@ -82,7 +82,7 @@ namespace Lair.Character
                 return;
 
             End();
-            SkillFx.Flash(EVisual.HeroJudgmentHammerFx, Ctx.HeroPosition, P.Get("radius") / 2.4f);
+            SkillFx.Burst(EVisual.SkillGreatTollFx, Ctx.HeroPosition, P.Get("radius"));
             Within(P.Get("radius"));
             SkillMarks marks = Ctx.Board.EarMarks;
             foreach (ISkillTarget target in Targets)
@@ -113,7 +113,12 @@ namespace Lair.Character
     //# 지대를 남기는 스킬 공통 — 자기 지대의 틱을 진행하고 해제 때 걷는다.
     public abstract class ZoneSkillRuntime : CombatSkillRuntime
     {
-        protected ZoneSkillRuntime(HeroSkillParams p) : base(p) { }
+        private readonly EVisual _zoneFx;
+
+        protected ZoneSkillRuntime(HeroSkillParams p, EVisual zoneFx) : base(p)
+        {
+            _zoneFx = zoneFx;
+        }
 
         protected override void Persist(float dt) => Ctx.Board.TickZones(this, Ctx, dt);
 
@@ -132,7 +137,7 @@ namespace Lair.Character
                 TicksLeft = tickInterval > 0f ? Mathf.FloorToInt(duration / tickInterval + 0.001f) : 0,
                 TickDamage = tickDamage,
             };
-            SkillFx.Line(zone.Fx, start, end, radius);
+            SkillFx.Zone(zone.Fx, _zoneFx, start, end, radius);
             Ctx.Board.Zones.Add(zone);
             return zone;
         }
@@ -149,7 +154,7 @@ namespace Lair.Character
         private Vector3 _ground;
         private float _flightRemain;
 
-        public LanternEmberRuntime(HeroSkillParams p) : base(p) { }
+        public LanternEmberRuntime(HeroSkillParams p) : base(p, EVisual.SkillZoneFireFx) { }
 
         protected override bool Busy => _target != null;
 
@@ -161,7 +166,7 @@ namespace Lair.Character
             _origin = Ctx.HeroPosition + Vector3.up * 0.8f;
             _ground = _target.Position;
             _flightRemain = P.Get("travelSec");
-            _projectile = SkillFx.Circle(_origin, 0.35f);
+            _projectile = SkillFx.Loop(EVisual.SkillEmberFx, _origin, Vector3.one, Quaternion.identity);
             return true;
         }
 
@@ -185,7 +190,7 @@ namespace Lair.Character
                 Ctx.Damage(_target, P.GetInt("damage"));
             }
             ReleaseProjectile();
-            SkillFx.Burst(_ground, radius);
+            SkillFx.Burst(EVisual.SkillLanternEmberFx, _ground, radius);
             AddZone(_ground, _ground, radius, P.Get("tickIntervalSec"), P.GetInt("damagePerTick"));
         }
 
@@ -209,7 +214,7 @@ namespace Lair.Character
         private bool _retreating;
         private Vector3 _start;
 
-        public LanternTrailRuntime(HeroSkillParams p) : base(p) { }
+        public LanternTrailRuntime(HeroSkillParams p) : base(p, EVisual.SkillZoneFireFx) { }
 
         protected override bool Busy => _retreating;
 
@@ -223,6 +228,7 @@ namespace Lair.Character
             _start = Ctx.HeroPosition;
             _retreating = true;
             Ctx.Board.LandingPending = true;
+            SkillFx.Burst(EVisual.SkillLanternTrailFx, _start, P.Get("lineHalfWidth"));
             Ctx.BeginLeap(SkillGeometry.LeapDestination(_start, threat.Position, P.Get("leapDistance"), Ctx.ClampToArena), P.Get("leapDurationSec"));
             return true;
         }

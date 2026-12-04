@@ -75,7 +75,7 @@ namespace Lair.Character
 
         private static readonly System.Collections.Generic.HashSet<EVisual> MissingLogged = new System.Collections.Generic.HashSet<EVisual>();
 
-        private static void LogMissing(EVisual key)
+        internal static void LogMissing(EVisual key)
         {
             if (MissingLogged.Add(key))
             {

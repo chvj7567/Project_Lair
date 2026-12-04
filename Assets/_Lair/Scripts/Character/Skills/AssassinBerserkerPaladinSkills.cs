@@ -19,7 +19,7 @@ namespace Lair.Character
             ISkillTarget target = Farthest(P.Get("targetSearchRadius"));
             if (target == null)
                 return false;
-            SkillFx.Shot(Ctx.HeroPosition, DirectionTo(target.Position), Distance(target));
+            SkillFx.Stretch(EVisual.SkillNeedleThrowFx, Ctx.HeroPosition, DirectionTo(target.Position), 1f, Distance(target));
             Ctx.Damage(target, P.GetInt("damage"));
             if (target.IsAlive)
             {
@@ -42,9 +42,9 @@ namespace Lair.Character
                 return false;
             Vector3 origin = Ctx.HeroPosition;
             Vector3 destination = Ctx.ClampToArena(SkillGeometry.Arrival(origin, target.Position, P.Get("arriveOffset")));
-            SkillFx.Flash(EVisual.HeroShadowStrikeFx, origin);
+            SkillFx.Burst(EVisual.SkillThreadRideFx, origin, SkillFx.TargetRadius);
             Ctx.TeleportHero(destination);
-            SkillFx.Flash(EVisual.HeroShadowStrikeFx, destination);
+            SkillFx.Burst(EVisual.SkillThreadRideFx, destination, SkillFx.TargetRadius);
             Ctx.GrantHeroInvulnerability(P.Get("invulnerableSec"));
             Ctx.Damage(target, P.GetInt("damage"));
             return true;
@@ -84,7 +84,7 @@ namespace Lair.Character
             Vector3 center = Centroid();
             foreach (ISkillTarget target in _tied)
             {
-                SkillFx.Line(_warning, target.Position, center, 0.2f);
+                SkillFx.Telegraph(_warning, target.Position, center, 0.2f);
             }
             _step = EStep.Warning;
             _warningRemain = P.Get("warningSec");
@@ -101,7 +101,7 @@ namespace Lair.Character
                 SkillFx.Release(_warning);
                 _tied.RemoveAll(t => t.IsAlive == false);
                 Vector3 center = Centroid();
-                SkillFx.Flash(EVisual.HeroChainPullFx, center);
+                SkillFx.Burst(EVisual.SkillKnotPullFx, center, SkillFx.TargetRadius);
                 foreach (ISkillTarget target in _tied)
                 {
                     _motion.Add(Ctx, target, center, P.Get("pullDurationSec"));
@@ -156,7 +156,7 @@ namespace Lair.Character
             Vector3 origin = Ctx.HeroPosition;
             Vector3 forward = DirectionTo(nearest.Position);
             Vector3 right = Vector3.Cross(Vector3.up, forward);
-            SkillFx.Cone(origin, forward, P.Get("range"));
+            SkillFx.Cone(EVisual.SkillCoffinSweepFx, origin, forward, P.Get("range"));
             foreach (ISkillTarget target in Targets)
             {
                 if (SkillGeometry.InCone(target.Position, origin, forward, P.Get("range"), P.Get("halfAngleDeg")) == false)
@@ -199,7 +199,7 @@ namespace Lair.Character
             if (Ctx.IsHeroLeaping)
                 return;
             End();
-            SkillFx.Burst(Ctx.HeroPosition, P.Get("radius"));
+            SkillFx.Burst(EVisual.SkillCoffinDropFx, Ctx.HeroPosition, P.Get("radius"));
             Ctx.DamageMonstersInRing(0f, P.Get("radius"), P.GetInt("damage"), P.Get("knockback"));
             Root(P.Get("recoverySec"));
         }
@@ -247,7 +247,7 @@ namespace Lair.Character
             if (_remain > 0f)
                 return;
             End();
-            SkillFx.Burst(Ctx.HeroPosition, P.Get("radius"));
+            SkillFx.Burst(EVisual.SkillCoffinBulwarkFx, Ctx.HeroPosition, P.Get("radius"));
             Ctx.DamageMonstersInRing(0f, P.Get("radius"), P.GetInt("damage"), P.Get("knockback"));
         }
 
@@ -269,14 +269,14 @@ namespace Lair.Character
     //# 부식 병 — 밀집 지점에 지속 피해 웅덩이.
     public sealed class CorrosiveFlaskRuntime : ZoneSkillRuntime
     {
-        public CorrosiveFlaskRuntime(HeroSkillParams p) : base(p) { }
+        public CorrosiveFlaskRuntime(HeroSkillParams p) : base(p, EVisual.SkillZoneCorrosiveFx) { }
 
         protected override bool TryCast()
         {
             Within(P.Get("targetSearchRadius"));
             if (SkillGeometry.TryDensePoint(Targets, Ctx.HeroPosition, P.Get("radius"), null, out Vector3 point) == false)
                 return false;
-            SkillFx.Flash(EVisual.HeroArrowVolleyFx, point, P.Get("radius") * 2f);
+            SkillFx.Burst(EVisual.SkillCorrosiveFlaskFx, point, P.Get("radius"));
             AddZone(point, point, P.Get("radius"), P.Get("tickIntervalSec"), P.GetInt("damagePerTick"));
             return true;
         }
@@ -287,7 +287,7 @@ namespace Lair.Character
     {
         private HeroSkillZone _zone;
 
-        public CoagulantFlaskRuntime(HeroSkillParams p) : base(p) { }
+        public CoagulantFlaskRuntime(HeroSkillParams p) : base(p, EVisual.SkillZoneCoagulantFx) { }
 
         protected override void Persist(float dt)
         {
@@ -309,7 +309,7 @@ namespace Lair.Character
             Within(P.Get("targetSearchRadius"));
             if (SkillGeometry.TryDensePoint(Targets, Ctx.HeroPosition, P.Get("radius"), null, out Vector3 point) == false)
                 return false;
-            SkillFx.Flash(EVisual.HeroSmokeBombFx, point, P.Get("radius") * 2f);
+            SkillFx.Burst(EVisual.SkillCoagulantFlaskFx, point, P.Get("radius"));
             _zone = AddZone(point, point, P.Get("radius"), 0f, 0);
             return true;
         }

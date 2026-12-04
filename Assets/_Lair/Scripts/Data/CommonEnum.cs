@@ -614,6 +614,42 @@
         HeroPurifyingLightFx,  //# 정화의 빛 기둥
         HeroSanctuaryFx,       //# 성역 바닥 구역
         RelicLightningFx,      //# 유물 뇌운 조각 — 영웅 머리 위 낙뢰 (relics §6.5)
+        //# 영웅 스킬 전용 FX — Art/FX/Skill/<값명>.prefab. Skill<EHeroSkill>Fx 30종 + 공용 5종(지대 3·예고 원·불씨).
+        SkillBellSmashFx,
+        SkillEarRingingFx,
+        SkillGreatTollFx,
+        SkillLanternEmberFx,
+        SkillLanternTrailFx,
+        SkillLanternIgnitionFx,
+        SkillNeedleThrowFx,
+        SkillThreadRideFx,
+        SkillKnotPullFx,
+        SkillCoffinSweepFx,
+        SkillCoffinDropFx,
+        SkillCoffinBulwarkFx,
+        SkillCorrosiveFlaskFx,
+        SkillCoagulantFlaskFx,
+        SkillChainReactionFx,
+        SkillShieldChargeFx,
+        SkillShieldStanceFx,
+        SkillRiposteFx,
+        SkillPiercingLineFx,
+        SkillStepBackShotFx,
+        SkillThousandPaceFx,
+        SkillShadowCutFx,
+        SkillKnifeScatterFx,
+        SkillFinishingStrikeFx,
+        SkillRopeHookFx,
+        SkillThrowFx,
+        SkillWhirlwindFx,
+        SkillStaffWaveFx,
+        SkillSealTalismanFx,
+        SkillGreatRiteFx,
+        SkillZoneFireFx,
+        SkillZoneCorrosiveFx,
+        SkillZoneCoagulantFx,
+        SkillTelegraphFx,
+        SkillEmberFx,
     }
 
     //# B3 신규 — 몬스터 글로벌 버프 종류 (MonsterBuffService 가 관리).

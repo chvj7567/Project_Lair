@@ -23,7 +23,7 @@ namespace Lair.Character
                 return false;
             Vector3 origin = Ctx.HeroPosition;
             Vector3 forward = DirectionTo(nearest.Position);
-            SkillFx.Cone(origin, forward, P.Get("range"));
+            SkillFx.Cone(EVisual.SkillRopeHookFx, origin, forward, P.Get("range"));
             foreach (ISkillTarget target in Targets)
             {
                 if (SkillGeometry.InCone(target.Position, origin, forward, P.Get("range"), P.Get("halfAngleDeg")) == false)
@@ -89,7 +89,7 @@ namespace Lair.Character
                 return;
             ISkillTarget thrown = _thrown;
             End();
-            SkillFx.Burst(_landing, P.Get("radius"));
+            SkillFx.Burst(EVisual.SkillThrowFx, _landing, P.Get("radius"));
             Ctx.CollectTargets(Targets, true);
             foreach (ISkillTarget target in Targets)
             {
@@ -145,7 +145,7 @@ namespace Lair.Character
             {
                 _motion.Pull(Ctx, target, Ctx.HeroPosition, P.Get("pullToDistance"), P.Get("pullDurationSec"));
             }
-            SkillFx.Flash(EVisual.HeroChainPullFx, Ctx.HeroPosition, P.Get("radius") / 5f);
+            _warning = SkillFx.Circle(Ctx.HeroPosition, P.Get("radius"));
             _casting = true;
             _warningRemain = P.Get("warningSec");
             return true;
@@ -153,26 +153,17 @@ namespace Lair.Character
 
         protected override void Progress(float dt)
         {
+            SkillFx.Move(_warning, Ctx.HeroPosition);
             if (_motion.Active)
             {
                 _motion.Tick(Ctx, dt);
-                if (_motion.Active == false)
-                {
-                    _warning = SkillFx.Circle(Ctx.HeroPosition, P.Get("radius"));
-                }
                 return;
             }
-            //# 당길 대상이 없어 이동이 없었던 경우에도 예고 원을 띄운다.
-            if (_warning == null)
-            {
-                _warning = SkillFx.Circle(Ctx.HeroPosition, P.Get("radius"));
-            }
-            SkillFx.Move(_warning, Ctx.HeroPosition);
             _warningRemain -= dt;
             if (_warningRemain > 0f)
                 return;
             End();
-            SkillFx.Burst(Ctx.HeroPosition, P.Get("radius"));
+            SkillFx.Burst(EVisual.SkillWhirlwindFx, Ctx.HeroPosition, P.Get("radius"));
             Ctx.DamageMonstersInRing(0f, P.Get("radius"), P.GetInt("damage"), P.Get("knockback"));
         }
 
@@ -204,7 +195,7 @@ namespace Lair.Character
         {
             if (Within(P.Get("radius")) == 0)
                 return false;
-            HeroSkillFx.SpawnAt(EVisual.HeroNovaFx, Ctx.HeroPosition, P.Get("radius") * 2f);
+            SkillFx.Burst(EVisual.SkillStaffWaveFx, Ctx.HeroPosition, P.Get("radius"));
             Ctx.DamageMonstersInRing(0f, P.Get("radius"), P.GetInt("damage"), P.Get("knockback"));
             return true;
         }
@@ -220,7 +211,7 @@ namespace Lair.Character
             ISkillTarget target = Best(P.Get("targetSearchRadius"), Ctx.ThreatScore);
             if (target == null)
                 return false;
-            SkillFx.Flash(EVisual.HeroJudgmentHammerFx, target.Position);
+            SkillFx.Burst(EVisual.SkillSealTalismanFx, target.Position, SkillFx.TargetRadius);
             Ctx.Damage(target, P.GetInt("damage"));
             if (target.IsAlive)
             {
@@ -263,8 +254,7 @@ namespace Lair.Character
             {
                 Ctx.HealHeroPercent(P.Get("healPercentPerDebuff") * count);
             }
-            SkillFx.Flash(EVisual.HeroPurifyingLightFx, Ctx.HeroPosition);
-            SkillFx.Burst(Ctx.HeroPosition, P.Get("radius"));
+            SkillFx.Burst(EVisual.SkillGreatRiteFx, Ctx.HeroPosition, P.Get("radius"));
             Ctx.DamageMonstersInRing(0f, P.Get("radius"), P.GetInt("damage") + P.GetInt("damagePerDebuff") * count, 0f);
         }
 

@@ -3160,8 +3160,19 @@ namespace Lair.Battle
                 CHMPool.Instance.CreatePool(heroPrefab, count: 1);
             }
 
-            //# 영웅 스킬의 지대·예고 원 — 직접 반환하는 FX 라 미리 풀이 있어야 한다.
-            await WarmVisual(EVisual.HeroSanctuaryFx, warmHero == EHero.Archer ? 40 : 24);
+            //# 현재 영웅 스킬의 FX 만 — 지대·예고 원·투사체는 직접 반환하는 루프라 미리 풀이 있어야 한다.
+            if (_heroSkills != null)
+            {
+                Dictionary<EVisual, int> skillFx = new Dictionary<EVisual, int>();
+                foreach (HeroSkillPhaseEntry phase in SkillPhasesOf(_heroSkills, warmHero))
+                {
+                    SkillFx.CollectWarm(phase.Skill, skillFx);
+                }
+                foreach (KeyValuePair<EVisual, int> pair in skillFx)
+                {
+                    await WarmVisual(pair.Key, pair.Value);
+                }
+            }
 
             if (warmHero == EHero.Archer || warmHero == EHero.Singung)
             {
@@ -3233,16 +3244,6 @@ namespace Lair.Battle
             if (fearSkullFx != null)
             {
                 CHMPool.Instance.CreatePool(fearSkullFx, count: 2);
-            }
-
-            //# 영웅 스킬의 부채꼴·원 FX — 동시 표시 적음.
-            foreach (EVisual key in new[] { EVisual.HeroDashConeFx, EVisual.HeroNovaFx })
-            {
-                GameObject fx = await CHMResource.Instance.LoadAsync<GameObject>(key);
-                if (fx != null)
-                {
-                    CHMPool.Instance.CreatePool(fx, count: 4);
-                }
             }
 
             if (_isRun)

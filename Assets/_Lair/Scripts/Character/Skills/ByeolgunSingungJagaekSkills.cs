@@ -10,6 +10,9 @@ namespace Lair.Character
     //# 방패 돌진 — 돌진 선분 반폭 안 전원 1회.
     public sealed class ShieldChargeRuntime : CombatSkillRuntime
     {
+        //# 돌진 부채꼴 그림의 scale 1 최대 반폭 — 판정(캡슐) 반폭에 맞춰 폭만 따로 늘린다.
+        private const float ArtHalfWidth = 0.587f;
+
         public ShieldChargeRuntime(HeroSkillParams p) : base(p) { }
 
         protected override bool TryCast()
@@ -30,7 +33,8 @@ namespace Lair.Character
                 Ctx.Damage(target, P.GetInt("damage"));
                 Ctx.Push(target, forward * P.Get("knockback"));
             }
-            SkillFx.Cone(origin, forward, P.Get("dashLength"));
+            SkillFx.Stretch(EVisual.SkillShieldChargeFx, origin, forward, P.Get("lineHalfWidth") / ArtHalfWidth,
+                SkillGeometry.PlanarDistance(origin, destination));
             Ctx.BeginLeap(destination, P.Get("leapDurationSec"));
             return true;
         }
@@ -39,6 +43,9 @@ namespace Lair.Character
     //# 방패 세우기 — 방향 고정 제자리. 정면 피해 감소, 정면 피격 1회당 1중첩.
     public sealed class ShieldStanceRuntime : CombatSkillRuntime
     {
+        //# 방패 판정에는 거리가 없다(정면 반평면) — 표시 길이.
+        private const float FxLength = 1.6f;
+
         private CHPoolable _fx;
         private float _remain;
         private bool _standing;
@@ -59,7 +66,8 @@ namespace Lair.Character
             _remain = P.Get("durationSec");
             Root(_remain);
             Ctx.SetDirectionalGuard(forward, P.Get("damageTakenMul"));
-            //# 막는 방향이 보이게 영웅 앞에 원을 둔다.
+            SkillFx.Cone(EVisual.SkillShieldStanceFx, Ctx.HeroPosition, forward, FxLength);
+            //# 서 있는 동안 막는 방향이 보이게 영웅 앞에 원을 남긴다.
             _fx = SkillFx.Circle(Ctx.HeroPosition + forward * 0.8f, 0.7f);
             return true;
         }
@@ -107,7 +115,7 @@ namespace Lair.Character
             Vector3 forward = DirectionTo(nearest.Position);
             int amount = P.GetInt("damage") + P.GetInt("damagePerStack") * Ctx.Board.GuardStacks;
             Ctx.Board.GuardStacks = 0;
-            SkillFx.Cone(Ctx.HeroPosition, forward, P.Get("range"));
+            SkillFx.Cone(EVisual.SkillRiposteFx, Ctx.HeroPosition, forward, P.Get("range"));
             Ctx.DamageMonstersInCone(forward, P.Get("range"), P.Get("halfAngleDeg"), amount, P.Get("knockback"));
             return true;
         }
@@ -119,13 +127,20 @@ namespace Lair.Character
     public abstract class AimedShotRuntime : CombatSkillRuntime
     {
         private readonly List<CHPoolable> _warning = new List<CHPoolable>();
+        private readonly EVisual _shotFx;
+        //# 직선 그림의 scale 1 반폭 — 판정 반폭에 맞춰 폭을 늘린다.
+        private readonly float _artHalfWidth;
         private Vector3 _origin;
         private Vector3 _direction;
         private float _length;
         private float _remain;
         private bool _aiming;
 
-        protected AimedShotRuntime(HeroSkillParams p) : base(p) { }
+        protected AimedShotRuntime(HeroSkillParams p, EVisual shotFx, float artHalfWidth) : base(p)
+        {
+            _shotFx = shotFx;
+            _artHalfWidth = artHalfWidth;
+        }
 
         protected override bool Busy => _aiming;
 
@@ -136,7 +151,7 @@ namespace Lair.Character
             _length = length;
             _remain = seconds;
             _aiming = true;
-            SkillFx.Line(_warning, _origin, _origin + direction * length, P.Get("lineHalfWidth"));
+            SkillFx.Telegraph(_warning, _origin, _origin + direction * length, P.Get("lineHalfWidth"));
         }
 
         protected override void Progress(float dt)
@@ -145,7 +160,7 @@ namespace Lair.Character
             if (_remain > 0f)
                 return;
             End();
-            SkillFx.Shot(_origin, _direction, _length);
+            SkillFx.Stretch(_shotFx, _origin, _direction, P.Get("lineHalfWidth") / _artHalfWidth, _length);
             Ctx.CollectTargets(Targets, true);
             foreach (ISkillTarget target in Targets)
             {
@@ -168,7 +183,7 @@ namespace Lair.Character
     //# 꿰뚫는 살 — 최다 적중 방향 조준선 후 1회.
     public sealed class PiercingLineRuntime : AimedShotRuntime
     {
-        public PiercingLineRuntime(HeroSkillParams p) : base(p) { }
+        public PiercingLineRuntime(HeroSkillParams p) : base(p, EVisual.SkillPiercingLineFx, 0.134f) { }
 
         protected override bool TryCast()
         {
@@ -215,7 +230,7 @@ namespace Lair.Character
             Vector3 origin = Ctx.HeroPosition;
             Vector3 threatPosition = threat.Position;
             Vector3 forward = DirectionTo(threatPosition);
-            SkillFx.Cone(origin, forward, P.Get("range"));
+            SkillFx.Cone(EVisual.SkillStepBackShotFx, origin, forward, P.Get("range"));
             Ctx.DamageMonstersInCone(forward, P.Get("range"), P.Get("halfAngleDeg"), P.GetInt("damage"), P.Get("knockback"));
             Ctx.BeginLeap(SkillGeometry.LeapDestination(origin, threatPosition, P.Get("leapDistance"), Ctx.ClampToArena), P.Get("leapDurationSec"));
             return true;
@@ -225,7 +240,7 @@ namespace Lair.Character
     //# 천 보 일시 — 가장 먼 몬스터 방향 고정, 제자리 조준 후 선상 전원 1회.
     public sealed class ThousandPaceRuntime : AimedShotRuntime
     {
-        public ThousandPaceRuntime(HeroSkillParams p) : base(p) { }
+        public ThousandPaceRuntime(HeroSkillParams p) : base(p, EVisual.SkillThousandPaceFx, 0.112f) { }
 
         protected override bool TryCast()
         {
@@ -257,9 +272,9 @@ namespace Lair.Character
             Vector3 origin = Ctx.HeroPosition;
             //# 음수 offset = 대상 너머(등 뒤).
             Vector3 destination = Ctx.ClampToArena(SkillGeometry.Arrival(origin, target.Position, -P.Get("arriveOffset")));
-            SkillFx.Flash(EVisual.HeroShadowStrikeFx, origin);
+            SkillFx.Burst(EVisual.SkillShadowCutFx, origin, SkillFx.TargetRadius);
             Ctx.TeleportHero(destination);
-            SkillFx.Flash(EVisual.HeroShadowStrikeFx, destination);
+            SkillFx.Burst(EVisual.SkillShadowCutFx, destination, SkillFx.TargetRadius);
             Ctx.GrantHeroInvulnerability(P.Get("invulnerableSec"));
             Ctx.Damage(target, P.GetInt("damage"));
             return true;
@@ -279,7 +294,7 @@ namespace Lair.Character
             Vector3 origin = Ctx.HeroPosition;
             //# 피해로 죽기 전의 배치를 기준으로 후퇴 방향을 잡는다.
             Vector3 centroid = Ctx.MonsterCentroid(radius);
-            SkillFx.Flash(EVisual.HeroBladeWhirlFx, origin, radius * 2f);
+            SkillFx.Burst(EVisual.SkillKnifeScatterFx, origin, radius);
             Ctx.DamageMonstersInRing(0f, radius, P.GetInt("damage"), 0f);
             Ctx.BeginLeap(SkillGeometry.LeapDestination(origin, centroid, P.Get("leapDistance"), Ctx.ClampToArena), P.Get("leapDurationSec"));
             return true;
@@ -321,7 +336,7 @@ namespace Lair.Character
                 return false;
             Vector3 destination = Ctx.ClampToArena(SkillGeometry.Arrival(Ctx.HeroPosition, target.Position, P.Get("arriveOffset")));
             Ctx.TeleportHero(destination);
-            SkillFx.Flash(EVisual.HeroShadowStrikeFx, destination);
+            SkillFx.Burst(EVisual.SkillFinishingStrikeFx, target.Position, SkillFx.TargetRadius);
             Ctx.Damage(target, P.GetInt("damage"));
             ++_strikes;
             if (target.IsAlive == false && _strikes < P.GetInt("maxChain"))

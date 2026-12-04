@@ -198,33 +198,80 @@ namespace Lair.Character
         }
     }
 
-    //# 지대·예고·착탄 비주얼. 기존 FX 프리팹 재사용, 풀 미가용(EditMode)이면 무동작.
+    //# 스킬 전용 FX 스폰. 프리팹 규격: 원 = 스케일이 곧 반경, 부채꼴 = 균일 스케일이 곧 사거리, 직선 = 로컬 +Z 길이 1.
+    //# EditMode 에서는 무동작, Play 중 에셋·풀이 없으면 LogError(키별 1회).
     internal static class SkillFx
     {
-        //# 원형 FX 프리팹의 루트 스케일 1 이 나타내는 반경(아트 규격).
-        private const float PrefabRadius = 2.6f;
         private const float GroundY = 0.1f;
+        //# 판정 반경이 없는 단일 대상 스킬의 표시 반경.
+        public const float TargetRadius = 1.3f;
 
-        //# 직접 Release 해야 하는 바닥 원 1개.
-        public static CHPoolable Circle(Vector3 center, float radius)
+        //# 1회 원형(자동 반환).
+        public static void Burst(EVisual key, Vector3 center, float radius)
         {
-            CHPoolable fx = HeroSkillFx.SpawnTracked(EVisual.HeroSanctuaryFx);
-            if (fx == null)
+            Spawn(key, OnGround(center), Vector3.one * radius, Quaternion.identity);
+        }
+
+        //# 1회 부채꼴 — 각도는 그림에 들어 있다.
+        public static void Cone(EVisual key, Vector3 origin, Vector3 direction, float length)
+        {
+            Spawn(key, OnGround(origin), Vector3.one * length, Facing(direction));
+        }
+
+        //# 1회 직선 — widthScale 은 그림 폭 배율, length 는 길이.
+        public static void Stretch(EVisual key, Vector3 origin, Vector3 direction, float widthScale, float length)
+        {
+            Spawn(key, OnGround(origin), new Vector3(widthScale, 1f, length), Facing(direction));
+        }
+
+        //# 직접 Release 해야 하는 루프 FX 1개.
+        public static CHPoolable Loop(EVisual key, Vector3 position, Vector3 scale, Quaternion rotation)
+        {
+            if (Application.isPlaying == false)
                 return null;
-            fx.transform.SetPositionAndRotation(OnGround(center), Quaternion.identity);
-            fx.transform.localScale = Vector3.one * (radius / PrefabRadius);
+            CHPoolable fx = HeroSkillFx.SpawnTracked(key);
+            if (fx == null)
+            {
+                HeroSkillFx.LogMissing(key);
+                return null;
+            }
+            fx.transform.SetPositionAndRotation(position, rotation);
+            fx.transform.localScale = scale;
             return fx;
         }
 
-        public static void Circle(List<CHPoolable> into, Vector3 center, float radius) => into.Add(Circle(center, radius));
-
-        //# 선(캡슐) 지대·조준선 — 원을 이어 깐다.
-        public static void Line(List<CHPoolable> into, Vector3 start, Vector3 end, float halfWidth)
+        //# 직접 Release 해야 하는 예고 원.
+        public static CHPoolable Circle(Vector3 center, float radius)
         {
-            int segments = Mathf.CeilToInt(SkillGeometry.PlanarDistance(start, end) / (halfWidth * 1.5f));
+            return Loop(EVisual.SkillTelegraphFx, OnGround(center), Vector3.one * radius, Quaternion.identity);
+        }
+
+        //# 예고 선(캡슐) — 점이면 원, 선이면 원 하나를 길게 늘인다.
+        public static void Telegraph(List<CHPoolable> into, Vector3 start, Vector3 end, float halfWidth)
+        {
+            float length = SkillGeometry.PlanarDistance(start, end);
+            Vector3 scale = new Vector3(halfWidth, 1f, length * 0.5f + halfWidth);
+            into.Add(Loop(EVisual.SkillTelegraphFx, OnGround((start + end) * 0.5f), scale, Facing(end - start)));
+        }
+
+        //# 선(캡슐) 지대 — 원을 이어 깐다.
+        public static void Zone(List<CHPoolable> into, EVisual key, Vector3 start, Vector3 end, float halfWidth)
+        {
+            int segments = Segments(start, end, halfWidth);
             for (int i = 0; i <= segments; i++)
             {
-                into.Add(Circle(Vector3.Lerp(start, end, segments > 0 ? i / (float)segments : 0f), halfWidth));
+                Vector3 point = Vector3.Lerp(start, end, segments > 0 ? i / (float)segments : 0f);
+                into.Add(Loop(key, OnGround(point), Vector3.one * halfWidth, Quaternion.identity));
+            }
+        }
+
+        //# 선(캡슐)을 따라 1회 원형을 이어 터뜨린다.
+        public static void BurstAlong(EVisual key, Vector3 start, Vector3 end, float halfWidth)
+        {
+            int segments = Segments(start, end, halfWidth);
+            for (int i = 0; i <= segments; i++)
+            {
+                Burst(key, Vector3.Lerp(start, end, segments > 0 ? i / (float)segments : 0f), halfWidth);
             }
         }
 
@@ -253,26 +300,50 @@ namespace Lair.Character
             list.Clear();
         }
 
-        //# 1회 착탄·폭발(자동 반환).
-        public static void Burst(Vector3 center, float radius)
+        //# 이 스킬이 쓰는 FX 와 워밍 수를 into 에 더한다(키별 최댓값). 루프 FX 는 워밍해야 표시된다.
+        public static void CollectWarm(EHeroSkill skill, Dictionary<EVisual, int> into)
         {
-            HeroSkillFx.SpawnAtRequired(EVisual.HeroCrushingLeapFx, OnGround(center), radius / PrefabRadius, Quaternion.identity);
+            bool detonate = skill == EHeroSkill.LanternIgnition || skill == EHeroSkill.ChainReaction;
+            Want(into, (EVisual)System.Enum.Parse(typeof(EVisual), $"Skill{skill}Fx"), detonate ? 8 : 2);
+            Want(into, EVisual.SkillTelegraphFx, 8);
+            switch (skill)
+            {
+                case EHeroSkill.LanternEmber:
+                    Want(into, EVisual.SkillEmberFx, 1);
+                    Want(into, EVisual.SkillZoneFireFx, 24);
+                    break;
+                case EHeroSkill.LanternTrail:
+                    Want(into, EVisual.SkillZoneFireFx, 24);
+                    break;
+                case EHeroSkill.CorrosiveFlask:
+                    Want(into, EVisual.SkillZoneCorrosiveFx, 4);
+                    break;
+                case EHeroSkill.CoagulantFlask:
+                    Want(into, EVisual.SkillZoneCoagulantFx, 4);
+                    break;
+            }
         }
 
-        //# scale 1 의 크기는 프리팹마다 다르다 — 범위를 보여줄 때는 호출부가 그 규격에 맞춰 넘긴다.
-        public static void Flash(EVisual key, Vector3 position, float scale = 1f)
+        private static void Want(Dictionary<EVisual, int> into, EVisual key, int count)
         {
-            HeroSkillFx.SpawnAtRequired(key, position, scale, Quaternion.identity);
+            into.TryGetValue(key, out int current);
+            into[key] = Mathf.Max(current, count);
         }
 
-        public static void Cone(Vector3 origin, Vector3 direction, float length)
+        private static void Spawn(EVisual key, Vector3 position, Vector3 scale, Quaternion rotation)
         {
-            HeroSkillFx.SpawnCone(EVisual.HeroDashConeFx, origin, direction, length);
+            if (Application.isPlaying == false)
+                return;
+            HeroSkillFx.SpawnAtRequired(key, position, scale, rotation);
         }
 
-        public static void Shot(Vector3 origin, Vector3 direction, float length)
+        private static int Segments(Vector3 start, Vector3 end, float halfWidth)
+            => Mathf.CeilToInt(SkillGeometry.PlanarDistance(start, end) / (halfWidth * 1.5f));
+
+        private static Quaternion Facing(Vector3 direction)
         {
-            HeroSkillFx.SpawnLineRequired(EVisual.HeroPiercingShotFx, origin, direction, length);
+            direction.y = 0f;
+            return direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction.normalized, Vector3.up) : Quaternion.identity;
         }
 
         private static Vector3 OnGround(Vector3 position) => new Vector3(position.x, GroundY, position.z);
@@ -282,10 +353,14 @@ namespace Lair.Character
     public sealed class DetonateZonesRuntime : CombatSkillRuntime
     {
         private readonly List<CHPoolable> _warning = new List<CHPoolable>();
+        private readonly EVisual _burst;
         private float _warningRemain;
         private bool _casting;
 
-        public DetonateZonesRuntime(HeroSkillParams p) : base(p) { }
+        public DetonateZonesRuntime(HeroSkillParams p, EVisual burst) : base(p)
+        {
+            _burst = burst;
+        }
 
         protected override bool Busy => _casting;
 
@@ -297,7 +372,7 @@ namespace Lair.Character
             foreach (HeroSkillZone zone in zones)
             {
                 zone.Held = true;
-                SkillFx.Line(_warning, zone.Start, zone.End, zone.Radius * P.Get("widthMul"));
+                SkillFx.Telegraph(_warning, zone.Start, zone.End, zone.Radius * P.Get("widthMul"));
             }
             _casting = true;
             _warningRemain = P.Get("warningSec");
@@ -325,8 +400,7 @@ namespace Lair.Character
             while (zones.Count > 0)
             {
                 HeroSkillZone zone = zones[zones.Count - 1];
-                SkillFx.Burst(zone.Start, zone.Radius * widthMul);
-                SkillFx.Burst(zone.End, zone.Radius * widthMul);
+                SkillFx.BurstAlong(_burst, zone.Start, zone.End, zone.Radius * widthMul);
                 Ctx.Board.RemoveZone(zone);
             }
         }

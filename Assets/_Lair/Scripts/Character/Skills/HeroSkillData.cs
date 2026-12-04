@@ -30,7 +30,7 @@ namespace Lair.Character
                 case EHeroSkill.GreatToll: return new CombatSkillData(entry, p => new GreatTollRuntime(p), 2);
                 case EHeroSkill.LanternEmber: return new CombatSkillData(entry, p => new LanternEmberRuntime(p), 0);
                 case EHeroSkill.LanternTrail: return new CombatSkillData(entry, p => new LanternTrailRuntime(p), 1);
-                case EHeroSkill.LanternIgnition: return new CombatSkillData(entry, p => new DetonateZonesRuntime(p), 2);
+                case EHeroSkill.LanternIgnition: return new CombatSkillData(entry, p => new DetonateZonesRuntime(p, EVisual.SkillLanternIgnitionFx), 2);
                 case EHeroSkill.NeedleThrow: return new CombatSkillData(entry, p => new NeedleThrowRuntime(p), 0);
                 case EHeroSkill.ThreadRide: return new CombatSkillData(entry, p => new ThreadRideRuntime(p), 1);
                 case EHeroSkill.KnotPull: return new CombatSkillData(entry, p => new KnotPullRuntime(p), 2);
@@ -39,7 +39,7 @@ namespace Lair.Character
                 case EHeroSkill.CoffinBulwark: return new CombatSkillData(entry, p => new CoffinBulwarkRuntime(p), 2);
                 case EHeroSkill.CorrosiveFlask: return new CombatSkillData(entry, p => new CorrosiveFlaskRuntime(p), 0);
                 case EHeroSkill.CoagulantFlask: return new CombatSkillData(entry, p => new CoagulantFlaskRuntime(p), 1);
-                case EHeroSkill.ChainReaction: return new CombatSkillData(entry, p => new DetonateZonesRuntime(p), 2);
+                case EHeroSkill.ChainReaction: return new CombatSkillData(entry, p => new DetonateZonesRuntime(p, EVisual.SkillChainReactionFx), 2);
                 case EHeroSkill.ShieldCharge: return new CombatSkillData(entry, p => new ShieldChargeRuntime(p), 0);
                 case EHeroSkill.ShieldStance: return new CombatSkillData(entry, p => new ShieldStanceRuntime(p), 1);
                 case EHeroSkill.Riposte: return new CombatSkillData(entry, p => new RiposteRuntime(p), 2);
