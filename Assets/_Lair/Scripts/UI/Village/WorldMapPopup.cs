@@ -23,6 +23,15 @@ namespace Lair.UI
         [SerializeField] private WorldMapChapterTabView[] _tabs = new WorldMapChapterTabView[0];
         [SerializeField] private WorldMapNodeView[] _nodes = new WorldMapNodeView[0];
 
+        //# 지역 토글(서방 1~5 / 동방 6~10) — 프리팹 미배선이면 건너뛴다.
+        [SerializeField] private CHButton _btnRegionWest;
+        [SerializeField] private CHButton _btnRegionEast;
+        [SerializeField] private GameObject _regionWestSelected;
+        [SerializeField] private GameObject _regionEastSelected;
+        [SerializeField] private GameObject _regionEastLock;
+        [SerializeField] private CHText _txtRegionWest;
+        [SerializeField] private CHText _txtRegionEast;
+
         //# 지도 영역 헤더
         [SerializeField] private CHText _chapterTitleText;
         [SerializeField] private CHText _chapterThemeText;
@@ -113,6 +122,14 @@ namespace Lair.UI
             {
                 _selectButton.OnClick(() => _vm?.Confirm(), closeDisposable);
             }
+            if (_btnRegionWest != null)
+            {
+                _btnRegionWest.OnClick(() => _vm?.SelectPage(0), closeDisposable);
+            }
+            if (_btnRegionEast != null)
+            {
+                _btnRegionEast.OnClick(() => _vm?.SelectPage(1), closeDisposable);
+            }
             for (int i = 0; i < _difficultySegments.Length; ++i)
             {
                 if (_difficultySegments[i] == null)
@@ -192,6 +209,7 @@ namespace Lair.UI
                 }
             }
 
+            RefreshRegionToggle();
             RefreshChapterTone();
             SetText(_chapterTitleText, _vm.ChapterTitleText);
             SetText(_chapterThemeText, _vm.ChapterThemeText);
@@ -211,6 +229,24 @@ namespace Lair.UI
             if (_selectGloss != null)
             {
                 _selectGloss.SetActive(_vm.SelectEnabled);
+            }
+        }
+
+        //# 지역 토글 — 선택 표시·동방 잠김 표시·라벨. 슬롯이 비어 있으면 해당 위젯만 건너뛴다.
+        private void RefreshRegionToggle()
+        {
+            SetText(_txtRegionWest, _vm.RegionWestText);
+            SetText(_txtRegionEast, _vm.RegionEastText);
+            SetActive(_regionWestSelected, _vm.IsWestPage);
+            SetActive(_regionEastSelected, _vm.IsEastPage);
+            SetActive(_regionEastLock, _vm.RegionEastLocked);
+        }
+
+        private static void SetActive(GameObject target, bool active)
+        {
+            if (target != null)
+            {
+                target.SetActive(active);
             }
         }
 

@@ -102,6 +102,8 @@ namespace Lair.Village
         public const int StrDifficultyLockedTitle = 1335; //# {0} 잠김
         public const int StrDifficultyBestShort = 1336; //# 최고 {0}
         public const int StrNoRecordDash = 1337;        //# —
+        public const int StrRegionWest = 1716;          //# 서방 대륙 1~5장
+        public const int StrRegionEast = 1717;          //# 동방 6~10장
 
         private readonly ChapterDatabase _chapters;
         private readonly MetaProfile _profile;
@@ -167,6 +169,13 @@ namespace Lair.Village
             OnChanged?.Invoke();
             return true;
         }
+
+        //# 지역 토글 표시 — 라벨, 현재 페이지 여부, 동방 첫 챕터 잠김(선택은 가능, 미리 구경).
+        public string RegionWestText => _text(StrRegionWest);
+        public string RegionEastText => _text(StrRegionEast);
+        public bool IsWestPage => _page == 0;
+        public bool IsEastPage => _page == 1;
+        public bool RegionEastLocked => StageProgress.IsChapterUnlocked(ChapterSlotCount + 1, _profile.ClearedStage) == false;
 
         public int SelectedChapter => _chapterId;
         public int SelectedStageIndex => _stageIndex;
