@@ -32,15 +32,16 @@ namespace Lair.Tests.EditMode
         //# ===== ChapterGate / MaxStage =====
 
         [Test]
-        public void 출격_가능_챕터는_5이고_스테이지는_25이며_MaxStage와_Chapter_json_행수와_같다()
+        public void 출격_가능_챕터는_5이고_스테이지는_25이며_MaxStage는_Chapter_json_행수의_5배라_동방까지_50이다()
         {
             ChapterDatabase db = WorldMapTestSupport.ShippedDb();
 
             Assert.AreEqual(5, ChapterGate.PlayableChapterCount);
             Assert.AreEqual(25, ChapterGate.PlayableStageCount);
-            Assert.AreEqual(db.ChapterCount, ChapterGate.PlayableChapterCount);
-            Assert.AreEqual(25, StageProgress.MaxStage);
-            Assert.AreEqual(25, StageLeaderboard.MaxStage);
+            Assert.AreEqual(10, db.ChapterCount, "서방 5 + 동방 5 — 동방은 출격 게이트가 막는다");
+            Assert.AreEqual(db.ChapterCount * StageProgress.StagesPerChapter, StageProgress.MaxStage);
+            Assert.AreEqual(50, StageProgress.MaxStage);
+            Assert.AreEqual(50, StageLeaderboard.MaxStage);
         }
 
         [TestCase(0, false)]
@@ -59,10 +60,13 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(expected, ChapterGate.IsStagePlayable(linear));
         }
 
+        [TestCase(0, false)]
         [TestCase(21, true)]
         [TestCase(25, true)]
-        [TestCase(26, false)]
-        public void 랭킹_스테이지_유효_범위는_1에서_25이다(int stage, bool expected)
+        [TestCase(26, true)]
+        [TestCase(50, true)]
+        [TestCase(51, false)]
+        public void 랭킹_스테이지_유효_범위는_진행_저장_범위_1에서_50이다(int stage, bool expected)
         {
             WorldMapTestSupport.ShippedDb();
 
@@ -339,7 +343,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 쇼케이스_영웅은_21에서_25가_성기사이고_26_이상은_기사로_폴백한다()
+        public void 쇼케이스_영웅은_21에서_25가_성기사이고_26_이상은_동방_영웅이며_데이터_밖_51은_기사로_폴백한다()
         {
             ChapterDatabase.Current = WorldMapTestSupport.ShippedDb();
 
@@ -348,7 +352,9 @@ namespace Lair.Tests.EditMode
                 Assert.AreEqual(EHero.Paladin, ShowcaseHeroOf(linear), $"linear {linear}");
             }
             Assert.AreEqual(EHero.Berserker, ShowcaseHeroOf(20));
-            Assert.AreEqual(EHero.Knight, ShowcaseHeroOf(26));
+            Assert.AreEqual(EHero.Byeolgun, ShowcaseHeroOf(26));
+            Assert.AreEqual(EHero.Toemaseung, ShowcaseHeroOf(50));
+            Assert.AreEqual(EHero.Knight, ShowcaseHeroOf(51));
         }
 
         [Test]
@@ -361,15 +367,16 @@ namespace Lair.Tests.EditMode
         //# ===== 기록 팝업 25행 / 영웅 재스킨 =====
 
         [Test]
-        public void 기록_행은_25개이고_21에서_25행이_STAGE_5_인덱스_라벨과_정본_초상을_가진다()
+        public void 기록_행은_진행_저장_범위_50개이고_21에서_25행이_STAGE_5_인덱스_라벨과_정본_초상을_가진다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(VariantAssetPath);
             StageProgress.ConfigureChapterCount(WorldMapTestSupport.ShippedDb().ChapterCount);
 
             List<RecordsStageCellData> rows = RecordsPopup.BuildCellData(new MetaProfile { ClearedStage = 25 }, config, WorldMapTestSupport.Text);
 
-            Assert.AreEqual(25, RecordsPopup.VisibleStageCount);
-            Assert.AreEqual(25, rows.Count);
+            Assert.AreEqual(50, RecordsPopup.VisibleStageCount);
+            Assert.AreEqual(50, rows.Count);
+            Assert.AreEqual("STAGE 6-1", rows[25].StageText, "동방 행도 정본 초상 없이 라벨은 나온다");
             for (int index = 1; index <= 5; ++index)
             {
                 RecordsStageCellData row = rows[20 + index - 1];
@@ -426,7 +433,7 @@ namespace Lair.Tests.EditMode
         //# ===== 마이그레이션 (v6 유지) =====
 
         [Test]
-        public void v6_프로필의_Cleared_21에서_25는_보존되고_26_이상은_25로_잘린다()
+        public void v6_프로필의_Cleared_21에서_25는_보존되고_51_이상은_진행_상한_50으로_잘린다()
         {
             ChapterDatabase db = WorldMapTestSupport.ShippedDb();
             foreach (int cleared in new[] { 21, 23, 25 })
@@ -440,15 +447,15 @@ namespace Lair.Tests.EditMode
 
             MetaProfile over = new MetaProfile { Version = 7, ClearedStage = 99, SelectedStage = 99 };
             MetaProfileMigration.Apply(over, db);
-            Assert.AreEqual(25, over.ClearedStage);
-            Assert.AreEqual(25, over.SelectedStage);
+            Assert.AreEqual(50, over.ClearedStage);
+            Assert.AreEqual(50, over.SelectedStage);
         }
 
         [Test]
-        public void StageRecords는_25까지_남고_26부터_제거되며_선택_영웅은_성기사가_된다()
+        public void StageRecords는_50까지_남고_51부터_제거되며_선택_영웅은_성기사가_된다()
         {
             MetaProfile p = new MetaProfile { Version = 7, ClearedStage = 22, SelectedStage = 22, SelectedHero = "Knight" };
-            foreach (int stage in new[] { 1, 21, 25, 26, 30 })
+            foreach (int stage in new[] { 1, 21, 25, 26, 50, 51, 99 })
             {
                 p.StageRecords.Add(new StageRecordEntry { Stage = stage, Runs = 1 });
             }
@@ -460,7 +467,7 @@ namespace Lair.Tests.EditMode
             {
                 kept.Add(entry.Stage);
             }
-            CollectionAssert.AreEqual(new[] { 1, 21, 25 }, kept);
+            CollectionAssert.AreEqual(new[] { 1, 21, 25, 26, 50 }, kept);
             Assert.AreEqual("Paladin", p.SelectedHero);
         }
     }

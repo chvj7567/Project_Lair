@@ -44,13 +44,13 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 로더와_같이_DB_챕터_수로_구성하면_MaxStage가_25가_된다()
+        public void 로더와_같이_DB_챕터_수로_구성하면_동방까지_MaxStage가_50이_된다()
         {
             StageProgress.ConfigureChapterCount(StageProgress.DefaultChapterCount);
 
             StageProgress.ConfigureChapterCount(WorldMapTestSupport.ShippedDb().ChapterCount);
 
-            Assert.AreEqual(25, StageProgress.MaxStage);
+            Assert.AreEqual(50, StageProgress.MaxStage);
         }
 
         [TestCase(10, 2, 5)]
@@ -466,7 +466,7 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 챕터_스테이지_영웅_문구_id는_챕터3까지_모두_존재한다()
+        public void 챕터_스테이지_영웅_문구_id는_동방_포함_전_챕터에_모두_존재한다()
         {
             ChapterDatabase db = WorldMapTestSupport.ShippedDb();
 

@@ -29,7 +29,7 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(3, counts["Assassin"]);
             Assert.AreEqual(3, counts["Berserker"]);
             Assert.AreEqual(3, counts["Paladin"]);
-            Assert.AreEqual(5, counts.Count);
+            Assert.AreEqual(10, counts.Count, "서방 5 + 동방 5");
             foreach (string heroId in counts.Keys)
             {
                 Assert.AreEqual(3, db.GetPhases(heroId).Count, heroId);

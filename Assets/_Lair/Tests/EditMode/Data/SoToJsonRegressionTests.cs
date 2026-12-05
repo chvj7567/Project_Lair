@@ -500,7 +500,7 @@ namespace Lair.Tests.EditMode
             }
 
             StageRow[] stages = Rows<StageRow>("Stage");
-            Assert.AreEqual(25, stages.Length);
+            Assert.AreEqual(50, stages.Length, "서방 25 + 동방 25");
             foreach (StageRow stage in stages)
             {
                 Assert.Greater(stage.heroScale, 0f, stage.chapterId + "-" + stage.stageIndex);

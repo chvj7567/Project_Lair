@@ -240,8 +240,8 @@ namespace Lair.Tests.EditMode
         [TestCase(0)]
         [TestCase(99)]
         [TestCase(-1)]
-        [TestCase(6)]
-        [TestCase(7)]
+        [TestCase(11)]
+        [TestCase(12)]
         public void 챕터_DB에_없는_탭을_누르면_이동도_안내도_이벤트도_없다(int chapterId)
         {
             WorldMapViewModel vm = NewVm(Profile(10));

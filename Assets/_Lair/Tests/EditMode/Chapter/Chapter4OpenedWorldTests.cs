@@ -30,14 +30,14 @@ namespace Lair.Tests.EditMode
         //# ===== ChapterGate / MaxStage =====
 
         [Test]
-        public void 챕터4는_출격_가능_범위에_포함되고_게이트_MaxStage_랭킹_상한이_일치한다()
+        public void 챕터4는_출격_가능_범위에_포함되고_MaxStage와_랭킹_상한은_데이터_챕터_수의_5배로_일치한다()
         {
             ChapterDatabase db = WorldMapTestSupport.ShippedDb();
 
             Assert.GreaterOrEqual(ChapterGate.PlayableChapterCount, 4);
-            Assert.AreEqual(db.ChapterCount, ChapterGate.PlayableChapterCount);
-            Assert.AreEqual(ChapterGate.PlayableStageCount, StageProgress.MaxStage);
-            Assert.AreEqual(ChapterGate.PlayableStageCount, StageLeaderboard.MaxStage);
+            Assert.AreEqual(db.ChapterCount * StageProgress.StagesPerChapter, StageProgress.MaxStage);
+            Assert.AreEqual(StageProgress.MaxStage, StageLeaderboard.MaxStage);
+            Assert.LessOrEqual(ChapterGate.PlayableStageCount, StageProgress.MaxStage);
         }
 
         [TestCase(4, true)]
@@ -300,8 +300,8 @@ namespace Lair.Tests.EditMode
 
             List<RecordsStageCellData> rows = RecordsPopup.BuildCellData(new MetaProfile { ClearedStage = 20 }, config, WorldMapTestSupport.Text);
 
-            Assert.AreEqual(ChapterGate.PlayableStageCount, RecordsPopup.VisibleStageCount);
-            Assert.AreEqual(ChapterGate.PlayableStageCount, rows.Count);
+            Assert.AreEqual(StageProgress.MaxStage, RecordsPopup.VisibleStageCount);
+            Assert.AreEqual(StageProgress.MaxStage, rows.Count);
             for (int index = 1; index <= 5; ++index)
             {
                 RecordsStageCellData row = rows[15 + index - 1];
@@ -344,7 +344,7 @@ namespace Lair.Tests.EditMode
         public void StageRecords는_스테이지_상한까지_남고_초과분은_제거되며_선택_영웅은_광전사가_된다()
         {
             MetaProfile p = new MetaProfile { Version = 7, ClearedStage = 17, SelectedStage = 17, SelectedHero = "Knight" };
-            foreach (int stage in new[] { 1, 16, 20, 26 })
+            foreach (int stage in new[] { 1, 16, 20, 51 })
             {
                 p.StageRecords.Add(new StageRecordEntry { Stage = stage, Runs = 1 });
             }

@@ -53,12 +53,13 @@ namespace Lair.Tests.EditMode
         //# ===== ChapterGate 경계 =====
 
         [Test]
-        public void 출격_가능_챕터는_5이고_출시_챕터_수와_같다()
+        public void 출격_가능_챕터는_5이고_데이터_챕터_10_중_서방_절반만_열려_있다()
         {
             Assert.AreEqual(5, ChapterGate.PlayableChapterCount);
             Assert.AreEqual(25, ChapterGate.PlayableStageCount);
-            Assert.AreEqual(WorldMapTestSupport.ShippedDb().ChapterCount, ChapterGate.PlayableChapterCount, "데이터에 있는 챕터는 모두 열려 있다");
-            Assert.AreEqual(ChapterGate.PlayableStageCount, StageProgress.MaxStage);
+            Assert.AreEqual(10, WorldMapTestSupport.ShippedDb().ChapterCount, "동방 5장은 데이터만 있고 출격은 게이트가 막는다");
+            Assert.AreEqual(50, StageProgress.MaxStage);
+            Assert.Less(ChapterGate.PlayableStageCount, StageProgress.MaxStage);
         }
 
         [TestCase(0, false)]
@@ -378,7 +379,7 @@ namespace Lair.Tests.EditMode
 
         [TestCase(0)]
         [TestCase(-3)]
-        [TestCase(26)]
+        [TestCase(51)]
         [TestCase(99)]
         public void 쇼케이스_영웅은_범위_밖_선형_번호에서_예외없이_기사로_폴백한다(int linear)
         {
@@ -429,8 +430,8 @@ namespace Lair.Tests.EditMode
             List<RecordsStageCellData> withConfig = RecordsPopup.BuildCellData(profile, config, WorldMapTestSupport.Text);
             List<RecordsStageCellData> withoutConfig = RecordsPopup.BuildCellData(profile, null, WorldMapTestSupport.Text);
 
-            Assert.AreEqual(25, withConfig.Count);
-            for (int i = 0; i < 25; ++i)
+            Assert.AreEqual(50, withConfig.Count);
+            for (int i = 0; i < 50; ++i)
             {
                 Assert.IsNotNull(withConfig[i].Portrait, $"행 {i + 1}");
                 Assert.AreSame(config.GetStage(i + 1).Portrait, withConfig[i].Portrait);
@@ -528,8 +529,8 @@ namespace Lair.Tests.EditMode
 
             MetaProfileMigration.Apply(p, WorldMapTestSupport.ShippedDb());
 
-            Assert.AreEqual(25, p.ClearedStage);
-            Assert.AreEqual(25, p.SelectedStage);
+            Assert.AreEqual(50, p.ClearedStage);
+            Assert.AreEqual(50, p.SelectedStage);
         }
 
         [TestCase(5)]

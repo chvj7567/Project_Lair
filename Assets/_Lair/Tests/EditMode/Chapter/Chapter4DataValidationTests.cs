@@ -23,8 +23,8 @@ namespace Lair.Tests.EditMode
             ChapterDatabase db = WorldMapTestSupport.FullDb();
             StageProgress.ConfigureChapterCount(db.ChapterCount);
 
-            Assert.AreEqual(ChapterGate.PlayableChapterCount, db.ChapterCount);
-            Assert.AreEqual(ChapterGate.PlayableStageCount, StageProgress.MaxStage);
+            Assert.AreEqual(10, db.ChapterCount, "서방 5 + 동방 5");
+            Assert.AreEqual(50, StageProgress.MaxStage);
             Assert.AreEqual("Berserker", db.GetChapter(4).heroId);
             Assert.AreEqual("Battle_Backdrop_EmberForge", db.GetChapter(4).backdropKey);
             Assert.AreEqual(1.87f, db.GetStage(4, 5).hpMultiplier, 0.0001f);

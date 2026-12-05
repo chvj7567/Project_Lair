@@ -64,7 +64,7 @@ namespace Lair.Tests.EditMode
         [Test]
         public void 스테이지_판정과_챕터_판정은_일관된다()
         {
-            for (int linear = -2; linear <= 30; ++linear)
+            for (int linear = -2; linear <= 55; ++linear)
             {
                 bool stagePlayable = ChapterGate.IsStagePlayable(linear);
                 bool chapterPlayable = linear >= 1 && ChapterGate.IsChapterPlayable(StageProgress.ChapterOf(linear));
@@ -96,6 +96,10 @@ namespace Lair.Tests.EditMode
         [TestCase(20, "4-5")]
         [TestCase(21, "5-1")]
         [TestCase(25, "5-5")]
+        [TestCase(26, "6-1")]
+        [TestCase(30, "6-5")]
+        [TestCase(46, "10-1")]
+        [TestCase(50, "10-5")]
         public void 번호는_챕터_하이픈_인덱스다(int linear, string expected)
         {
             Assert.AreEqual(expected, StageLabels.Number(linear));

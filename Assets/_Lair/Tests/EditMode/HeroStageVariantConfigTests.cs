@@ -31,10 +31,7 @@ namespace Lair.Tests.EditMode
         [TestCase(1)]
         [TestCase(13)]
         [TestCase(25)]
-        [TestCase(26)]
-        [TestCase(30)]
-        [TestCase(int.MaxValue)]
-        public void 영웅_외형_클램프는_초상_SO_의_클램프와_같은_스테이지를_고른다(int linear)
+        public void 영웅_외형_클램프는_초상_SO_의_클램프와_같은_스테이지를_고른다_서방_25_범위(int linear)
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(ConfigAssetPath);
             ChapterDatabase db = WorldMapTestSupport.FullDb();
@@ -48,16 +45,17 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 영웅_외형_클램프_경계는_1_1과_5_5다()
+        public void 영웅_외형_클램프_경계는_1_1과_10_5이고_서방_5_5_외형은_그대로다()
         {
             ChapterDatabase db = WorldMapTestSupport.FullDb();
 
             Assert.AreEqual(1, db.GetStageClamped(0).chapterId);
             Assert.AreEqual(1, db.GetStageClamped(0).stageIndex);
-            Assert.AreEqual(5, db.GetStageClamped(26).chapterId);
-            Assert.AreEqual(5, db.GetStageClamped(30).stageIndex);
-            Assert.AreEqual(1.3f, db.GetStageClamped(30).heroScale, 0f, "5-5 heroScale");
-            Assert.AreEqual(4, db.GetStageClamped(30).heroTier, "5-5 heroTier");
+            Assert.AreEqual(10, db.GetStageClamped(51).chapterId);
+            Assert.AreEqual(5, db.GetStageClamped(int.MaxValue).stageIndex);
+            Assert.AreEqual(5, db.GetStageClamped(25).chapterId);
+            Assert.AreEqual(1.3f, db.GetStageClamped(25).heroScale, 0f, "5-5 heroScale");
+            Assert.AreEqual(4, db.GetStageClamped(25).heroTier, "5-5 heroTier");
         }
 
         //# 프로덕션에 테스트 전용 메서드를 두지 않으려 private [SerializeField] _stages 를 reflection 주입(프로젝트 관례 TestReflection).

@@ -90,9 +90,11 @@ namespace Lair.Tests.EditMode
             HeroArchetype_KiteRow[] rows = JsonArrayUtility.FromJsonArray<HeroArchetype_KiteRow>(
                 File.ReadAllText(WorldMapTestSupport.JsonDir + "HeroArchetype_Kite.json"));
 
-            Assert.AreEqual(1, rows.Length);
-            KiteSettings s = KiteSettings.From(rows[0]);
-            Assert.AreEqual("Archer", rows[0].heroId);
+            Assert.AreEqual(2, rows.Length, "궁수 + 동방 신궁");
+            HeroArchetype_KiteRow archer = System.Array.Find(rows, r => r.heroId == "Archer");
+            Assert.IsNotNull(archer);
+            Assert.IsNotNull(System.Array.Find(rows, r => r.heroId == "Singung"));
+            KiteSettings s = KiteSettings.From(archer);
             Assert.AreEqual(3f, s.TriggerDist);
             Assert.AreEqual(4.5f, s.ResumeDist);
             Assert.AreEqual(4f, s.ThreatRadius);

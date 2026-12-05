@@ -86,11 +86,11 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(16, set.Relics.Count, "Relic");
             Assert.AreEqual(18, set.Effects.Count, "Relic_Effect");
             Assert.AreEqual(31, set.Params.Count, "Relic_Effect_Param");
-            Assert.AreEqual(75, set.Drops.Count, "Relic_Drop");
+            Assert.AreEqual(150, set.Drops.Count, "Relic_Drop — 서방 5영웅 75 + 동방 5영웅 75");
             Assert.AreEqual(3, set.Rarities.Count, "RelicRarity");
             Assert.IsNotNull(set.Config, "RelicConfig");
             Assert.AreEqual(4, set.Config.equipSlotCount, "equipSlotCount");
-            Assert.AreEqual(25, set.StageChances.Count, "Stage_Relic");
+            Assert.AreEqual(50, set.StageChances.Count, "Stage_Relic — 10챕터 x 5");
             Assert.AreEqual(3, set.DifficultyChances.Count, "Difficulty_Relic");
             Assert.AreEqual(9, set.DifficultyRarities.Count, "Difficulty_Relic_Rarity");
         }
@@ -254,6 +254,35 @@ namespace Lair.Tests.EditMode
             Assert.AreEqual(14, db.DropsOf("Paladin").Count);
         }
 
+        //# T10 — 동방 영웅은 서방 짝과 행 수와 가중치가 같다(Byeolgun=Knight, Singung=Archer, Jagaek=Assassin, Jangsa=Berserker, Toemaseung=Paladin).
+        [TestCase("Byeolgun", "Knight")]
+        [TestCase("Singung", "Archer")]
+        [TestCase("Jagaek", "Assassin")]
+        [TestCase("Jangsa", "Berserker")]
+        [TestCase("Toemaseung", "Paladin")]
+        public void 동방_영웅의_유물_드랍_테이블은_서방_짝과_행_수와_가중치가_같다(string eastHero, string westHero)
+        {
+            RelicDatabase db = RelicDataSet.Shipped().Build();
+            IReadOnlyList<Relic_DropRow> east = db.DropsOf(eastHero);
+            IReadOnlyList<Relic_DropRow> west = db.DropsOf(westHero);
+
+            Assert.Greater(east.Count, 0, eastHero);
+            Assert.AreEqual(west.Count, east.Count, $"{eastHero} 행 수");
+            foreach (Relic_DropRow westRow in west)
+            {
+                Relic_DropRow match = null;
+                foreach (Relic_DropRow eastRow in east)
+                {
+                    if (eastRow.relicId == westRow.relicId)
+                    {
+                        match = eastRow;
+                    }
+                }
+                Assert.IsNotNull(match, $"{eastHero} 에 {westRow.relicId} 행 필요");
+                Assert.AreEqual(westRow.weight, match.weight, $"{eastHero}/{westRow.relicId} weight");
+            }
+        }
+
         [Test]
         public void 모든_유물이_최소_한_영웅의_테이블에_있고_모든_영웅이_Common_후보를_가진다()
         {
@@ -310,11 +339,11 @@ namespace Lair.Tests.EditMode
         //# --- 확률 표 ---
 
         [Test]
-        public void Stage_Relic_25행이_일반_스테이지_0_30_보스_스테이지_0_60이다()
+        public void Stage_Relic_50행이_일반_스테이지_0_30_보스_스테이지_0_60이다()
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
 
-            for (int chapter = 1; chapter <= 5; ++chapter)
+            for (int chapter = 1; chapter <= 10; ++chapter)
             {
                 for (int stage = 1; stage <= 4; ++stage)
                 {
@@ -329,7 +358,8 @@ namespace Lair.Tests.EditMode
         {
             RelicDatabase db = RelicDataSet.Shipped().Build();
 
-            Assert.AreEqual(0f, db.StageDropChance(6, 1));
+            Assert.AreEqual(0f, db.StageDropChance(11, 1));
+            Assert.AreEqual(0f, db.StageDropChance(10, 6));
             Assert.AreEqual(0f, db.StageDropChance(1, 0));
             Assert.AreEqual(0f, db.StageDropChance(0, 0));
         }

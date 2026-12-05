@@ -13,13 +13,13 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 실제_JSON_챕터5는_성기사_스테이지_규칙_응징_저항_설정을_갖고_구조_최대치_25다()
+        public void 실제_JSON_챕터5는_성기사_스테이지_규칙_응징_저항_설정을_갖고_구조_최대치는_동방까지_50이다()
         {
             ChapterDatabase db = WorldMapTestSupport.FullDb();
             StageProgress.ConfigureChapterCount(db.ChapterCount);
 
-            Assert.AreEqual(5, db.ChapterCount);
-            Assert.AreEqual(25, StageProgress.MaxStage);
+            Assert.AreEqual(10, db.ChapterCount, "서방 5 + 동방 5");
+            Assert.AreEqual(50, StageProgress.MaxStage);
             Assert.AreEqual("Paladin", db.GetChapter(5).heroId);
             Assert.AreEqual("Battle_Backdrop_FrostCathedral", db.GetChapter(5).backdropKey);
             Assert.AreEqual(1.56f, db.GetStage(5, 1).hpMultiplier, 0.0001f);

@@ -46,7 +46,7 @@ namespace Lair.Tests.EditMode
         {
             ChapterDatabase db = BuildFrom();
 
-            Assert.AreEqual(5, db.ChapterCount);
+            Assert.AreEqual(10, db.ChapterCount, "서방 5 + 동방 5");
             float[] expectedHp = { 1.00f, 1.10f, 1.36f, 1.46f, 1.92f };
             for (int i = 0; i < 5; ++i)
             {

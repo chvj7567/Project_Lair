@@ -266,7 +266,7 @@ namespace Lair.Tests.EditMode
                     }
                 }
             }
-            Assert.AreEqual(28, created);
+            Assert.AreEqual(60, created, "서방 28 + 동방 32");
         }
     }
 }

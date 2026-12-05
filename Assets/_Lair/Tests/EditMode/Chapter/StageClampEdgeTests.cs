@@ -96,17 +96,17 @@ namespace Lair.Tests.EditMode
 
         //# 클램프 상한은 db 자신의 챕터 수 — 정적 StageProgress 챕터 수를 바꿔도 달라지지 않는다.
         [Test]
-        public void 출하_5챕터_DB의_상한은_정적_챕터_수와_무관하게_5_5다()
+        public void 출하_10챕터_DB의_상한은_정적_챕터_수와_무관하게_10_5다()
         {
             ChapterDatabase db = WorldMapTestSupport.FullDb();
             StageProgress.ConfigureChapterCount(1);
 
-            StageRow atMax = db.GetStageClamped(25);
-            StageRow overMax = db.GetStageClamped(26);
+            StageRow atMax = db.GetStageClamped(50);
+            StageRow overMax = db.GetStageClamped(51);
             StageRow farOver = db.GetStageClamped(int.MaxValue);
 
-            Assert.AreEqual(5, db.ChapterCount);
-            Assert.AreEqual(5, atMax.chapterId);
+            Assert.AreEqual(10, db.ChapterCount);
+            Assert.AreEqual(10, atMax.chapterId);
             Assert.AreEqual(5, atMax.stageIndex);
             Assert.AreSame(atMax, overMax);
             Assert.AreSame(atMax, farOver);
@@ -140,7 +140,7 @@ namespace Lair.Tests.EditMode
         {
             ChapterDatabase db = WorldMapTestSupport.FullDb();
 
-            for (int linear = 1; linear <= 25; linear++)
+            for (int linear = 1; linear <= 50; linear++)
             {
                 StageRow clamped = db.GetStageClamped(linear);
 

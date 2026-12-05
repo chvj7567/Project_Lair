@@ -430,13 +430,13 @@ namespace Lair.Tests.EditMode
             RelicViewModel vm = Vm(new MetaProfile());
 
             vm.Select("HeartOfStone");
-            Assert.AreEqual("드랍 영웅: Knight, Archer, Assassin, Berserker, Paladin", vm.BuildDetail().DropHeroText);
+            Assert.AreEqual("드랍 영웅: Knight, Archer, Assassin, Berserker, Paladin, Byeolgun, Singung, Jagaek, Jangsa, Toemaseung", vm.BuildDetail().DropHeroText);
             vm.Select("KingsCrownShard");
-            Assert.AreEqual("드랍 영웅: Knight, Berserker, Paladin", vm.BuildDetail().DropHeroText);
+            Assert.AreEqual("드랍 영웅: Knight, Berserker, Paladin, Byeolgun, Jangsa, Toemaseung", vm.BuildDetail().DropHeroText);
             vm.Select("WrathSpirit");
-            Assert.AreEqual("드랍 영웅: Archer, Assassin, Berserker", vm.BuildDetail().DropHeroText);
+            Assert.AreEqual("드랍 영웅: Archer, Assassin, Berserker, Singung, Jagaek, Jangsa", vm.BuildDetail().DropHeroText);
             vm.Select("CursedBanner");
-            Assert.AreEqual("드랍 영웅: Knight, Archer, Assassin, Berserker", vm.BuildDetail().DropHeroText, "성기사 행 없음");
+            Assert.AreEqual("드랍 영웅: Knight, Archer, Assassin, Berserker, Byeolgun, Singung, Jagaek, Jangsa", vm.BuildDetail().DropHeroText, "성기사·퇴마승 행 없음");
         }
 
         [Test]

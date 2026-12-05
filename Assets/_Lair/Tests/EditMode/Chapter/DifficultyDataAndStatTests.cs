@@ -225,7 +225,7 @@ namespace Lair.Tests.EditMode
                     ++checkedCount;
                 }
             }
-            Assert.AreEqual(25, checkedCount);
+            Assert.AreEqual(50, checkedCount);
         }
 
         [Test]

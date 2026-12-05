@@ -58,7 +58,7 @@ namespace Lair.Tests.EditMode
             Assert.Throws<ChapterDataException>(() => Build(templates: low));
 
             List<Stage_TowerRow> missing = Templates();
-            missing[0].chapterId = 9;
+            missing[0].chapterId = 99;
             Assert.Throws<ChapterDataException>(() => Build(templates: missing));
         }
 
