@@ -11,11 +11,11 @@ namespace Lair.Tests.EditMode
         private const string ConfigAssetPath = "Assets/_Lair/Data/HeroStageVariantConfig.asset";
 
         [Test]
-        public void 실제_asset의_25엔트리는_챕터키가_챕터마다_1부터_5까지_채워져있다()
+        public void 실제_asset의_50엔트리는_챕터키가_챕터마다_1부터_5까지_채워져있다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(ConfigAssetPath);
             Assert.IsNotNull(config, $"asset 로드 실패: {ConfigAssetPath}");
-            Assert.AreEqual(25, config.Stages.Count, "챕터 5개 x 5스테이지 엔트리");
+            Assert.AreEqual(50, config.Stages.Count, "챕터 10개 x 5스테이지 엔트리");
 
             for (int i = 0; i < config.Stages.Count; i++)
             {
@@ -31,7 +31,12 @@ namespace Lair.Tests.EditMode
         [TestCase(1)]
         [TestCase(13)]
         [TestCase(25)]
-        public void 영웅_외형_클램프는_초상_SO_의_클램프와_같은_스테이지를_고른다_서방_25_범위(int linear)
+        [TestCase(26)]
+        [TestCase(30)]
+        [TestCase(50)]
+        [TestCase(51)]
+        [TestCase(int.MaxValue)]
+        public void 영웅_외형_클램프는_초상_SO_의_클램프와_같은_스테이지를_고른다(int linear)
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(ConfigAssetPath);
             ChapterDatabase db = WorldMapTestSupport.FullDb();

@@ -400,14 +400,14 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 영웅_재스킨_정본은_25엔트리이고_모든_스테이지에_초상이_있다()
+        public void 영웅_재스킨_정본은_50엔트리이고_모든_스테이지에_초상이_있다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(VariantAssetPath);
 
             ChapterDatabase db = WorldMapTestSupport.FullDb();
 
-            Assert.AreEqual(25, config.Stages.Count);
-            for (int linear = 1; linear <= 25; ++linear)
+            Assert.AreEqual(50, config.Stages.Count);
+            for (int linear = 1; linear <= 50; ++linear)
             {
                 Assert.IsNotNull(config.GetStage(linear).Portrait, $"linear {linear} 초상");
             }

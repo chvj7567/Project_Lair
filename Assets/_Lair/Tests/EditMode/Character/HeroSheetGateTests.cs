@@ -325,11 +325,11 @@ namespace Lair.Tests.EditMode
         //# ===== U-H6 =====
 
         [Test]
-        public void U_H6_변형_25스테이지는_배수_Tier_초상이_유지된다()
+        public void U_H6_서방_변형_25스테이지는_배수_Tier_초상이_유지된다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(VariantAssetPath);
             Assert.IsNotNull(config);
-            Assert.AreEqual(25, config.Stages.Count);
+            Assert.AreEqual(50, config.Stages.Count, "서방 25 + 동방 25 (동방은 EasternHeroAssetTests)");
             ChapterDatabase db = WorldMapTestSupport.FullDb();
 
             for (int i = 0; i < 25; ++i)

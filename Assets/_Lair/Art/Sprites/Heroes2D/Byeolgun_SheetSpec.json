@@ -1,0 +1,224 @@
+{
+  "doc": "docs/design/hero-sheets.md section 10 (art manifest, editor/test only)",
+  "class": "Byeolgun",
+  "cell": 192,
+  "cols": 6,
+  "rows": 6,
+  "sheetSize": [
+    1152,
+    1152
+  ],
+  "indexRule": "row*6+col",
+  "rowOrder": [
+    "idle",
+    "move",
+    "attack",
+    "hit",
+    "death",
+    "spawn"
+  ],
+  "source": {
+    "fileSuffix": "_ver2",
+    "cell": 209,
+    "srcRowOrder": [
+      "idle",
+      "attack",
+      "death",
+      "spawn",
+      "move",
+      "hit"
+    ]
+  },
+  "heightWorld": 1.0,
+  "pivot": {
+    "x": 0.5,
+    "y": 0.0833
+  },
+  "stages": [
+    {
+      "stage": 1,
+      "sheet": "Byeolgun_Sheet",
+      "ppu": 161.0,
+      "hPx": 161
+    },
+    {
+      "stage": 2,
+      "sheet": "Byeolgun_Sheet",
+      "ppu": 161.0,
+      "hPx": 161
+    },
+    {
+      "stage": 3,
+      "sheet": "Byeolgun_Sheet",
+      "ppu": 161.0,
+      "hPx": 161
+    },
+    {
+      "stage": 4,
+      "sheet": "Byeolgun_Sheet",
+      "ppu": 161.0,
+      "hPx": 161
+    },
+    {
+      "stage": 5,
+      "sheet": "Byeolgun_Sheet",
+      "ppu": 161.0,
+      "hPx": 161
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": 6,
+      "row": 0,
+      "loop": true,
+      "animatorSpeed": 1.0,
+      "sampleRate": 6.0,
+      "keyTimes": [
+        0.0,
+        0.1667,
+        0.3333,
+        0.5,
+        0.6667,
+        0.8333
+      ],
+      "length": 1.0
+    },
+    "walk": {
+      "frames": 6,
+      "row": 1,
+      "loop": true,
+      "animatorSpeed": 1.0,
+      "sampleRate": 7.5,
+      "keyTimes": [
+        0.0,
+        0.1333,
+        0.2667,
+        0.4,
+        0.5333,
+        0.6667
+      ],
+      "length": 0.8
+    },
+    "run": {
+      "frames": 6,
+      "row": 1,
+      "loop": true,
+      "animatorSpeed": 1.0,
+      "sampleRate": 10.5,
+      "keyTimes": [
+        0.0,
+        0.0952,
+        0.1905,
+        0.2857,
+        0.381,
+        0.4762
+      ],
+      "length": 0.5714285714285714
+    },
+    "hit": {
+      "frames": 6,
+      "row": 3,
+      "loop": false,
+      "animatorSpeed": 1.0,
+      "sampleRate": 12.0,
+      "keyTimes": [
+        0.0,
+        0.0833,
+        0.1667,
+        0.25,
+        0.3333,
+        0.4167
+      ],
+      "length": 0.5
+    },
+    "death": {
+      "frames": 6,
+      "row": 4,
+      "loop": false,
+      "animatorSpeed": 1.0,
+      "sampleRate": 7.5,
+      "keyTimes": [
+        0.0,
+        0.1333,
+        0.2667,
+        0.4,
+        0.5333,
+        0.6667
+      ],
+      "length": 0.8
+    },
+    "spawn": {
+      "frames": 6,
+      "row": 5,
+      "loop": false,
+      "animatorSpeed": 1.0,
+      "sampleRate": 4.5,
+      "keyTimes": [
+        0.0,
+        0.2222,
+        0.4444,
+        0.6667,
+        0.8889,
+        1.1111
+      ],
+      "length": 1.3333333333333333
+    },
+    "slash01": {
+      "frames": 6,
+      "row": 2,
+      "loop": false,
+      "animatorSpeed": 1.0,
+      "keyTimes": [
+        0,
+        0.1667,
+        0.3333,
+        0.5,
+        0.5833,
+        0.6667
+      ],
+      "length": 1.1333334,
+      "strikeFrame": 3,
+      "strikeClipLocalSec": 0.5,
+      "strikeRealSec": 0.5,
+      "lockReleaseRealSec": 1.8
+    },
+    "slash02": {
+      "frames": 6,
+      "row": 2,
+      "loop": false,
+      "animatorSpeed": 1.0,
+      "keyTimes": [
+        0,
+        0.1667,
+        0.3333,
+        0.5,
+        0.5833,
+        0.6667
+      ],
+      "length": 1.1333334,
+      "strikeFrame": 3,
+      "strikeClipLocalSec": 0.5,
+      "strikeRealSec": 0.5,
+      "lockReleaseRealSec": 1.8
+    },
+    "stab": {
+      "frames": 6,
+      "row": 2,
+      "loop": false,
+      "animatorSpeed": 1.0204,
+      "keyTimes": [
+        0,
+        0.2721,
+        0.5442,
+        0.8163,
+        0.8996,
+        0.983
+      ],
+      "length": 1.6666667,
+      "strikeFrame": 3,
+      "strikeClipLocalSec": 0.8163,
+      "strikeRealSec": 0.8,
+      "lockReleaseRealSec": 1.8
+    }
+  }
+}

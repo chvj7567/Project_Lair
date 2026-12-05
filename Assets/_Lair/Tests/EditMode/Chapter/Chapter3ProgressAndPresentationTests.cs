@@ -387,14 +387,14 @@ namespace Lair.Tests.EditMode
             Assert.Less(assassin, knight);
         }
 
-        //# ===== HeroStageVariantConfig 25엔트리 =====
+        //# ===== HeroStageVariantConfig 50엔트리 =====
 
         [Test]
-        public void 영웅_재스킨_정본은_25엔트리이고_선형_11_15가_챕터3_엔트리다()
+        public void 영웅_재스킨_정본은_50엔트리이고_선형_11_15가_챕터3_엔트리다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(VariantAssetPath);
 
-            Assert.AreEqual(25, config.Stages.Count);
+            Assert.AreEqual(50, config.Stages.Count);
             for (int linear = 11; linear <= 15; ++linear)
             {
                 HeroStageVariant variant = config.GetStage(linear);
@@ -404,17 +404,20 @@ namespace Lair.Tests.EditMode
         }
 
         [Test]
-        public void 영웅_재스킨_조회는_26_이상을_마지막_엔트리로_클램프한다()
+        public void 영웅_재스킨_조회는_51_이상을_마지막_엔트리_10_5로_클램프한다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(VariantAssetPath);
 
-            Assert.AreEqual(5, config.GetStage(26).StageIndex);
-            Assert.AreEqual(5, config.GetStage(26).ChapterId);
-            Assert.AreEqual(5, config.GetStage(int.MaxValue).ChapterId);
+            Assert.AreEqual(6, config.GetStage(26).ChapterId);
+            Assert.AreEqual(1, config.GetStage(26).StageIndex);
+            Assert.AreEqual(10, config.GetStage(51).ChapterId);
+            Assert.AreEqual(5, config.GetStage(51).StageIndex);
+            Assert.AreEqual(10, config.GetStage(int.MaxValue).ChapterId);
+            Assert.AreEqual(5, config.GetStage(int.MaxValue).StageIndex);
         }
 
         [Test]
-        public void 영웅_재스킨_엔트리는_25개_키가_모두_서로_다르다()
+        public void 영웅_재스킨_엔트리는_50개_키가_모두_서로_다르다()
         {
             HeroStageVariantConfig config = AssetDatabase.LoadAssetAtPath<HeroStageVariantConfig>(VariantAssetPath);
             HashSet<int> keys = new HashSet<int>();
@@ -424,8 +427,8 @@ namespace Lair.Tests.EditMode
                 keys.Add(StageProgress.ToLinear(variant.ChapterId, variant.StageIndex));
             }
 
-            Assert.AreEqual(25, keys.Count);
-            for (int linear = 1; linear <= 25; ++linear)
+            Assert.AreEqual(50, keys.Count);
+            for (int linear = 1; linear <= 50; ++linear)
             {
                 Assert.IsTrue(keys.Contains(linear), $"linear {linear} 엔트리 없음");
             }
