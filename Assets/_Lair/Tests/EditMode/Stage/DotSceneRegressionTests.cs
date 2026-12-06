@@ -144,7 +144,8 @@ namespace Lair.Tests.EditMode
         {
             int hero = GroupOrder("Knight");
             int monster = GroupOrder("Wisp");
-            Assert.Less(hero, monster);
+            //# 영웅·몬스터는 같은 order — 앞뒤는 위치(깊이)로 갈린다.
+            Assert.AreEqual(monster, hero);
             foreach (Lair.Data.EHero key in System.Enum.GetValues(typeof(Lair.Data.EHero)))
             {
                 //# 몸 프리팹이 아직 없는 영웅은 건너뛴다.
